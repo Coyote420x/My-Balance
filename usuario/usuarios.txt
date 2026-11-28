@@ -1,0 +1,3 @@
+# Registro de Usuarios — My Balance
+# Para actualizar este archivo desde Supabase, ejecuta: node usuario/exportar_usuarios.mjs
+# Formato: [Fecha] | Método | Nombre | Usuario/Empresa | Correo / Teléfono

@@ -10,6 +10,7 @@ import {
   syncStateToCloud,
 } from './lib/storage'
 import { supabase } from './lib/supabase'
+import { logUserRegistration } from './lib/userLog'
 
 function Icon({ name, size = 18 }) {
   const props = {
@@ -71,10 +72,12 @@ export default function App() {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
+      if (data.session?.user) logUserRegistration(data.session.user)
       setAuthLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
+      if (nextSession?.user) logUserRegistration(nextSession.user)
       setAuthLoading(false)
     })
     return () => sub.subscription.unsubscribe()

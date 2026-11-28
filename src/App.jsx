@@ -1,10 +1,70 @@
 import { useEffect, useMemo, useState } from 'react'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
-import { formatCOP, loadLocalState, saveLocalState, syncStateToCloud } from './lib/storage'
+import {
+  fetchCloudState,
+  formatCOP,
+  loadLocalState,
+  saveLocalState,
+  syncStateToCloud,
+} from './lib/storage'
+
+function Icon({ name, size = 18 }) {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  }
+  if (name === 'panel') {
+    return (
+      <svg {...props}>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      </svg>
+    )
+  }
+  if (name === 'prod') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="9" />
+        <polyline points="12 7 12 12 15 15" />
+      </svg>
+    )
+  }
+  if (name === 'fin') {
+    return (
+      <svg {...props}>
+        <line x1="12" y1="2" x2="12" y2="22" />
+        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+      </svg>
+    )
+  }
+  if (name === 'inv') {
+    return (
+      <svg {...props}>
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...props}>
+      <path d="M12 3l1.9 3.9L18 8.8l-3 2.9.7 4.1-3.7-2-3.7 2 .7-4.1-3-2.9 4.1-1.9z" />
+    </svg>
+  )
+}
 
 export default function App() {
   const [state, setState] = useState(() => loadLocalState())
-  const [tab, setTab] = useState('pedidos')
+  const [tab, setTab] = useState('panel')
+  const [search, setSearch] = useState('')
   const [showNewOrder, setShowNewOrder] = useState(false)
   const [rescheduleId, setRescheduleId] = useState(null)
   const [rescheduleValue, setRescheduleValue] = useState('')
@@ -29,14 +89,21 @@ export default function App() {
     setTimeout(() => setToast(''), 3200)
   }
 
-  // Guardar local + intentar sincronizar en la nube
+  // Cargar desde Supabase al iniciar si no hay cambios pendientes
+  useEffect(() => {
+    fetchCloudState().then((cloud) => {
+      if (cloud && !loadLocalState().pendingSync) {
+        setState(cloud)
+      }
+    })
+  }, [])
+
+  // Guardar local + sincronizar en la nube
   useEffect(() => {
     saveLocalState(state)
     if (state.pendingSync && navigator.onLine) {
       syncStateToCloud(state).then((ok) => {
-        if (ok) {
-          setState((prev) => ({ ...prev, pendingSync: false }))
-        }
+        if (ok) setState((prev) => ({ ...prev, pendingSync: false }))
       })
     }
   }, [state])
@@ -55,12 +122,11 @@ export default function App() {
     return () => window.removeEventListener('online', onOnline)
   }, [])
 
-  // Alertas de inventario
-  const lowMaterials = useMemo(() => {
-    return Object.values(state.materials).filter((m) => m.stock <= m.minAlert)
-  }, [state.materials])
+  const lowMaterials = useMemo(
+    () => Object.values(state.materials).filter((m) => m.stock <= m.minAlert),
+    [state.materials]
+  )
 
-  // Cálculo de saldos financieros
   const balances = useMemo(() => {
     const res = {
       inversionCuenta: 0,
@@ -81,7 +147,21 @@ export default function App() {
     return res
   }, [state.transactions])
 
-  // Crear pedido nuevo
+  const totalInversion = balances.inversionCuenta + balances.inversionEfectivo
+  const totalGanancia = balances.gananciaCuenta + balances.gananciaEfectivo
+
+  const activeOrders = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return state.orders
+      .filter((o) => o.status !== 'entregado')
+      .filter((o) => !q || o.clientName.toLowerCase().includes(q) || o.productName.toLowerCase().includes(q))
+  }, [state.orders, search])
+
+  const deliveredOrders = state.orders.filter((o) => o.status === 'entregado')
+  const totalPorCobrar = state.orders
+    .filter((o) => o.status !== 'entregado')
+    .reduce((sum, o) => sum + Math.max(0, o.totalPrice - o.paidAmount), 0)
+
   const handleCreateOrder = (e) => {
     e.preventDefault()
     const product = state.products[productId]
@@ -91,7 +171,6 @@ export default function App() {
     const paid = Math.min(total, Math.max(0, Number(deposit) || 0))
     const invTarget = Number(product.investmentCost)
 
-    // Separar pago inicial en Inversión primero, luego Ganancia
     const newTxs = []
     if (paid > 0) {
       const toInv = Math.min(paid, invTarget)
@@ -121,7 +200,6 @@ export default function App() {
       }
     }
 
-    // Descontar materiales según receta
     const updatedMaterials = { ...state.materials }
     for (const [matId, qty] of Object.entries(product.recipe || {})) {
       if (updatedMaterials[matId]) {
@@ -148,10 +226,9 @@ export default function App() {
       createdAt: new Date().toISOString(),
     }
 
-    const nextOrders = recalculateQueue([...state.orders, newOrder], state.products)
     setState((prev) => ({
       ...prev,
-      orders: nextOrders,
+      orders: recalculateQueue([...prev.orders, newOrder], prev.products),
       materials: updatedMaterials,
       transactions: [...newTxs, ...prev.transactions],
       pendingSync: true,
@@ -161,10 +238,9 @@ export default function App() {
     setDeposit('')
     setNotes('')
     setShowNewOrder(false)
-    notify('Pedido agendado y materiales descontados')
+    notify('Pedido agendado en cola y materiales descontados')
   }
 
-  // Reprogramar fecha/hora de inicio
   const handleSaveReschedule = (orderId) => {
     if (!rescheduleValue) return
     const updated = state.orders.map((o) =>
@@ -176,10 +252,9 @@ export default function App() {
       pendingSync: true,
     }))
     setRescheduleId(null)
-    notify('Cola recalculada desde la nueva fecha')
+    notify('Cronograma recalculado en cascada')
   }
 
-  // Completar pago pendiente y/o marcar entregado
   const handleCompletePayment = (order, method = 'cuenta') => {
     const remaining = order.totalPrice - order.paidAmount
     if (remaining <= 0) return
@@ -224,7 +299,7 @@ export default function App() {
       transactions: [...newTxs, ...prev.transactions],
       pendingSync: true,
     }))
-    notify('Pago completado y separado en Inversión/Ganancia')
+    notify('Pago completado y asignado a Inversión/Ganancia')
   }
 
   const handleMarkDelivered = (orderId) => {
@@ -273,372 +348,513 @@ export default function App() {
     }))
     setTxAmount('')
     setTxDesc('')
-    notify('Movimiento registrado')
+    notify('Movimiento financiero guardado')
   }
 
-  const activeOrders = state.orders.filter((o) => o.status !== 'entregado')
-  const deliveredOrders = state.orders.filter((o) => o.status === 'entregado')
+  const navItems = [
+    { id: 'panel', label: 'Panel', icon: 'panel' },
+    { id: 'produccion', label: 'Producción', icon: 'prod' },
+    { id: 'finanzas', label: 'Finanzas', icon: 'fin' },
+    { id: 'inventario', label: 'Inventario', icon: 'inv', dot: lowMaterials.length > 0 },
+    { id: 'productos', label: 'Productos', icon: 'prod2' },
+  ]
 
-  return (
-    <>
-      <header className="app-header">
-        <h1 className="app-title">Perlado</h1>
-        <span className={`sync-pill ${state.pendingSync ? 'pending' : 'ok'}`}>
-          {state.pendingSync ? 'Guardado en teléfono' : 'Sincronizado'}
-        </span>
-      </header>
+  const renderOrderTimeline = () => (
+    <div className="card">
+      <div className="row-between">
+        <div>
+          <h3 className="card-title">Cronograma Automático de Producción</h3>
+          <div className="card-sub">Ajuste en cascada · Horario 07:00–12:00 y 14:00–24:00</div>
+        </div>
+        <span className="badge badge-primary">{activeOrders.length} en cola</span>
+      </div>
 
-      <main className="container">
-        {toast && (
-          <div className="card" style={{ background: '#1f1a1c', color: '#fff', padding: '10px 14px' }}>
-            {toast}
-          </div>
-        )}
+      {activeOrders.length === 0 ? (
+        <div className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>
+          No hay pedidos activos. Toca <strong>+ Nuevo Pedido</strong> para comenzar.
+        </div>
+      ) : (
+        <div className="timeline">
+          {activeOrders.map((order, idx) => {
+            const product = state.products[order.productId]
+            const pendingPay = order.totalPrice - order.paidAmount
+            const dotColor = idx === 0 ? '#10b981' : idx === 1 ? '#5b5ce6' : '#9ca3af'
+            const prevName = idx > 0 ? activeOrders[idx - 1].clientName : null
 
-        {lowMaterials.length > 0 && tab !== 'materiales' && (
-          <div
-            className="card"
-            style={{ background: 'var(--danger-soft)', borderColor: 'var(--danger)' }}
-            onClick={() => setTab('materiales')}
-          >
-            <strong style={{ color: 'var(--danger)', fontSize: 13 }}>
-              ⚠️ Materiales por acabarse ({lowMaterials.length}):
-            </strong>
-            <div className="muted" style={{ color: '#7a202b', marginTop: 2 }}>
-              {lowMaterials.map((m) => `${m.name}: ${m.stock} ${m.unit}`).join(' · ')}
-            </div>
-          </div>
-        )}
-
-        {tab === 'pedidos' && (
-          <>
-            <div className="row-between" style={{ marginBottom: 12 }}>
-              <span className="muted">
-                Cola activa: <strong>{activeOrders.length}</strong> pedidos
-              </span>
-              <button className="btn btn-primary" style={{ width: 'auto' }} onClick={() => setShowNewOrder(!showNewOrder)}>
-                {showNewOrder ? 'Cerrar' : '+ Nuevo pedido'}
-              </button>
-            </div>
-
-            {showNewOrder && (
-              <form className="card" onSubmit={handleCreateOrder}>
-                <strong>Nuevo Pedido</strong>
-                <label className="label">Cliente</label>
-                <input
-                  className="input"
-                  placeholder="Ej: Karla"
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  required
-                />
-
-                <label className="label">Producto</label>
-                <select className="select" value={productId} onChange={(e) => setProductId(e.target.value)}>
-                  {Object.values(state.products).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — {formatCOP(p.price)} ({p.durationHours}h prod.)
-                    </option>
-                  ))}
-                </select>
-
-                <div className="grid-2">
+            return (
+              <div className="tl-item" key={order.id}>
+                <span className="tl-dot" style={{ background: dotColor }} />
+                <div className="row-between" style={{ alignItems: 'flex-start' }}>
                   <div>
-                    <label className="label">Abono recibido</label>
-                    <input
-                      className="input"
-                      type="number"
-                      placeholder="Ej: 22500"
-                      value={deposit}
-                      onChange={(e) => setDeposit(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="label">¿Dónde entró?</label>
-                    <select className="select" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                      <option value="cuenta">Cuenta</option>
-                      <option value="efectivo">Efectivo</option>
-                    </select>
-                  </div>
-                </div>
-
-                <label className="label">Notas (opcional)</label>
-                <input
-                  className="input"
-                  placeholder="Color, detalles..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-
-                <button className="btn btn-primary" style={{ marginTop: 14 }} type="submit">
-                  Agendar en cola automática
-                </button>
-              </form>
-            )}
-
-            {activeOrders.length === 0 ? (
-              <div className="card muted" style={{ textAlign: 'center', padding: 28 }}>
-                No hay pedidos pendientes. Toca <strong>+ Nuevo pedido</strong> para agendar el primero.
-              </div>
-            ) : (
-              activeOrders.map((order, idx) => {
-                const pendingPay = order.totalPrice - order.paidAmount
-                return (
-                  <div className="card" key={order.id}>
-                    <div className="row-between">
-                      <div>
-                        <span className="badge badge-primary" style={{ marginRight: 6 }}>
-                          #{idx + 1} en cola
-                        </span>
-                        <strong>{order.clientName}</strong> — {order.productName}
-                      </div>
-                      <span className={`badge ${pendingPay > 0 ? 'badge-warning' : 'badge-success'}`}>
-                        {pendingPay > 0 ? `Debe ${formatCOP(pendingPay)}` : 'Pagado'}
-                      </span>
+                    <strong style={{ fontSize: 14 }}>
+                      {order.clientName} — {order.productName}
+                    </strong>
+                    <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                      {product ? `${product.durationHours}h prod.` : ''} · {formatDateTime(order.startAt)} → {formatDateTime(order.endAt)}
                     </div>
-
-                    <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>
-                      <div>🟢 <strong>Inicio:</strong> {formatDateTime(order.startAt)}</div>
-                      <div>🏁 <strong>Fin est.:</strong> {formatDateTime(order.endAt)}</div>
-                      {order.notes && <div>📝 {order.notes}</div>}
-                    </div>
-
-                    {rescheduleId === order.id ? (
-                      <div style={{ marginTop: 10 }}>
-                        <input
-                          type="datetime-local"
-                          className="input"
-                          value={rescheduleValue}
-                          onChange={(e) => setRescheduleValue(e.target.value)}
-                        />
-                        <div className="row-between" style={{ marginTop: 8 }}>
-                          <button className="btn btn-secondary btn-sm" onClick={() => setRescheduleId(null)}>
-                            Cancelar
-                          </button>
-                          <button className="btn btn-primary btn-sm" style={{ width: 'auto' }} onClick={() => handleSaveReschedule(order.id)}>
-                            Guardar y recalcular cola
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => {
-                            setRescheduleId(order.id)
-                            setRescheduleValue(order.startAt.slice(0, 16))
-                          }}
-                        >
-                          Reprogramar
-                        </button>
-                        {pendingPay > 0 && (
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => handleCompletePayment(order, 'cuenta')}
-                          >
-                            Cobrar {formatCOP(pendingPay)}
-                          </button>
-                        )}
-                        <button
-                          className="btn btn-primary btn-sm"
-                          style={{ width: 'auto' }}
-                          onClick={() => handleMarkDelivered(order.id)}
-                        >
-                          Entregado ✓
-                        </button>
+                    {order.notes && (
+                      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                        Nota: {order.notes}
                       </div>
                     )}
                   </div>
-                )
-              })
-            )}
+                  <span className={`badge ${idx === 0 ? 'badge-success' : 'badge-primary'}`}>
+                    {idx === 0 ? 'En proceso' : `Tras ${prevName}`}
+                  </span>
+                </div>
 
-            {deliveredOrders.length > 0 && (
-              <div style={{ marginTop: 18 }}>
-                <div className="muted" style={{ marginBottom: 8 }}>Entregados ({deliveredOrders.length})</div>
-                {deliveredOrders.slice(0, 5).map((o) => (
-                  <div className="card" key={o.id} style={{ opacity: 0.75 }}>
-                    <div className="row-between">
-                      <span><strong>{o.clientName}</strong> — {o.productName}</span>
-                      <span className="badge badge-success">Entregado</span>
+                {rescheduleId === order.id ? (
+                  <div style={{ marginTop: 8, background: '#f9fafb', padding: 10, borderRadius: 10 }}>
+                    <input
+                      type="datetime-local"
+                      className="input"
+                      value={rescheduleValue}
+                      onChange={(e) => setRescheduleValue(e.target.value)}
+                    />
+                    <div className="row-between" style={{ marginTop: 8 }}>
+                      <button className="btn btn-outline btn-sm" onClick={() => setRescheduleId(null)}>
+                        Cancelar
+                      </button>
+                      <button className="btn btn-primary btn-sm" onClick={() => handleSaveReschedule(order.id)}>
+                        Recalcular cascada
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-
-        {tab === 'materiales' && (
-          <>
-            <div className="muted" style={{ marginBottom: 10 }}>
-              Se descuentan automáticamente al agendar cada pedido.
-            </div>
-            {Object.values(state.materials).map((m) => {
-              const isLow = m.stock <= m.minAlert
-              return (
-                <div className="card" key={m.id}>
-                  <div className="row-between">
-                    <div>
-                      <strong>{m.name}</strong>
-                      <div className="muted" style={{ fontSize: 12 }}>
-                        Alerta cuando queden ≤ {m.minAlert} {m.unit}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <span className={`badge ${isLow ? 'badge-danger' : 'badge-success'}`}>
-                        {m.stock} {m.unit}
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 10 }}>
-                    <button className="btn btn-secondary btn-sm" onClick={() => handleRestock(m.id)}>
-                      + Reponer {m.restockAmount} {m.unit}
+                ) : (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={() => {
+                        setRescheduleId(order.id)
+                        setRescheduleValue(order.startAt.slice(0, 16))
+                      }}
+                    >
+                      Reprogramar inicio
+                    </button>
+                    {pendingPay > 0 && (
+                      <button className="btn btn-outline btn-sm" onClick={() => handleCompletePayment(order, 'cuenta')}>
+                        Cobrar {formatCOP(pendingPay)}
+                      </button>
+                    )}
+                    <button className="btn btn-primary btn-sm" onClick={() => handleMarkDelivered(order.id)}>
+                      Entregado ✓
                     </button>
                   </div>
-                </div>
-              )
-            })}
-          </>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+
+  const renderInventoryPanel = () => (
+    <div className="card">
+      <div className="row-between" style={{ marginBottom: 10 }}>
+        <div>
+          <h3 className="card-title">Inventario y Alertas Inteligentes</h3>
+          <div className="card-sub">Descuento automático por pedido</div>
+        </div>
+        {lowMaterials.length > 0 && (
+          <span className="badge badge-danger">{lowMaterials.length} alertas</span>
         )}
+      </div>
 
-        {tab === 'finanzas' && (
-          <>
-            <div className="grid-2" style={{ marginBottom: 12 }}>
-              <div className="card" style={{ margin: 0 }}>
-                <div className="stat-label">INVERSIÓN TOTAL</div>
-                <div className="stat-value" style={{ color: 'var(--primary)' }}>
-                  {formatCOP(balances.inversionCuenta + balances.inversionEfectivo)}
-                </div>
-                <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
-                  Cuenta: {formatCOP(balances.inversionCuenta)}<br />
-                  Efectivo: {formatCOP(balances.inversionEfectivo)}
-                </div>
+      {activeOrders.length > 0 && (
+        <div style={{ background: '#f9fafb', borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Materiales en cola activa</div>
+          {activeOrders.slice(0, 3).map((o) => {
+            const recipe = state.products[o.productId]?.recipe || {}
+            return (
+              <div key={o.id} className="muted" style={{ fontSize: 12, marginTop: 3 }}>
+                • <strong>{o.productName} ({o.clientName}):</strong>{' '}
+                {Object.entries(recipe)
+                  .map(([k, v]) => `${v} ${k}`)
+                  .join(', ')}
               </div>
-              <div className="card" style={{ margin: 0 }}>
-                <div className="stat-label">GANANCIA TOTAL</div>
-                <div className="stat-value" style={{ color: 'var(--success)' }}>
-                  {formatCOP(balances.gananciaCuenta + balances.gananciaEfectivo)}
-                </div>
-                <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
-                  Cuenta: {formatCOP(balances.gananciaCuenta)}<br />
-                  Efectivo: {formatCOP(balances.gananciaEfectivo)}
-                </div>
-              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {Object.values(state.materials).map((m) => {
+        const maxRef = m.restockAmount || 100
+        const pct = Math.min(100, Math.round((m.stock / maxRef) * 100))
+        const isCritical = m.stock <= m.minAlert
+        const isWarn = !isCritical && m.stock <= m.minAlert * 2
+        const barColor = isCritical ? '#ef4444' : isWarn ? '#f59e0b' : '#5b5ce6'
+        const badgeClass = isCritical ? 'badge-danger' : isWarn ? 'badge-warning' : 'badge-success'
+        const badgeText = isCritical
+          ? 'Stock crítico · Pedir'
+          : isWarn
+          ? 'Stock bajo'
+          : `Suficiente (${m.stock})`
+
+        return (
+          <div key={m.id} style={{ paddingBottom: 12, marginBottom: 12, borderBottom: '1px solid var(--border)' }}>
+            <div className="row-between">
+              <strong style={{ fontSize: 13 }}>{m.name}</strong>
+              <span className={`badge ${badgeClass}`}>{badgeText}</span>
             </div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${pct}%`, background: barColor }} />
+            </div>
+            <div className="row-between" style={{ marginTop: 6 }}>
+              <span className="muted" style={{ fontSize: 11 }}>
+                {m.stock} {m.unit} restantes (alerta ≤ {m.minAlert})
+              </span>
+              <button className="btn btn-outline btn-sm" onClick={() => handleRestock(m.id)}>
+                + Reponer {m.restockAmount}
+              </button>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
 
-            <form className="card" onSubmit={handleAddTransaction}>
-              <strong>Registrar ingreso o egreso</strong>
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">P</div>
+          <div>
+            <div className="brand-name">Perlado</div>
+            <div className="brand-sub">Taller &amp; Finanzas</div>
+          </div>
+        </div>
+        <nav className="side-nav">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              className={`side-btn ${tab === item.id ? 'active' : ''}`}
+              onClick={() => setTab(item.id)}
+            >
+              <Icon name={item.icon} size={17} />
+              <span style={{ flex: 1 }}>{item.label}</span>
+              {item.dot && <span className="badge badge-danger">{lowMaterials.length}</span>}
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="main-area">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div>
+              <h1 className="page-title">Panel de Producción y Finanzas</h1>
+              <div className="page-crumb">Perlado / {navItems.find((i) => i.id === tab)?.label}</div>
+            </div>
+            <div className="topbar-actions">
+              <input
+                className="search-input"
+                placeholder="Buscar cliente o producto..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <span className={`sync-pill ${state.pendingSync ? 'pending' : 'ok'}`}>
+                {state.pendingSync ? 'En teléfono' : 'Sincronizado'}
+              </span>
+              <button className="btn btn-primary" onClick={() => setShowNewOrder(!showNewOrder)}>
+                {showNewOrder ? 'Cerrar' : '+ Nuevo Pedido'}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="container">
+          {toast && (
+            <div className="card" style={{ background: '#111528', color: '#fff', padding: '10px 14px' }}>
+              {toast}
+            </div>
+          )}
+
+          {showNewOrder && (
+            <form className="card" onSubmit={handleCreateOrder} style={{ borderColor: 'var(--primary)' }}>
+              <h3 className="card-title">Agendar Nuevo Pedido</h3>
               <div className="grid-2">
                 <div>
-                  <label className="label">Tipo</label>
-                  <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
-                    <option value="egreso">Egreso (gasto)</option>
-                    <option value="ingreso">Ingreso extra</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="label">Bolsa</label>
-                  <select className="select" value={txBucket} onChange={(e) => setTxBucket(e.target.value)}>
-                    <option value="inversion">Inversión</option>
-                    <option value="ganancia">Ganancia</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid-2">
-                <div>
-                  <label className="label">Monto</label>
+                  <label className="label">Cliente</label>
                   <input
                     className="input"
-                    type="number"
-                    placeholder="Ej: 18000"
-                    value={txAmount}
-                    onChange={(e) => setTxAmount(e.target.value)}
+                    placeholder="Ej: Karla"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
                     required
                   />
                 </div>
                 <div>
-                  <label className="label">Medio</label>
-                  <select className="select" value={txMethod} onChange={(e) => setTxMethod(e.target.value)}>
+                  <label className="label">Producto</label>
+                  <select className="select" value={productId} onChange={(e) => setProductId(e.target.value)}>
+                    {Object.values(state.products).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — {formatCOP(p.price)} ({p.durationHours}h)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid-2">
+                <div>
+                  <label className="label">Abono recibido</label>
+                  <input
+                    className="input"
+                    type="number"
+                    placeholder="Ej: 22500"
+                    value={deposit}
+                    onChange={(e) => setDeposit(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="label">Medio de pago</label>
+                  <select className="select" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
                     <option value="cuenta">Cuenta</option>
                     <option value="efectivo">Efectivo</option>
                   </select>
                 </div>
               </div>
-              <label className="label">Descripción</label>
+              <label className="label">Notas (opcional)</label>
               <input
                 className="input"
-                placeholder="Ej: Compra de nylon y mosquetones"
-                value={txDesc}
-                onChange={(e) => setTxDesc(e.target.value)}
-                required
+                placeholder="Colores, detalles..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
               />
-              <button className="btn btn-primary" style={{ marginTop: 12 }} type="submit">
-                Guardar movimiento
+              <button className="btn btn-primary" style={{ marginTop: 14, width: '100%' }} type="submit">
+                Agendar en cola automática y descontar materiales
               </button>
             </form>
+          )}
 
-            <div className="muted" style={{ marginBottom: 8 }}>Historial reciente</div>
-            {state.transactions.slice(0, 15).map((tx) => (
-              <div className="card" key={tx.id}>
-                <div className="row-between">
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{tx.desc}</div>
-                    <div className="muted" style={{ fontSize: 11 }}>
-                      {tx.bucket.toUpperCase()} · {tx.method}
+          {tab === 'panel' && (
+            <>
+              <div className="kpi-grid">
+                <div className="kpi-card">
+                  <div className="kpi-top">
+                    <span>Inversión Disponible</span>
+                    <span className="badge badge-primary">Material</span>
+                  </div>
+                  <div className="kpi-val">{formatCOP(totalInversion)}</div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-top">
+                    <span>Ganancias Netas</span>
+                    <span className="badge badge-success">Libre</span>
+                  </div>
+                  <div className="kpi-val" style={{ color: 'var(--success-text)' }}>
+                    {formatCOP(totalGanancia)}
+                  </div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-top">
+                    <span>Por Cobrar</span>
+                    <span className="badge badge-warning">Pendiente</span>
+                  </div>
+                  <div className="kpi-val">{formatCOP(totalPorCobrar)}</div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-top">
+                    <span>Pedidos en Cola</span>
+                    <span className="badge badge-neutral">Activos</span>
+                  </div>
+                  <div className="kpi-val">{activeOrders.length} Pedidos</div>
+                </div>
+              </div>
+
+              <div className="dash-grid">
+                <div>
+                  {renderOrderTimeline()}
+
+                  <div className="card">
+                    <h3 className="card-title">Finanzas y Abonos</h3>
+                    <div className="card-sub">Desglose automático por pedido y últimos movimientos</div>
+                    {activeOrders.slice(0, 3).map((o) => {
+                      const pct = Math.round((o.paidAmount / o.totalPrice) * 100)
+                      const pending = o.totalPrice - o.paidAmount
+                      return (
+                        <div key={o.id} style={{ marginTop: 12, paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
+                          <div className="row-between">
+                            <strong style={{ fontSize: 13 }}>
+                              {o.clientName} — {o.productName} ({formatCOP(o.totalPrice)})
+                            </strong>
+                            <span className="muted" style={{ fontSize: 12 }}>{pct}%</span>
+                          </div>
+                          <div className="progress-track">
+                            <div className="progress-fill" style={{ width: `${pct}%`, background: '#5b5ce6' }} />
+                          </div>
+                          <div className="row-between" style={{ marginTop: 4, fontSize: 11, color: 'var(--muted)' }}>
+                            <span>Abonado: {formatCOP(o.paidAmount)}</span>
+                            <span>Pendiente entrega: {formatCOP(pending)}</span>
+                          </div>
+                        </div>
+                      )
+                    })}
+
+                    <div style={{ marginTop: 10 }}>
+                      {state.transactions.slice(0, 4).map((tx) => (
+                        <div key={tx.id} className="row-between" style={{ padding: '6px 0', fontSize: 12 }}>
+                          <span style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)', fontWeight: 600 }}>
+                            {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)} — {tx.desc}
+                          </span>
+                          <span className="muted">{tx.method}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
-                  <strong style={{ color: tx.type === 'ingreso' ? 'var(--success)' : 'var(--danger)' }}>
-                    {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
-                  </strong>
                 </div>
-              </div>
-            ))}
-          </>
-        )}
 
-        {tab === 'productos' && (
-          <>
-            <div className="muted" style={{ marginBottom: 10 }}>
-              Horario productivo configurado: <strong>07:00–12:00</strong> y <strong>14:00–24:00</strong> (15h/día).
-            </div>
-            {Object.values(state.products).map((p) => (
-              <div className="card" key={p.id}>
-                <div className="row-between">
-                  <strong>{p.name}</strong>
-                  <span className="badge badge-primary">{p.durationHours}h productivas</span>
+                <div>{renderInventoryPanel()}</div>
+              </div>
+            </>
+          )}
+
+          {tab === 'produccion' && (
+            <>
+              {renderOrderTimeline()}
+              {deliveredOrders.length > 0 && (
+                <div className="card">
+                  <h3 className="card-title">Entregados ({deliveredOrders.length})</h3>
+                  {deliveredOrders.slice(0, 10).map((o) => (
+                    <div key={o.id} className="row-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                      <span><strong>{o.clientName}</strong> — {o.productName}</span>
+                      <span className="badge badge-success">Entregado</span>
+                    </div>
+                  ))}
                 </div>
-                <div className="muted" style={{ marginTop: 6, fontSize: 13 }}>
-                  Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong> · Ganancia: <strong>{formatCOP(p.price - p.investmentCost)}</strong>
+              )}
+            </>
+          )}
+
+          {tab === 'inventario' && renderInventoryPanel()}
+
+          {tab === 'finanzas' && (
+            <>
+              <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+                <div className="kpi-card">
+                  <div className="kpi-top"><span>Inversión (Cuenta / Efectivo)</span></div>
+                  <div className="kpi-val">{formatCOP(totalInversion)}</div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                    Cuenta: {formatCOP(balances.inversionCuenta)} · Efectivo: {formatCOP(balances.inversionEfectivo)}
+                  </div>
                 </div>
-                <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
-                  Materiales: {Object.entries(p.recipe).map(([k, v]) => `${v} ${k}`).join(', ')}
+                <div className="kpi-card">
+                  <div className="kpi-top"><span>Ganancia (Cuenta / Efectivo)</span></div>
+                  <div className="kpi-val" style={{ color: 'var(--success-text)' }}>{formatCOP(totalGanancia)}</div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                    Cuenta: {formatCOP(balances.gananciaCuenta)} · Efectivo: {formatCOP(balances.gananciaEfectivo)}
+                  </div>
                 </div>
               </div>
-            ))}
-          </>
-        )}
-      </main>
+
+              <form className="card" onSubmit={handleAddTransaction}>
+                <h3 className="card-title">Registrar Ingreso o Egreso</h3>
+                <div className="grid-2">
+                  <div>
+                    <label className="label">Tipo</label>
+                    <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
+                      <option value="egreso">Egreso (gasto)</option>
+                      <option value="ingreso">Ingreso extra</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Bolsa</label>
+                    <select className="select" value={txBucket} onChange={(e) => setTxBucket(e.target.value)}>
+                      <option value="inversion">Inversión</option>
+                      <option value="ganancia">Ganancia</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="grid-2">
+                  <div>
+                    <label className="label">Monto</label>
+                    <input
+                      className="input"
+                      type="number"
+                      placeholder="Ej: 18000"
+                      value={txAmount}
+                      onChange={(e) => setTxAmount(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Medio</label>
+                    <select className="select" value={txMethod} onChange={(e) => setTxMethod(e.target.value)}>
+                      <option value="cuenta">Cuenta</option>
+                      <option value="efectivo">Efectivo</option>
+                    </select>
+                  </div>
+                </div>
+                <label className="label">Descripción</label>
+                <input
+                  className="input"
+                  placeholder="Ej: Compra SHEIN mosquetones"
+                  value={txDesc}
+                  onChange={(e) => setTxDesc(e.target.value)}
+                  required
+                />
+                <button className="btn btn-primary" style={{ marginTop: 12, width: '100%' }} type="submit">
+                  Guardar movimiento
+                </button>
+              </form>
+
+              <div className="card">
+                <h3 className="card-title">Historial de Movimientos</h3>
+                {state.transactions.length === 0 ? (
+                  <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos aún.</div>
+                ) : (
+                  state.transactions.slice(0, 20).map((tx) => (
+                    <div key={tx.id} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 600 }}>{tx.desc}</div>
+                        <div className="muted" style={{ fontSize: 11 }}>{tx.bucket.toUpperCase()} · {tx.method}</div>
+                      </div>
+                      <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
+                        {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
+                      </strong>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          )}
+
+          {tab === 'productos' && (
+            <div className="card">
+              <h3 className="card-title">Catálogo y Recetas</h3>
+              <div className="card-sub">Horario productivo: 07:00–12:00 y 14:00–24:00 (15h/día)</div>
+              {Object.values(state.products).map((p) => (
+                <div key={p.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div className="row-between">
+                    <strong>{p.name}</strong>
+                    <span className="badge badge-primary">{p.durationHours}h productivas</span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+                    Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong> · Ganancia: <strong>{formatCOP(p.price - p.investmentCost)}</strong>
+                  </div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                    Receta: {Object.entries(p.recipe).map(([k, v]) => `${v} ${k}`).join(', ')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
 
       <nav className="bottom-nav">
-        <button className={`nav-btn ${tab === 'pedidos' ? 'active' : ''}`} onClick={() => setTab('pedidos')}>
-          <span>📋</span>
-          <span>Pedidos</span>
-        </button>
-        <button className={`nav-btn ${tab === 'materiales' ? 'active' : ''}`} onClick={() => setTab('materiales')}>
-          {lowMaterials.length > 0 && <span className="nav-dot" />}
-          <span>🧶</span>
-          <span>Materiales</span>
-        </button>
-        <button className={`nav-btn ${tab === 'finanzas' ? 'active' : ''}`} onClick={() => setTab('finanzas')}>
-          <span>💰</span>
-          <span>Finanzas</span>
-        </button>
-        <button className={`nav-btn ${tab === 'productos' ? 'active' : ''}`} onClick={() => setTab('productos')}>
-          <span>✨</span>
-          <span>Productos</span>
-        </button>
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            className={`nav-btn ${tab === item.id ? 'active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.dot && <span className="nav-dot" />}
+            <Icon name={item.icon} size={18} />
+            <span>{item.label}</span>
+          </button>
+        ))}
       </nav>
-    </>
+    </div>
   )
 }

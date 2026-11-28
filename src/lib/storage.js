@@ -27,12 +27,27 @@ export function saveLocalState(state) {
   }
 }
 
+export async function fetchCloudState() {
+  if (!navigator.onLine) return null
+  try {
+    const { data, error } = await supabase
+      .from('perlado_state')
+      .select('data, updated_at')
+      .eq('id', 'main')
+      .maybeSingle()
+    if (error || !data?.data) return null
+    return { ...INITIAL_STATE, ...data.data, pendingSync: false }
+  } catch {
+    return null
+  }
+}
+
 export async function syncStateToCloud(state) {
   if (!navigator.onLine) return false
   try {
     const { error } = await supabase
       .from('perlado_state')
-      .upsert({ id: 'main', data: state, updated_at: new Date().toISOString() })
+      .upsert({ id: 'main', data: { ...state, pendingSync: false }, updated_at: new Date().toISOString() })
     return !error
   } catch {
     return false

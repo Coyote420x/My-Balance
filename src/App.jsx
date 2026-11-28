@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
 import {
   fetchCloudState,
@@ -934,19 +935,54 @@ export default function App() {
 
             <div className="receipt-divider" />
 
-            <div className="row-between">
+            <div className="row-between" style={{ gap: 8 }}>
               <button
                 className="btn btn-outline"
                 style={{ flex: 1 }}
-                onClick={() => {
-                  const text = `Comprobante Perlado\nMonto: ${formatCOP(selectedTx.amount)}\nCliente: ${selectedTx.clientName || selectedTx.desc}\nProducto: ${selectedTx.productName || 'General'}\nFecha: ${formatDateTime(selectedTx.date)}\nMedio: ${selectedTx.method}\nRef: ${selectedTx.id}`
-                  navigator.clipboard?.writeText(text)
-                  notify('Comprobante copiado')
+                onClick={async () => {
+                  const blob = await generateReceiptBlob(selectedTx)
+                  if (!blob) return
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `comprobante-perlado-${selectedTx.id}.png`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                  notify('Imagen descargada')
                 }}
               >
-                Copiar recibo
+                Descargar
               </button>
-              <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setSelectedTx(null)}>
+              <button
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                onClick={async () => {
+                  const blob = await generateReceiptBlob(selectedTx)
+                  if (!blob) return
+                  const file = new File([blob], `comprobante-perlado.png`, { type: 'image/png' })
+                  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                      await navigator.share({
+                        files: [file],
+                        title: 'Comprobante Perlado',
+                      })
+                    } catch {
+                      // Usuario canceló compartir
+                    }
+                  } else {
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = `comprobante-perlado-${selectedTx.id}.png`
+                    a.click()
+                    URL.revokeObjectURL(url)
+                    notify('Imagen descargada para compartir')
+                  }
+                }}
+              >
+                Compartir
+              </button>
+              <button className="btn btn-outline" onClick={() => setSelectedTx(null)}>
                 Cerrar
               </button>
             </div>

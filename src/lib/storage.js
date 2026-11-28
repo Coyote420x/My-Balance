@@ -1,11 +1,11 @@
 import { INITIAL_STATE } from './defaults'
 import { supabase } from './supabase'
 
-const STORAGE_KEY = 'perlado_app_state_v1'
+const getStorageKey = (userId) => `my_balance_state_${userId || 'local'}`
 
-export function loadLocalState() {
+export function loadLocalState(userId) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(getStorageKey(userId))
     if (!raw) return INITIAL_STATE
     const parsed = JSON.parse(raw)
     return {
@@ -19,21 +19,21 @@ export function loadLocalState() {
   }
 }
 
-export function saveLocalState(state) {
+export function saveLocalState(state, userId) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    localStorage.setItem(getStorageKey(userId), JSON.stringify(state))
   } catch (e) {
     console.error('Error saving local state', e)
   }
 }
 
-export async function fetchCloudState() {
-  if (!navigator.onLine) return null
+export async function fetchCloudState(userId) {
+  if (!navigator.onLine || !userId) return null
   try {
     const { data, error } = await supabase
       .from('perlado_state')
       .select('data, updated_at')
-      .eq('id', 'main')
+      .eq('id', userId)
       .maybeSingle()
     if (error || !data?.data) return null
     return { ...INITIAL_STATE, ...data.data, pendingSync: false }
@@ -42,12 +42,16 @@ export async function fetchCloudState() {
   }
 }
 
-export async function syncStateToCloud(state) {
-  if (!navigator.onLine) return false
+export async function syncStateToCloud(state, userId) {
+  if (!navigator.onLine || !userId) return false
   try {
     const { error } = await supabase
       .from('perlado_state')
-      .upsert({ id: 'main', data: { ...state, pendingSync: false }, updated_at: new Date().toISOString() })
+      .upsert({
+        id: userId,
+        data: { ...state, pendingSync: false },
+        updated_at: new Date().toISOString(),
+      })
     return !error
   } catch {
     return false

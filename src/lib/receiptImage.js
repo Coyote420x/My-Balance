@@ -20,7 +20,7 @@ export async function generateReceiptBlob(tx) {
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText('Perlado', w / 2, 72)
+  ctx.fillText('My Balance', w / 2, 72)
 
   ctx.fillStyle = '#a5b4fc'
   ctx.font = '600 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
@@ -86,7 +86,7 @@ export async function generateReceiptBlob(tx) {
   ctx.textAlign = 'center'
   ctx.fillStyle = '#9ca3af'
   ctx.font = '500 17px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-  ctx.fillText('Generado por Perlado App', w / 2, h - 42)
+  ctx.fillText('Generado por My Balance', w / 2, h - 42)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }

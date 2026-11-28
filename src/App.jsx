@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import AuthScreen from './components/AuthScreen'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
 import {
@@ -8,6 +9,7 @@ import {
   saveLocalState,
   syncStateToCloud,
 } from './lib/storage'
+import { supabase } from './lib/supabase'
 
 function Icon({ name, size = 18 }) {
   const props = {
@@ -63,7 +65,41 @@ function Icon({ name, size = 18 }) {
 }
 
 export default function App() {
-  const [state, setState] = useState(() => loadLocalState())
+  const [session, setSession] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setAuthLoading(false)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+      setAuthLoading(false)
+    })
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  if (authLoading) {
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card" style={{ textAlign: 'center', padding: 36 }}>
+          <img src="/logo.png" alt="My Balance" className="auth-logo" />
+          <div className="muted">Cargando My Balance...</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!session?.user) {
+    return <AuthScreen />
+  }
+
+  return <Dashboard user={session.user} />
+}
+
+function Dashboard({ user }) {
+  const [state, setState] = useState(() => loadLocalState(user.id))
   const [tab, setTab] = useState('panel')
   const [search, setSearch] = useState('')
   const [showNewOrder, setShowNewOrder] = useState(false)
@@ -93,28 +129,28 @@ export default function App() {
 
   // Cargar desde Supabase al iniciar si no hay cambios pendientes
   useEffect(() => {
-    fetchCloudState().then((cloud) => {
-      if (cloud && !loadLocalState().pendingSync) {
+    fetchCloudState(user.id).then((cloud) => {
+      if (cloud && !loadLocalState(user.id).pendingSync) {
         setState(cloud)
       }
     })
-  }, [])
+  }, [user.id])
 
   // Guardar local + sincronizar en la nube
   useEffect(() => {
-    saveLocalState(state)
+    saveLocalState(state, user.id)
     if (state.pendingSync && navigator.onLine) {
-      syncStateToCloud(state).then((ok) => {
+      syncStateToCloud(state, user.id).then((ok) => {
         if (ok) setState((prev) => ({ ...prev, pendingSync: false }))
       })
     }
-  }, [state])
+  }, [state, user.id])
 
   useEffect(() => {
     const onOnline = () => {
       setState((prev) => {
         if (!prev.pendingSync) return prev
-        syncStateToCloud(prev).then((ok) => {
+        syncStateToCloud(prev, user.id).then((ok) => {
           if (ok) setState((p) => ({ ...p, pendingSync: false }))
         })
         return prev
@@ -122,7 +158,7 @@ export default function App() {
     }
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
-  }, [])
+  }, [user.id])
 
   const lowMaterials = useMemo(
     () => Object.values(state.materials).filter((m) => m.stock <= m.minAlert),
@@ -528,10 +564,14 @@ export default function App() {
     <div className="layout">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">P</div>
+          <img
+            src="/logo.png"
+            alt="My Balance"
+            style={{ width: 36, height: 36, borderRadius: 10, objectFit: 'cover' }}
+          />
           <div>
-            <div className="brand-name">Perlado</div>
-            <div className="brand-sub">Taller &amp; Finanzas</div>
+            <div className="brand-name">My Balance</div>
+            <div className="brand-sub">Finanzas y Negocios</div>
           </div>
         </div>
         <nav className="side-nav">
@@ -547,6 +587,18 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
+          <div style={{ fontSize: 12, color: '#d1d5db', fontWeight: 600, marginBottom: 6 }}>
+            {user.user_metadata?.company_name || user.email || user.phone || 'Mi Cuenta'}
+          </div>
+          <button
+            className="side-btn"
+            style={{ color: '#fca5a5', padding: '8px 10px' }}
+            onClick={() => supabase.auth.signOut()}
+          >
+            Cerrar sesión
+          </button>
+        </div>
       </aside>
 
       <div className="main-area">
@@ -554,7 +606,9 @@ export default function App() {
           <div className="topbar-inner">
             <div>
               <h1 className="page-title">Panel de Producción y Finanzas</h1>
-              <div className="page-crumb">Perlado / {navItems.find((i) => i.id === tab)?.label}</div>
+              <div className="page-crumb">
+                {user.user_metadata?.company_name || 'My Balance'} / {navItems.find((i) => i.id === tab)?.label}
+              </div>
             </div>
             <div className="topbar-actions">
               <input
@@ -568,6 +622,13 @@ export default function App() {
               </span>
               <button className="btn btn-primary" onClick={() => setShowNewOrder(!showNewOrder)}>
                 {showNewOrder ? 'Cerrar' : '+ Nuevo Pedido'}
+              </button>
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={() => supabase.auth.signOut()}
+                title="Cerrar sesión"
+              >
+                Salir
               </button>
             </div>
           </div>

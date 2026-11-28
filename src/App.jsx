@@ -68,6 +68,7 @@ export default function App() {
   const [showNewOrder, setShowNewOrder] = useState(false)
   const [rescheduleId, setRescheduleId] = useState(null)
   const [rescheduleValue, setRescheduleValue] = useState('')
+  const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
 
   // Form nuevo pedido
@@ -184,6 +185,8 @@ export default function App() {
           bucket: 'inversion',
           method: paymentMethod,
           amount: toInv,
+          clientName: clientName.trim(),
+          productName: product.name,
           desc: `Abono inversión: ${product.name} (${clientName.trim()})`,
         })
       }
@@ -195,6 +198,8 @@ export default function App() {
           bucket: 'ganancia',
           method: paymentMethod,
           amount: toGain,
+          clientName: clientName.trim(),
+          productName: product.name,
           desc: `Abono ganancia: ${product.name} (${clientName.trim()})`,
         })
       }
@@ -274,6 +279,8 @@ export default function App() {
         bucket: 'inversion',
         method,
         amount: toInv,
+        clientName: order.clientName,
+        productName: order.productName,
         desc: `Saldo inversión: ${order.productName} (${order.clientName})`,
       })
     }
@@ -285,6 +292,8 @@ export default function App() {
         bucket: 'ganancia',
         method,
         amount: toGain,
+        clientName: order.clientName,
+        productName: order.productName,
         desc: `Saldo ganancia: ${order.productName} (${order.clientName})`,
       })
     }
@@ -693,11 +702,16 @@ export default function App() {
 
                     <div style={{ marginTop: 10 }}>
                       {state.transactions.slice(0, 4).map((tx) => (
-                        <div key={tx.id} className="row-between" style={{ padding: '6px 0', fontSize: 12 }}>
+                        <div
+                          key={tx.id}
+                          className="row-between tx-row"
+                          style={{ padding: '7px 8px', fontSize: 12 }}
+                          onClick={() => setSelectedTx(tx)}
+                        >
                           <span style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)', fontWeight: 600 }}>
                             {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)} — {tx.desc}
                           </span>
-                          <span className="muted">{tx.method}</span>
+                          <span className="muted">{tx.method} ›</span>
                         </div>
                       ))}
                     </div>
@@ -799,19 +813,32 @@ export default function App() {
               </form>
 
               <div className="card">
-                <h3 className="card-title">Historial de Movimientos</h3>
+                <div className="row-between" style={{ marginBottom: 6 }}>
+                  <h3 className="card-title">Historial de Movimientos</h3>
+                  <span className="muted" style={{ fontSize: 11 }}>Toca uno para ver comprobante</span>
+                </div>
                 {state.transactions.length === 0 ? (
                   <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos aún.</div>
                 ) : (
                   state.transactions.slice(0, 20).map((tx) => (
-                    <div key={tx.id} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                    <div
+                      key={tx.id}
+                      className="row-between tx-row"
+                      style={{ borderBottom: '1px solid var(--border)' }}
+                      onClick={() => setSelectedTx(tx)}
+                    >
                       <div>
                         <div style={{ fontSize: 13, fontWeight: 600 }}>{tx.desc}</div>
-                        <div className="muted" style={{ fontSize: 11 }}>{tx.bucket.toUpperCase()} · {tx.method}</div>
+                        <div className="muted" style={{ fontSize: 11 }}>
+                          {tx.bucket.toUpperCase()} · {tx.method} · {formatDateTime(tx.date)}
+                        </div>
                       </div>
-                      <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
-                        {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
-                      </strong>
+                      <div style={{ textAlign: 'right' }}>
+                        <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
+                          {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
+                        </strong>
+                        <div className="muted" style={{ fontSize: 10 }}>Ver recibo ›</div>
+                      </div>
                     </div>
                   ))
                 )}
@@ -855,6 +882,77 @@ export default function App() {
           </button>
         ))}
       </nav>
+
+      {selectedTx && (
+        <div className="modal-backdrop" onClick={() => setSelectedTx(null)}>
+          <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
+            <div className={`receipt-badge ${selectedTx.type === 'ingreso' ? 'in' : 'out'}`}>
+              {selectedTx.type === 'ingreso' ? '✓' : '↑'}
+            </div>
+            <div style={{ textAlign: 'center' }}>
+              <div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>
+                COMPROBANTE PERLADO
+              </div>
+              <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4, letterSpacing: '-0.5px' }}>
+                {selectedTx.type === 'ingreso' ? '+' : '-'}{formatCOP(selectedTx.amount)}
+              </div>
+              <span className={`badge ${selectedTx.type === 'ingreso' ? 'badge-success' : 'badge-danger'}`} style={{ marginTop: 6 }}>
+                {selectedTx.type === 'ingreso' ? 'Ingreso aprobado' : 'Egreso registrado'}
+              </span>
+            </div>
+
+            <div className="receipt-divider" />
+
+            <div className="receipt-row">
+              <span>{selectedTx.type === 'ingreso' ? 'Enviado por' : 'Pagado a / Concepto'}</span>
+              <strong>{selectedTx.clientName || selectedTx.desc}</strong>
+            </div>
+            <div className="receipt-row">
+              <span>Producto</span>
+              <strong>{selectedTx.productName || 'Movimiento general'}</strong>
+            </div>
+            <div className="receipt-row">
+              <span>Fecha y hora</span>
+              <strong>{formatDateTime(selectedTx.date)}</strong>
+            </div>
+            <div className="receipt-row">
+              <span>Bolsa</span>
+              <strong style={{ textTransform: 'capitalize' }}>{selectedTx.bucket}</strong>
+            </div>
+            <div className="receipt-row">
+              <span>Medio</span>
+              <strong style={{ textTransform: 'capitalize' }}>{selectedTx.method}</strong>
+            </div>
+            <div className="receipt-row">
+              <span>Descripción</span>
+              <strong>{selectedTx.desc}</strong>
+            </div>
+            <div className="receipt-row">
+              <span>Referencia</span>
+              <strong style={{ fontSize: 11, color: 'var(--muted)' }}>{selectedTx.id}</strong>
+            </div>
+
+            <div className="receipt-divider" />
+
+            <div className="row-between">
+              <button
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  const text = `Comprobante Perlado\nMonto: ${formatCOP(selectedTx.amount)}\nCliente: ${selectedTx.clientName || selectedTx.desc}\nProducto: ${selectedTx.productName || 'General'}\nFecha: ${formatDateTime(selectedTx.date)}\nMedio: ${selectedTx.method}\nRef: ${selectedTx.id}`
+                  navigator.clipboard?.writeText(text)
+                  notify('Comprobante copiado')
+                }}
+              >
+                Copiar recibo
+              </button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setSelectedTx(null)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

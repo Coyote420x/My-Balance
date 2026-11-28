@@ -98,7 +98,66 @@ export default function App() {
     return <AuthScreen />
   }
 
+  if (!session.user.user_metadata?.phone_number && !session.user.phone) {
+    return <CompletePhoneStep user={session.user} onSaved={(u) => setSession({ ...session, user: u })} />
+  }
+
   return <Dashboard user={session.user} />
+}
+
+function CompletePhoneStep({ user, onSaved }) {
+  const [phone, setPhone] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+
+  const handleSave = async (e) => {
+    e.preventDefault()
+    if (!phone.trim()) return
+    setSaving(true)
+    setErr('')
+    const { data, error } = await supabase.auth.updateUser({
+      data: { phone_number: phone.trim() },
+    })
+    if (error) {
+      setErr(error.message)
+      setSaving(false)
+      return
+    }
+    if (data?.user) {
+      await logUserRegistration(data.user)
+      onSaved(data.user)
+    }
+    setSaving(false)
+  }
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <div className="auth-header">
+          <img src="/logo.png" alt="My Balance" className="auth-logo" />
+          <h1 className="auth-title">Completa tu registro</h1>
+          <div className="muted" style={{ fontSize: 13 }}>
+            Ingresa tu número de teléfono para continuar en My Balance
+          </div>
+        </div>
+        {err && <div className="badge badge-danger" style={{ width: '100%', padding: '8px 12px', marginBottom: 10 }}>{err}</div>}
+        <form onSubmit={handleSave}>
+          <label className="label">Número de teléfono</label>
+          <input
+            className="input"
+            type="tel"
+            placeholder="Ej: +57 300 123 4567"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+          />
+          <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={saving} type="submit">
+            {saving ? 'Guardando...' : 'Guardar y entrar'}
+          </button>
+        </form>
+      </div>
+    </div>
+  )
 }
 
 function Dashboard({ user }) {

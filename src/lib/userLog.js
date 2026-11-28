@@ -25,7 +25,7 @@ export async function logUserRegistration(user, methodOverride) {
       id: user.id,
       metodo: provider,
       correo: user.email || null,
-      telefono: user.phone || null,
+      telefono: meta.phone_number || user.phone || null,
       nombre: fullName,
       nombre_usuario: username,
       updated_at: new Date().toISOString(),

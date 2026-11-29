@@ -1,0 +1,91 @@
+import { useRef, useState } from 'react'
+import { compressImageToDataUrl, PRESET_AVATARS } from '../lib/avatars'
+
+export default function ProfileView({ user, avatarSrc, onSelectAvatar, notify }) {
+  const fileRef = useRef(null)
+  const [uploading, setUploading] = useState(false)
+
+  const meta = user?.user_metadata || {}
+  const fullName =
+    [meta.first_name, meta.last_name].filter(Boolean).join(' ') ||
+    meta.full_name ||
+    meta.name ||
+    meta.username ||
+    'Usuario'
+
+  const currentSrc = avatarSrc || PRESET_AVATARS[0]?.src || '/logo.png'
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    try {
+      const dataUrl = await compressImageToDataUrl(file, 256)
+      onSelectAvatar(dataUrl)
+      notify('Foto de perfil actualizada')
+    } catch {
+      notify('No se pudo cargar esa imagen')
+    }
+    setUploading(false)
+    e.target.value = ''
+  }
+
+  return (
+    <div className="card">
+      <div className="profile-hero">
+        <img src={currentSrc} alt={fullName} className="profile-avatar-lg" />
+        <h2 style={{ margin: '12px 0 2px', fontSize: 20, fontWeight: 800 }}>{fullName}</h2>
+        <div className="muted" style={{ fontSize: 13 }}>
+          {meta.username ? `@${meta.username}` : user?.email}
+          {meta.company_name ? ` · ${meta.company_name}` : ''}
+        </div>
+      </div>
+
+      <div className="receipt-divider" />
+
+      <h3 className="card-title" style={{ marginBottom: 4 }}>Elige tu foto de perfil</h3>
+      <div className="card-sub" style={{ marginBottom: 12 }}>
+        Sube una foto desde tu galería o elige una de las opciones
+      </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
+
+      <div className="avatar-grid">
+        <button
+          type="button"
+          className="avatar-upload-btn"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+        >
+          <span style={{ fontSize: 22, lineHeight: 1 }}>📷</span>
+          <span style={{ fontSize: 11, fontWeight: 700 }}>
+            {uploading ? 'Subiendo...' : 'Subir foto'}
+          </span>
+        </button>
+
+        {PRESET_AVATARS.map((av) => {
+          const isSelected = currentSrc === av.src
+          return (
+            <button
+              key={av.id}
+              type="button"
+              className={`avatar-option ${isSelected ? 'selected' : ''}`}
+              onClick={() => {
+                onSelectAvatar(av.src)
+                notify('Foto de perfil actualizada')
+              }}
+            >
+              <img src={av.src} alt={av.id} />
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,254 @@
+import { useState } from 'react'
+import { saveOfflineAccount } from '../lib/offlineAuth'
+import { supabase } from '../lib/supabase'
+import { DEFAULT_THEME, hexToRgbString, rgbStringToHex } from '../lib/theme'
+
+function ColorRow({ label, hint, hexValue, onChangeHex }) {
+  const [rgbInput, setRgbInput] = useState(hexToRgbString(hexValue))
+  const [hexInput, setHexInput] = useState(hexValue)
+
+  const handlePicker = (val) => {
+    setHexInput(val)
+    setRgbInput(hexToRgbString(val))
+    onChangeHex(val)
+  }
+
+  const handleHexText = (val) => {
+    setHexInput(val)
+    const normalized = val.startsWith('#') ? val : `#${val}`
+    if (/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+      setRgbInput(hexToRgbString(normalized))
+      onChangeHex(normalized)
+    }
+  }
+
+  const handleRgbText = (val) => {
+    setRgbInput(val)
+    const parsedHex = rgbStringToHex(val)
+    if (parsedHex) {
+      setHexInput(parsedHex)
+      onChangeHex(parsedHex)
+    }
+  }
+
+  return (
+    <div className="color-row">
+      <div className="row-between" style={{ marginBottom: 6 }}>
+        <div>
+          <strong style={{ fontSize: 13 }}>{label}</strong>
+          <div className="muted" style={{ fontSize: 11 }}>{hint}</div>
+        </div>
+        <input
+          type="color"
+          value={/^#[0-9a-fA-F]{6}$/.test(hexValue) ? hexValue : '#5b5ce6'}
+          onChange={(e) => handlePicker(e.target.value)}
+          className="color-picker"
+        />
+      </div>
+      <div className="grid-2">
+        <div>
+          <label className="label" style={{ marginTop: 0 }}>HEX</label>
+          <input
+            className="input"
+            value={hexInput}
+            onChange={(e) => handleHexText(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" style={{ marginTop: 0 }}>RGB</label>
+          <input
+            className="input"
+            value={rgbInput}
+            onChange={(e) => handleRgbText(e.target.value)}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function SettingsView({ user, theme, onChangeTheme, onSignOut, notify, onOpenPermissions }) {
+  const cfg = { ...DEFAULT_THEME, ...(theme || {}) }
+  const [newPwd, setNewPwd] = useState('')
+  const [confirmPwd, setConfirmPwd] = useState('')
+  const [showPwd, setShowPwd] = useState(false)
+  const [savingPwd, setSavingPwd] = useState(false)
+  const meta = user?.user_metadata || {}
+
+  const updateTheme = (patch) => {
+    onChangeTheme({ ...cfg, ...patch })
+  }
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault()
+    if (newPwd.length < 6) {
+      notify('La contraseña debe tener mínimo 6 caracteres')
+      return
+    }
+    if (newPwd !== confirmPwd) {
+      notify('Las contraseñas no coinciden')
+      return
+    }
+    setSavingPwd(true)
+    if (user?.isOffline || !navigator.onLine) {
+      saveOfflineAccount({
+        id: user.id,
+        email: user.email,
+        password: newPwd,
+        metadata: user.user_metadata,
+      })
+      notify('Contraseña actualizada en este dispositivo')
+      setNewPwd('')
+      setConfirmPwd('')
+      setSavingPwd(false)
+      return
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPwd })
+    if (error) {
+      notify(error.message)
+    } else {
+      saveOfflineAccount({
+        id: user.id,
+        email: user.email,
+        password: newPwd,
+        metadata: user.user_metadata,
+      })
+      notify('Contraseña actualizada correctamente')
+      setNewPwd('')
+      setConfirmPwd('')
+    }
+    setSavingPwd(false)
+  }
+
+  return (
+    <>
+      <div className="card">
+        <h3 className="card-title">Tema y Colores</h3>
+        <div className="card-sub">Elige la apariencia de My Balance</div>
+
+        <div className="theme-modes">
+          {[
+            { id: 'light', label: 'Claro' },
+            { id: 'dark', label: 'Oscuro' },
+            { id: 'auto', label: 'Automático' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`btn ${!cfg.customEnabled && cfg.mode === m.id ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => updateTheme({ mode: m.id, customEnabled: false })}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <div>
+            <strong style={{ fontSize: 13 }}>Colores personalizados (Custom)</strong>
+            <div className="muted" style={{ fontSize: 11 }}>Activa para editar fondo, tarjetas y barras</div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={Boolean(cfg.customEnabled)}
+              onChange={(e) => updateTheme({ customEnabled: e.target.checked })}
+            />
+            <span className="switch-slider" />
+          </label>
+        </div>
+
+        {cfg.customEnabled && (
+          <div style={{ marginTop: 12 }}>
+            <ColorRow
+              label="Color 1 · Base / Fondo"
+              hint="Fondo general de la aplicación"
+              hexValue={cfg.color1}
+              onChangeHex={(v) => updateTheme({ color1: v })}
+            />
+            <ColorRow
+              label="Color 2 · Tarjetas y cuadros"
+              hint="Fondo de las tarjetas y paneles"
+              hexValue={cfg.color2}
+              onChangeHex={(v) => updateTheme({ color2: v })}
+            />
+            <ColorRow
+              label="Color 3 · Barras y botones"
+              hint="Color de botones, barras de progreso y acentos"
+              hexValue={cfg.color3}
+              onChangeHex={(v) => updateTheme({ color3: v })}
+            />
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ marginTop: 6 }}
+              onClick={() => updateTheme(DEFAULT_THEME)}
+            >
+              Restaurar colores por defecto
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <h3 className="card-title">Seguridad</h3>
+        <div className="card-sub">Cuenta vinculada y cambio de contraseña</div>
+
+        <div style={{ marginTop: 10, fontSize: 13 }} className="muted">
+          <div><strong>Usuario:</strong> {meta.username ? `@${meta.username}` : '-'}</div>
+          <div><strong>Correo:</strong> {user?.email || '-'}</div>
+          <div><strong>Teléfono:</strong> {meta.phone_number || user?.phone || '-'}</div>
+        </div>
+
+        <form onSubmit={handleChangePassword} style={{ marginTop: 12 }}>
+          <label className="label">Nueva contraseña</label>
+          <div className="pwd-wrap">
+            <input
+              className="input"
+              type={showPwd ? 'text' : 'password'}
+              minLength={6}
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+              required
+            />
+            <button type="button" className="pwd-eye" onClick={() => setShowPwd((s) => !s)}>
+              {showPwd ? '🙈' : '👁️'}
+            </button>
+          </div>
+
+          <label className="label">Confirmar contraseña</label>
+          <input
+            className="input"
+            type={showPwd ? 'text' : 'password'}
+            minLength={6}
+            value={confirmPwd}
+            onChange={(e) => setConfirmPwd(e.target.value)}
+            required
+          />
+
+          <button className="btn btn-primary" style={{ width: '100%', marginTop: 12 }} disabled={savingPwd} type="submit">
+            {savingPwd ? 'Guardando...' : 'Actualizar contraseña'}
+          </button>
+        </form>
+      </div>
+
+      <div className="card">
+        <h3 className="card-title">Permisos y Sesión</h3>
+        <div className="card-sub">Notificaciones, cámara y almacenamiento sin internet</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <button type="button" className="btn btn-outline" onClick={onOpenPermissions}>
+            Revisar permisos
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            style={{ color: 'var(--danger)' }}
+            onClick={onSignOut}
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}

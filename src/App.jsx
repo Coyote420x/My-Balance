@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import AuthScreen from './components/AuthScreen'
+import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
+import ProfileView from './components/ProfileView'
+import SettingsView from './components/SettingsView'
+import { PRESET_AVATARS } from './lib/avatars'
 import { getOfflineSession, setOfflineSession } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
@@ -12,6 +16,7 @@ import {
   syncStateToCloud,
 } from './lib/storage'
 import { supabase } from './lib/supabase'
+import { applyThemeToDocument } from './lib/theme'
 import { checkCredentialsAvailability, logUserRegistration, normalizeUsername } from './lib/userLog'
 
 function Icon({ name, size = 18 }) {
@@ -57,6 +62,22 @@ function Icon({ name, size = 18 }) {
         <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
         <path d="m3.3 7 8.7 5 8.7-5" />
         <path d="M12 22V12" />
+      </svg>
+    )
+  }
+  if (name === 'perfil') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+      </svg>
+    )
+  }
+  if (name === 'config') {
+    return (
+      <svg {...props}>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </svg>
     )
   }
@@ -239,12 +260,29 @@ function CompleteProfileStep({ user, onSaved }) {
 function Dashboard({ user, onSignOut }) {
   const [state, setState] = useState(() => loadLocalState(user.id))
   const [tab, setTab] = useState('panel')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [showPerms, setShowPerms] = useState(() => {
+    try {
+      return !localStorage.getItem(`my_balance_perms_asked_${user.id}`)
+    } catch {
+      return false
+    }
+  })
   const [search, setSearch] = useState('')
   const [showNewOrder, setShowNewOrder] = useState(false)
   const [rescheduleId, setRescheduleId] = useState(null)
   const [rescheduleValue, setRescheduleValue] = useState('')
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    applyThemeToDocument(state.theme)
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!mq) return
+    const handler = () => applyThemeToDocument(state.theme)
+    mq.addEventListener?.('change', handler)
+    return () => mq.removeEventListener?.('change', handler)
+  }, [state.theme])
 
   // Form nuevo pedido
   const [clientName, setClientName] = useState('')
@@ -541,7 +579,18 @@ function Dashboard({ user, onSignOut }) {
     { id: 'finanzas', label: 'Finanzas', icon: 'fin' },
     { id: 'inventario', label: 'Inventario', icon: 'inv', dot: lowMaterials.length > 0 },
     { id: 'productos', label: 'Productos', icon: 'prod2' },
+    { id: 'perfil', label: 'Perfil', icon: 'perfil' },
+    { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
+
+  const meta = user?.user_metadata || {}
+  const displayName =
+    [meta.first_name, meta.last_name].filter(Boolean).join(' ') ||
+    meta.full_name ||
+    meta.name ||
+    meta.username ||
+    'Mi Cuenta'
+  const currentAvatar = state.avatar || PRESET_AVATARS[0]?.src || '/logo.png'
 
   const renderOrderTimeline = () => (
     <div className="card">
@@ -700,7 +749,8 @@ function Dashboard({ user, onSignOut }) {
 
   return (
     <div className="layout">
-      <aside className="sidebar">
+      {drawerOpen && <div className="sidebar-backdrop" onClick={() => setDrawerOpen(false)} />}
+      <aside className={`sidebar ${drawerOpen ? 'open' : ''}`}>
         <div className="brand">
           <img
             src="/logo.png"
@@ -712,12 +762,38 @@ function Dashboard({ user, onSignOut }) {
             <div className="brand-sub">Finanzas y Negocios</div>
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`side-btn ${tab === 'perfil' ? 'active' : ''}`}
+          style={{ marginBottom: 10, background: 'rgba(255,255,255,0.06)' }}
+          onClick={() => {
+            setTab('perfil')
+            setDrawerOpen(false)
+          }}
+        >
+          <img
+            src={currentAvatar}
+            alt={displayName}
+            style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }}
+          />
+          <div style={{ overflow: 'hidden' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+              {displayName}
+            </div>
+            <div style={{ fontSize: 11, color: '#9ca3af' }}>Ver perfil</div>
+          </div>
+        </button>
+
         <nav className="side-nav">
           {navItems.map((item) => (
             <button
               key={item.id}
               className={`side-btn ${tab === item.id ? 'active' : ''}`}
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                setTab(item.id)
+                setDrawerOpen(false)
+              }}
             >
               <Icon name={item.icon} size={17} />
               <span style={{ flex: 1 }}>{item.label}</span>
@@ -742,10 +818,24 @@ function Dashboard({ user, onSignOut }) {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-inner">
-            <div>
-              <h1 className="page-title">Panel de Producción y Finanzas</h1>
-              <div className="page-crumb">
-                {user.user_metadata?.company_name || 'My Balance'} / {navItems.find((i) => i.id === tab)?.label}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button
+                type="button"
+                className="menu-dots-btn"
+                onClick={() => setDrawerOpen((o) => !o)}
+                aria-label="Abrir menú"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12" cy="5" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="12" cy="19" r="2" />
+                </svg>
+              </button>
+              <div>
+                <h1 className="page-title">Panel de Producción y Finanzas</h1>
+                <div className="page-crumb">
+                  {user.user_metadata?.company_name || 'My Balance'} / {navItems.find((i) => i.id === tab)?.label}
+                </div>
               </div>
             </div>
             <div className="topbar-actions">
@@ -1060,22 +1150,46 @@ function Dashboard({ user, onSignOut }) {
               ))}
             </div>
           )}
+
+          {tab === 'perfil' && (
+            <ProfileView
+              user={user}
+              avatarSrc={state.avatar}
+              onSelectAvatar={(src) =>
+                setState((prev) => ({ ...prev, avatar: src, pendingSync: true }))
+              }
+              notify={notify}
+            />
+          )}
+
+          {tab === 'configuracion' && (
+            <SettingsView
+              user={user}
+              theme={state.theme}
+              onChangeTheme={(nextTheme) =>
+                setState((prev) => ({ ...prev, theme: nextTheme, pendingSync: true }))
+              }
+              onSignOut={onSignOut}
+              notify={notify}
+              onOpenPermissions={() => setShowPerms(true)}
+            />
+          )}
         </main>
       </div>
 
-      <nav className="bottom-nav">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            className={`nav-btn ${tab === item.id ? 'active' : ''}`}
-            onClick={() => setTab(item.id)}
-          >
-            {item.dot && <span className="nav-dot" />}
-            <Icon name={item.icon} size={18} />
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </nav>
+      {showPerms && (
+        <PermissionsModal
+          notify={notify}
+          onClose={() => {
+            try {
+              localStorage.setItem(`my_balance_perms_asked_${user.id}`, '1')
+            } catch {
+              // ignore
+            }
+            setShowPerms(false)
+          }}
+        />
+      )}
 
       {selectedTx && (
         <div className="modal-backdrop" onClick={() => setSelectedTx(null)}>

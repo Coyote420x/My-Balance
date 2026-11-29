@@ -93,5 +93,13 @@ export const INITIAL_STATE = {
   materials: DEFAULT_MATERIALS,
   products: DEFAULT_PRODUCTS,
   transactions: [],
+  avatar: null,
+  theme: {
+    mode: 'auto',
+    customEnabled: false,
+    color1: '#f5f6fa',
+    color2: '#ffffff',
+    color3: '#5b5ce6',
+  },
   pendingSync: false,
 }

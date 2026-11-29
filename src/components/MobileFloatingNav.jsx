@@ -245,7 +245,8 @@ export default function MobileFloatingNav({
 
       {/* Barra vertical de íconos + títulos afuera a la izquierda */}
       <div className="fab-vertical-menu" ref={pillRef} style={{ display: 'none' }}>
-        <div className="fab-capsule">
+        <div className="fab-capsule-bg" aria-hidden="true" />
+        <div className="fab-rows-list">
           {allItems.map((item) => {
             const isActive = activeTab === item.id
             const isHovered = hoveredId === item.id
@@ -258,7 +259,7 @@ export default function MobileFloatingNav({
                 className="fab-item-row"
                 onPointerDown={(e) => handleListPointerDown(e, item.id)}
               >
-                {/* Título fuera de la cápsula (a la izquierda) */}
+                {/* Título visible a la izquierda, completamente fuera de la cápsula */}
                 <span
                   ref={(el) => {
                     labelRefs.current[item.id] = el

@@ -939,40 +939,79 @@ function Dashboard({ user, onSignOut }) {
         </div>
       ) : scheduleViewMode === 'gantt' ? (
         (() => {
-          const minStart = Math.min(...activeOrders.map((o) => new Date(o.startAt).getTime()))
-          const maxEnd = Math.max(...activeOrders.map((o) => new Date(o.endAt).getTime()))
-          const totalSpan = Math.max(3600000, maxEnd - minStart)
+          const minMs = Math.min(...activeOrders.map((o) => new Date(o.startAt).getTime()))
+          const maxMs = Math.max(...activeOrders.map((o) => new Date(o.endAt).getTime()))
+          const startDay = new Date(minMs)
+          startDay.setHours(0, 0, 0, 0)
+          const endDay = new Date(maxMs)
+          endDay.setHours(23, 59, 59, 999)
+
+          const days = []
+          const cur = new Date(startDay)
+          while (cur <= endDay) {
+            days.push(new Date(cur))
+            cur.setDate(cur.getDate() + 1)
+          }
+          while (days.length < 4) {
+            const next = new Date(days[days.length - 1])
+            next.setDate(next.getDate() + 1)
+            days.push(next)
+          }
+
+          const dayColWidth = 76
+          const trackWidth = days.length * dayColWidth
+          const timelineStartMs = days[0].getTime()
+          const timelineTotalMs = days.length * 86400000
           const colors = ['#10b981', '#5b5ce6', '#f59e0b', '#0ea5e9', '#ec4899']
+
           return (
-            <div className="gantt-wrap">
-              {activeOrders.map((order, idx) => {
-                const sMs = new Date(order.startAt).getTime()
-                const eMs = new Date(order.endAt).getTime()
-                const leftPct = Math.max(0, ((sMs - minStart) / totalSpan) * 100)
-                const widthPct = Math.max(14, ((eMs - sMs) / totalSpan) * 100)
-                return (
-                  <div className="gantt-row" key={order.id}>
-                    <div className="row-between">
-                      <strong style={{ fontSize: 13 }}>{order.clientName} — {order.productName}</strong>
-                      <span className="muted" style={{ fontSize: 11 }}>
-                        {formatDateTime(order.startAt, isMilitary)} → {formatDateTime(order.endAt, isMilitary)}
-                      </span>
-                    </div>
-                    <div className="gantt-track">
+            <div className="gantt-scroll">
+              <div className="gantt-board" style={{ width: 118 + trackWidth }}>
+                <div className="gantt-header">
+                  <div className="gantt-sticky-col gantt-header-cell">Pedido</div>
+                  <div className="gantt-days-row" style={{ width: trackWidth }}>
+                    {days.map((d) => (
+                      <div key={d.toISOString()} className="gantt-day-col" style={{ width: dayColWidth }}>
+                        {d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {activeOrders.map((order, idx) => {
+                  const sMs = new Date(order.startAt).getTime()
+                  const eMs = new Date(order.endAt).getTime()
+                  const leftPx = Math.max(0, ((sMs - timelineStartMs) / timelineTotalMs) * trackWidth)
+                  const widthPx = Math.max(26, ((eMs - sMs) / timelineTotalMs) * trackWidth)
+                  return (
+                    <div className="gantt-grid-row" key={order.id}>
+                      <div className="gantt-sticky-col gantt-order-label" title={`${order.clientName} — ${order.productName}`}>
+                        <strong>{order.clientName}</strong>
+                        <span>{order.productName}</span>
+                      </div>
                       <div
-                        className="gantt-bar"
+                        className="gantt-grid-track"
                         style={{
-                          left: `${Math.min(86, leftPct)}%`,
-                          width: `${Math.min(100 - Math.min(86, leftPct), widthPct)}%`,
-                          background: colors[idx % colors.length],
+                          width: trackWidth,
+                          backgroundSize: `${dayColWidth}px 100%`,
                         }}
                       >
-                        {order.productName}
+                        <div
+                          className="gantt-bar"
+                          title={`${order.clientName} · ${order.productName} (${formatDateTime(order.startAt, isMilitary)} → ${formatDateTime(order.endAt, isMilitary)})`}
+                          style={{
+                            left: `${leftPx}px`,
+                            width: `${Math.min(trackWidth - leftPx, widthPx)}px`,
+                            background: colors[idx % colors.length],
+                          }}
+                        >
+                          {order.productName}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </div>
           )
         })()

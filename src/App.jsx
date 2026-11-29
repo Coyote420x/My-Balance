@@ -5,7 +5,7 @@ import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
 import SettingsView from './components/SettingsView'
 import { PRESET_AVATARS } from './lib/avatars'
-import { getOfflineSession, setOfflineSession } from './lib/offlineAuth'
+import { getOfflineSession, setOfflineSession, syncPendingOfflineAccounts } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
 import {
@@ -130,6 +130,9 @@ export default function App() {
     }
 
     checkAuth()
+    syncPendingOfflineAccounts()
+    const onNetOnline = () => syncPendingOfflineAccounts()
+    window.addEventListener('online', onNetOnline)
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (nextSession) {
         setSession(nextSession)
@@ -140,7 +143,10 @@ export default function App() {
       }
       setAuthLoading(false)
     })
-    return () => sub.subscription.unsubscribe()
+    return () => {
+      window.removeEventListener('online', onNetOnline)
+      sub.subscription.unsubscribe()
+    }
   }, [])
 
   const handleSignOut = async () => {

@@ -1,3 +1,7 @@
+import { loadLocalState, saveLocalState, syncStateToCloud } from './storage'
+import { supabase } from './supabase'
+import { logUserRegistration } from './userLog'
+
 const OFFLINE_ACCOUNTS_KEY = 'my_balance_offline_accounts_v1'
 const OFFLINE_SESSION_KEY = 'my_balance_offline_session_v1'
 
@@ -134,4 +138,46 @@ export function setOfflineSession(user) {
   } catch {
     // ignore
   }
+}
+
+export async function syncPendingOfflineAccounts() {
+  if (!navigator.onLine) return
+  const accounts = getOfflineAccounts()
+  const pending = accounts.filter((a) => a.pendingCloudSignup && a.email && a.password)
+  if (pending.length === 0) return
+
+  let changed = false
+  for (const acc of pending) {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: acc.email,
+        password: acc.password,
+        options: { data: acc.user_metadata || {} },
+      })
+      if (!error && data?.user) {
+        const oldId = acc.id
+        const newId = data.user.id
+        const localData = loadLocalState(oldId)
+        saveLocalState(localData, newId)
+        await syncStateToCloud(localData, newId)
+        await logUserRegistration(data.user, 'app')
+
+        acc.id = newId
+        acc.pendingCloudSignup = false
+        changed = true
+
+        const currentSess = getOfflineSession()
+        if (currentSess?.id === oldId) {
+          setOfflineSession({
+            id: newId,
+            email: data.user.email,
+            user_metadata: data.user.user_metadata,
+          })
+        }
+      }
+    } catch {
+      // Reintentará cuando haya mejor conexión
+    }
+  }
+  if (changed) saveOfflineAccounts(accounts)
 }

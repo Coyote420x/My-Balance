@@ -931,3 +931,33 @@ body {
   padding: 10px 0;
   border-bottom: 1px solid var(--border);
 }
+
+/* Telegram-style pull-up next section indicator */
+.next-section-pull {
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px dashed var(--border);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.next-section-pull.ready {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.next-section-pull-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.next-section-pull-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.08s linear;
+}

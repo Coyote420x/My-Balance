@@ -1,4 +1,8 @@
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
 import { useEffect, useMemo, useRef, useState } from 'react'
+
+gsap.registerPlugin(useGSAP)
 import AuthScreen from './components/AuthScreen'
 import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
@@ -280,8 +284,11 @@ function Dashboard({ user, onSignOut }) {
   const [rescheduleValue, setRescheduleValue] = useState('')
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
+  const [pullProgress, setPullProgress] = useState(0)
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
+  const mainRef = useRef(null)
+  const touchStartYRef = useRef(null)
 
   const navigateTo = (nextTab) => {
     if (nextTab === tab) return
@@ -642,6 +649,81 @@ function Dashboard({ user, onSignOut }) {
     { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
 
+  const currentNavIdx = navItems.findIndex((i) => i.id === tab)
+  const nextNavItem = currentNavIdx >= 0 && currentNavIdx < navItems.length - 1 ? navItems[currentNavIdx + 1] : null
+
+  const jumpToNextSection = () => {
+    if (!nextNavItem || !mainRef.current) return
+    gsap.to(mainRef.current, {
+      y: -18,
+      opacity: 0,
+      duration: 0.16,
+      ease: 'power2.in',
+      onComplete: () => {
+        window.scrollTo(0, 0)
+        setPullProgress(0)
+        navigateTo(nextNavItem.id)
+      },
+    })
+  }
+
+  useGSAP(
+    () => {
+      if (!mainRef.current) return
+      gsap.fromTo(
+        mainRef.current,
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
+      )
+    },
+    { dependencies: [tab], scope: mainRef }
+  )
+
+  useEffect(() => {
+    const isAtBottom = () =>
+      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 10
+
+    const onTouchStart = (e) => {
+      if (isAtBottom() && nextNavItem) {
+        touchStartYRef.current = e.touches[0].clientY
+      } else {
+        touchStartYRef.current = null
+      }
+    }
+
+    const onTouchMove = (e) => {
+      if (touchStartYRef.current === null || !nextNavItem) return
+      if (!isAtBottom()) {
+        setPullProgress(0)
+        return
+      }
+      const delta = touchStartYRef.current - e.touches[0].clientY
+      if (delta > 0) {
+        setPullProgress(Math.min(100, Math.round((delta / 110) * 100)))
+      } else {
+        setPullProgress(0)
+      }
+    }
+
+    const onTouchEnd = () => {
+      if (touchStartYRef.current !== null && pullProgress >= 100 && nextNavItem) {
+        jumpToNextSection()
+      } else {
+        setPullProgress(0)
+      }
+      touchStartYRef.current = null
+    }
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: true })
+    window.addEventListener('touchend', onTouchEnd)
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('touchend', onTouchEnd)
+    }
+  }, [nextNavItem, pullProgress])
+
   const meta = user?.user_metadata || {}
   const displayName =
     [meta.first_name, meta.last_name].filter(Boolean).join(' ') ||
@@ -909,7 +991,7 @@ function Dashboard({ user, onSignOut }) {
           </div>
         </header>
 
-        <main className="container">
+        <main className="container" ref={mainRef}>
           {toast && (
             <div className="card" style={{ background: '#111528', color: '#fff', padding: '10px 14px' }}>
               {toast}
@@ -1221,6 +1303,22 @@ function Dashboard({ user, onSignOut }) {
               notify={notify}
               onOpenPermissions={() => setShowPerms(true)}
             />
+          )}
+
+          {nextNavItem && (
+            <div
+              className={`next-section-pull ${pullProgress >= 100 ? 'ready' : ''}`}
+              onClick={jumpToNextSection}
+            >
+              <div style={{ fontSize: 12, fontWeight: 700, color: pullProgress >= 100 ? 'var(--primary)' : 'var(--muted)' }}>
+                {pullProgress >= 100
+                  ? `Suelta para ir a ${nextNavItem.label}`
+                  : `Desliza hacia arriba o toca para ir a ${nextNavItem.label}`}
+              </div>
+              <div className="next-section-pull-bar">
+                <div className="next-section-pull-fill" style={{ width: `${pullProgress}%` }} />
+              </div>
+            </div>
           )}
         </main>
       </div>

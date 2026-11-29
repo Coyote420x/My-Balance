@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 gsap.registerPlugin(useGSAP)
 import AuthScreen from './components/AuthScreen'
+import MobileFloatingNav from './components/MobileFloatingNav'
 import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
@@ -270,7 +271,6 @@ function CompleteProfileStep({ user, onSaved }) {
 function Dashboard({ user, onSignOut }) {
   const [state, setState] = useState(() => loadLocalState(user.id))
   const [tab, setTab] = useState('panel')
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [showPerms, setShowPerms] = useState(() => {
     try {
       return !localStorage.getItem(`my_balance_perms_asked_${user.id}`)
@@ -284,11 +284,9 @@ function Dashboard({ user, onSignOut }) {
   const [rescheduleValue, setRescheduleValue] = useState('')
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
-  const [pullProgress, setPullProgress] = useState(0)
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
   const mainRef = useRef(null)
-  const touchStartYRef = useRef(null)
 
   const navigateTo = (nextTab) => {
     if (nextTab === tab) return
@@ -304,11 +302,6 @@ function Dashboard({ user, onSignOut }) {
     const onPopState = () => {
       if (selectedTx) {
         setSelectedTx(null)
-        window.history.pushState({ myBalanceGuard: true }, '')
-        return
-      }
-      if (drawerOpen) {
-        setDrawerOpen(false)
         window.history.pushState({ myBalanceGuard: true }, '')
         return
       }
@@ -340,7 +333,7 @@ function Dashboard({ user, onSignOut }) {
 
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [tab, selectedTx, drawerOpen, showNewOrder])
+  }, [tab, selectedTx, showNewOrder])
 
   useEffect(() => {
     applyThemeToDocument(state.theme)
@@ -649,24 +642,6 @@ function Dashboard({ user, onSignOut }) {
     { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
 
-  const currentNavIdx = navItems.findIndex((i) => i.id === tab)
-  const nextNavItem = currentNavIdx >= 0 && currentNavIdx < navItems.length - 1 ? navItems[currentNavIdx + 1] : null
-
-  const jumpToNextSection = () => {
-    if (!nextNavItem || !mainRef.current) return
-    gsap.to(mainRef.current, {
-      y: -18,
-      opacity: 0,
-      duration: 0.16,
-      ease: 'power2.in',
-      onComplete: () => {
-        window.scrollTo(0, 0)
-        setPullProgress(0)
-        navigateTo(nextNavItem.id)
-      },
-    })
-  }
-
   useGSAP(
     () => {
       if (!mainRef.current) return
@@ -678,51 +653,6 @@ function Dashboard({ user, onSignOut }) {
     },
     { dependencies: [tab], scope: mainRef }
   )
-
-  useEffect(() => {
-    const isAtBottom = () =>
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 10
-
-    const onTouchStart = (e) => {
-      if (isAtBottom() && nextNavItem) {
-        touchStartYRef.current = e.touches[0].clientY
-      } else {
-        touchStartYRef.current = null
-      }
-    }
-
-    const onTouchMove = (e) => {
-      if (touchStartYRef.current === null || !nextNavItem) return
-      if (!isAtBottom()) {
-        setPullProgress(0)
-        return
-      }
-      const delta = touchStartYRef.current - e.touches[0].clientY
-      if (delta > 0) {
-        setPullProgress(Math.min(100, Math.round((delta / 110) * 100)))
-      } else {
-        setPullProgress(0)
-      }
-    }
-
-    const onTouchEnd = () => {
-      if (touchStartYRef.current !== null && pullProgress >= 100 && nextNavItem) {
-        jumpToNextSection()
-      } else {
-        setPullProgress(0)
-      }
-      touchStartYRef.current = null
-    }
-
-    window.addEventListener('touchstart', onTouchStart, { passive: true })
-    window.addEventListener('touchmove', onTouchMove, { passive: true })
-    window.addEventListener('touchend', onTouchEnd)
-    return () => {
-      window.removeEventListener('touchstart', onTouchStart)
-      window.removeEventListener('touchmove', onTouchMove)
-      window.removeEventListener('touchend', onTouchEnd)
-    }
-  }, [nextNavItem, pullProgress])
 
   const meta = user?.user_metadata || {}
   const displayName =
@@ -890,8 +820,7 @@ function Dashboard({ user, onSignOut }) {
 
   return (
     <div className="layout">
-      {drawerOpen && <div className="sidebar-backdrop" onClick={() => setDrawerOpen(false)} />}
-      <aside className={`sidebar ${drawerOpen ? 'open' : ''}`}>
+      <aside className="sidebar">
         <div className="brand">
           <img
             src="/logo.png"
@@ -909,10 +838,7 @@ function Dashboard({ user, onSignOut }) {
             <button
               key={item.id}
               className={`side-btn ${tab === item.id ? 'active' : ''}`}
-              onClick={() => {
-                navigateTo(item.id)
-                setDrawerOpen(false)
-              }}
+              onClick={() => navigateTo(item.id)}
             >
               <Icon name={item.icon} size={17} />
               <span style={{ flex: 1 }}>{item.label}</span>
@@ -925,10 +851,7 @@ function Dashboard({ user, onSignOut }) {
             type="button"
             className={`side-btn ${tab === 'perfil' ? 'active' : ''}`}
             style={{ marginBottom: 8, background: 'rgba(255,255,255,0.06)' }}
-            onClick={() => {
-              navigateTo('perfil')
-              setDrawerOpen(false)
-            }}
+            onClick={() => navigateTo('perfil')}
           >
             <img
               src={currentAvatar}
@@ -955,24 +878,10 @@ function Dashboard({ user, onSignOut }) {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-inner">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button
-                type="button"
-                className="menu-dots-btn"
-                onClick={() => setDrawerOpen((o) => !o)}
-                aria-label="Abrir menú"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <line x1="3" y1="12" x2="21" y2="12" />
-                  <line x1="3" y1="18" x2="21" y2="18" />
-                </svg>
-              </button>
-              <div>
-                <h1 className="page-title">Panel de Producción y Finanzas</h1>
-                <div className="page-crumb">
-                  {user.user_metadata?.company_name || 'My Balance'} / {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label}
-                </div>
+            <div>
+              <h1 className="page-title">Panel de Producción y Finanzas</h1>
+              <div className="page-crumb">
+                {user.user_metadata?.company_name || 'My Balance'} / {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label}
               </div>
             </div>
             <div className="topbar-actions">
@@ -1304,24 +1213,18 @@ function Dashboard({ user, onSignOut }) {
               onOpenPermissions={() => setShowPerms(true)}
             />
           )}
-
-          {nextNavItem && (
-            <div
-              className={`next-section-pull ${pullProgress >= 100 ? 'ready' : ''}`}
-              onClick={jumpToNextSection}
-            >
-              <div style={{ fontSize: 12, fontWeight: 700, color: pullProgress >= 100 ? 'var(--primary)' : 'var(--muted)' }}>
-                {pullProgress >= 100
-                  ? `Suelta para ir a ${nextNavItem.label}`
-                  : `Desliza hacia arriba o toca para ir a ${nextNavItem.label}`}
-              </div>
-              <div className="next-section-pull-bar">
-                <div className="next-section-pull-fill" style={{ width: `${pullProgress}%` }} />
-              </div>
-            </div>
-          )}
         </main>
       </div>
+
+      <MobileFloatingNav
+        items={navItems.map((it) => ({
+          ...it,
+          renderIcon: () => <Icon name={it.icon} size={20} />,
+        }))}
+        activeTab={tab}
+        onSelectTab={navigateTo}
+        avatarSrc={currentAvatar}
+      />
 
       {showPerms && (
         <PermissionsModal

@@ -1,0 +1,288 @@
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
+import { useEffect, useRef, useState } from 'react'
+
+export default function MobileFloatingNav({
+  items,
+  activeTab,
+  onSelectTab,
+  avatarSrc,
+}) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [hoveredId, setHoveredId] = useState(null)
+
+  const rootRef = useRef(null)
+  const pillRef = useRef(null)
+  const homeBtnRef = useRef(null)
+  const itemRefs = useRef({})
+  const labelRefs = useRef({})
+  const iconWrapRefs = useRef({})
+
+  const gestureRef = useRef({
+    active: false,
+    wasOpenOnDown: false,
+    startX: 0,
+    startY: 0,
+    dragged: false,
+    hovered: null,
+  })
+
+  // Combine main nav items + Perfil (with avatar like in the reference image)
+  const allItems = [
+    ...items,
+    { id: 'perfil', label: 'Perfil', isAvatar: true },
+  ]
+
+  // GSAP open/close animation for the vertical capsule, icons, and outside labels
+  useGSAP(
+    () => {
+      if (!pillRef.current) return
+      const iconEls = allItems.map((it) => iconWrapRefs.current[it.id]).filter(Boolean)
+      const labelEls = allItems.map((it) => labelRefs.current[it.id]).filter(Boolean)
+
+      if (isOpen) {
+        gsap.killTweensOf([pillRef.current, ...iconEls, ...labelEls])
+        gsap.set(pillRef.current, { display: 'flex' })
+        gsap.fromTo(
+          pillRef.current,
+          { scaleY: 0.35, scaleX: 0.7, opacity: 0, y: 28, transformOrigin: 'bottom center' },
+          { scaleY: 1, scaleX: 1, opacity: 1, y: 0, duration: 0.34, ease: 'back.out(1.5)' }
+        )
+        gsap.fromTo(
+          iconEls,
+          { scale: 0.4, opacity: 0, y: 14 },
+          { scale: 1, opacity: 1, y: 0, duration: 0.26, stagger: -0.03, ease: 'back.out(1.7)' }
+        )
+        gsap.fromTo(
+          labelEls,
+          { x: 16, opacity: 0, scale: 0.88 },
+          { x: 0, opacity: 1, scale: 1, duration: 0.26, stagger: -0.03, ease: 'power3.out', delay: 0.04 }
+        )
+        if (homeBtnRef.current) {
+          gsap.to(homeBtnRef.current, { scale: 0.94, duration: 0.2, ease: 'power2.out' })
+        }
+      } else {
+        gsap.killTweensOf([pillRef.current, ...iconEls, ...labelEls])
+        gsap.to(labelEls, { x: 12, opacity: 0, duration: 0.14, ease: 'power2.in' })
+        gsap.to(pillRef.current, {
+          scaleY: 0.4,
+          scaleX: 0.75,
+          opacity: 0,
+          y: 22,
+          duration: 0.18,
+          ease: 'power2.in',
+          onComplete: () => {
+            if (pillRef.current) gsap.set(pillRef.current, { display: 'none' })
+          },
+        })
+        if (homeBtnRef.current) {
+          gsap.to(homeBtnRef.current, { scale: 1, duration: 0.2, ease: 'back.out(1.6)' })
+        }
+      }
+    },
+    { dependencies: [isOpen] }
+  )
+
+  // GSAP highlight effect when finger slides over an option
+  useEffect(() => {
+    for (const it of allItems) {
+      const iconEl = iconWrapRefs.current[it.id]
+      const labelEl = labelRefs.current[it.id]
+      const isPointed = hoveredId === it.id
+      if (iconEl) {
+        gsap.to(iconEl, {
+          scale: isPointed ? 1.24 : 1,
+          x: isPointed ? -4 : 0,
+          duration: 0.16,
+          ease: 'power2.out',
+        })
+      }
+      if (labelEl) {
+        gsap.to(labelEl, {
+          scale: isPointed ? 1.08 : 1,
+          x: isPointed ? -6 : 0,
+          duration: 0.16,
+          ease: 'power2.out',
+        })
+      }
+    }
+  }, [hoveredId])
+
+  const detectItemAtPoint = (clientX, clientY) => {
+    for (const it of allItems) {
+      const rowEl = itemRefs.current[it.id]
+      if (!rowEl) continue
+      const rect = rowEl.getBoundingClientRect()
+      if (
+        clientY >= rect.top - 4 &&
+        clientY <= rect.bottom + 4 &&
+        clientX >= rect.left - 160 &&
+        clientX <= rect.right + 24
+      ) {
+        return it.id
+      }
+    }
+    return null
+  }
+
+  useEffect(() => {
+    const onPointerMove = (e) => {
+      const g = gestureRef.current
+      if (!g.active) return
+      const dist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY)
+      if (dist > 8) {
+        g.dragged = true
+      }
+      if (g.dragged) {
+        const hitId = detectItemAtPoint(e.clientX, e.clientY)
+        if (g.hovered !== hitId) {
+          g.hovered = hitId
+          setHoveredId(hitId)
+        }
+      }
+    }
+
+    const onPointerUp = () => {
+      const g = gestureRef.current
+      if (!g.active) return
+      g.active = false
+
+      if (g.dragged) {
+        if (g.hovered) {
+          onSelectTab(g.hovered)
+          setIsOpen(false)
+        }
+        g.hovered = null
+        setHoveredId(null)
+        return
+      }
+
+      // Quick tap without dragging
+      if (g.wasOpenOnDown) {
+        setIsOpen(false)
+      }
+      setHoveredId(null)
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+    }
+  }, [onSelectTab])
+
+  const handleHomePointerDown = (e) => {
+    e.preventDefault()
+    gestureRef.current = {
+      active: true,
+      wasOpenOnDown: isOpen,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragged: false,
+      hovered: null,
+    }
+    if (!isOpen) {
+      setIsOpen(true)
+    }
+  }
+
+  const handleListPointerDown = (e, itemId) => {
+    e.preventDefault()
+    e.stopPropagation()
+    gestureRef.current = {
+      active: true,
+      wasOpenOnDown: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragged: true,
+      hovered: itemId,
+    }
+    setHoveredId(itemId)
+  }
+
+  return (
+    <div className="fab-nav-root" ref={rootRef}>
+      {isOpen && (
+        <div
+          className="fab-nav-backdrop"
+          onClick={() => {
+            setIsOpen(false)
+            setHoveredId(null)
+          }}
+        />
+      )}
+
+      {/* Barra vertical de íconos + títulos afuera a la izquierda */}
+      <div className="fab-vertical-menu" ref={pillRef} style={{ display: 'none' }}>
+        <div className="fab-capsule">
+          {allItems.map((item) => {
+            const isActive = activeTab === item.id
+            const isHovered = hoveredId === item.id
+            return (
+              <div
+                key={item.id}
+                ref={(el) => {
+                  itemRefs.current[item.id] = el
+                }}
+                className="fab-item-row"
+                onPointerDown={(e) => handleListPointerDown(e, item.id)}
+              >
+                {/* Título fuera de la cápsula (a la izquierda) */}
+                <span
+                  ref={(el) => {
+                    labelRefs.current[item.id] = el
+                  }}
+                  className={`fab-outside-label ${isActive || isHovered ? 'highlight' : ''}`}
+                >
+                  {item.label}
+                </span>
+
+                {/* Ícono únicamente dentro de la cápsula vertical */}
+                <div
+                  ref={(el) => {
+                    iconWrapRefs.current[item.id] = el
+                  }}
+                  className={`fab-icon-slot ${isActive ? 'active' : ''} ${isHovered ? 'pointed' : ''}`}
+                >
+                  {item.dot && <span className="fab-alert-dot" />}
+                  {item.isAvatar ? (
+                    <img src={avatarSrc} alt="Perfil" className="fab-avatar-img" />
+                  ) : (
+                    item.renderIcon()
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Círculo abajo a la derecha con la casita */}
+      <button
+        ref={homeBtnRef}
+        type="button"
+        className={`fab-home-btn ${isOpen ? 'open' : ''}`}
+        onPointerDown={handleHomePointerDown}
+        aria-label="Menú principal"
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5" />
+          <path d="M9 21v-6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6" />
+        </svg>
+      </button>
+    </div>
+  )
+}

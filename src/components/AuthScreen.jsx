@@ -69,7 +69,13 @@ export default function AuthScreen() {
     setInfo('')
     setLoading(true)
     const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (err) setError('Correo o contraseña incorrectos.')
+    if (err) {
+      if (err.message?.toLowerCase().includes('email not confirmed')) {
+        setError('Falta confirmar tu correo (revisa tu bandeja o Spam) o desactiva "Confirm email" en Supabase.')
+      } else {
+        setError('Correo o contraseña incorrectos (si acabas de registrarte, revisa si debes confirmar tu correo).')
+      }
+    }
     setLoading(false)
   }
 

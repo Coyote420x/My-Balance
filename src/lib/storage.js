@@ -31,7 +31,7 @@ export async function fetchCloudState(userId) {
   if (!navigator.onLine || !userId) return null
   try {
     const { data, error } = await supabase
-      .from('perlado_state')
+      .from('mybalance_state')
       .select('data, updated_at')
       .eq('id', userId)
       .maybeSingle()
@@ -46,7 +46,7 @@ export async function syncStateToCloud(state, userId) {
   if (!navigator.onLine || !userId) return false
   try {
     const { error } = await supabase
-      .from('perlado_state')
+      .from('mybalance_state')
       .upsert({
         id: userId,
         data: { ...state, pendingSync: false },

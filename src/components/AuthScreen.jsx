@@ -116,6 +116,7 @@ function OtpBoxes({ value, onChange }) {
           className="otp-box"
           type="text"
           inputMode="numeric"
+          pattern="[0-9]*"
           maxLength={6}
           autoFocus={idx === 0}
           value={d}

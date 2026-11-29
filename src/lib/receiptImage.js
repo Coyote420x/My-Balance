@@ -57,14 +57,18 @@ export async function generateReceiptBlob(tx) {
   ctx.stroke()
   ctx.setLineDash([])
 
+  const methodLabel =
+    String(tx.method || '').toLowerCase() === 'cuenta'
+      ? 'TRANSFERENCIA'
+      : String(tx.method || 'TRANSFERENCIA').toUpperCase()
+
   const rows = [
-    [isIn ? 'Enviado por' : 'Pagado a', tx.clientName || tx.desc],
+    [isIn ? 'Enviado por' : 'Pagado a', tx.clientName || tx.title || tx.desc],
     ['Producto', tx.productName || 'Movimiento general'],
     ['Fecha y hora', formatDateTime(tx.date)],
-    ['Bolsa', String(tx.bucket || '').toUpperCase()],
-    ['Medio', String(tx.method || '').toUpperCase()],
-    ['Descripción', tx.desc || '-'],
-    ['Referencia', tx.id || '-'],
+    ['Medio', methodLabel],
+    ['Concepto', tx.desc || tx.title || '-'],
+    ['Referencia', tx.reference || tx.id || '-'],
   ]
 
   let y = 465

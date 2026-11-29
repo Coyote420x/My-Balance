@@ -11,8 +11,12 @@ export function loadLocalState(userId) {
     return {
       ...INITIAL_STATE,
       ...parsed,
-      materials: { ...INITIAL_STATE.materials, ...(parsed.materials || {}) },
-      products: { ...INITIAL_STATE.products, ...(parsed.products || {}) },
+      materials: parsed.materials || {},
+      products: parsed.products || {},
+      splitConfig: {
+        ...INITIAL_STATE.splitConfig,
+        ...(parsed.splitConfig || {}),
+      },
     }
   } catch {
     return INITIAL_STATE

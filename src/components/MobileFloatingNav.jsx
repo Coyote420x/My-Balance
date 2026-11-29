@@ -1,6 +1,7 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { useEffect, useRef, useState } from 'react'
+import { vibrateSoft } from '../lib/haptics'
 
 export default function MobileFloatingNav({
   items,
@@ -83,24 +84,27 @@ export default function MobileFloatingNav({
     { dependencies: [isOpen] }
   )
 
-  // GSAP highlight effect when finger slides over an option
+  // GSAP highlight effect when finger slides over an option (circle stays strictly inside capsule)
   useEffect(() => {
+    if (hoveredId) {
+      vibrateSoft(8)
+    }
     for (const it of allItems) {
       const iconEl = iconWrapRefs.current[it.id]
       const labelEl = labelRefs.current[it.id]
       const isPointed = hoveredId === it.id
       if (iconEl) {
         gsap.to(iconEl, {
-          scale: isPointed ? 1.24 : 1,
-          x: isPointed ? -4 : 0,
+          scale: isPointed ? 1.05 : 1,
+          x: 0,
           duration: 0.16,
           ease: 'power2.out',
         })
       }
       if (labelEl) {
         gsap.to(labelEl, {
-          scale: isPointed ? 1.08 : 1,
-          x: isPointed ? -6 : 0,
+          scale: isPointed ? 1.06 : 1,
+          x: isPointed ? -4 : 0,
           duration: 0.16,
           ease: 'power2.out',
         })
@@ -149,6 +153,7 @@ export default function MobileFloatingNav({
 
       if (g.dragged) {
         if (g.hovered) {
+          vibrateSoft(12)
           onSelectTab(g.hovered)
           setIsOpen(false)
         }
@@ -159,6 +164,7 @@ export default function MobileFloatingNav({
 
       // Quick tap without dragging
       if (g.wasOpenOnDown) {
+        vibrateSoft(8)
         setIsOpen(false)
       }
       setHoveredId(null)
@@ -185,6 +191,7 @@ export default function MobileFloatingNav({
       hovered: null,
     }
     if (!isOpen) {
+      vibrateSoft(10)
       setIsOpen(true)
     }
   }

@@ -1,15 +1,16 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { useEffect, useMemo, useRef, useState } from 'react'
-
-gsap.registerPlugin(useGSAP)
 import AuthScreen from './components/AuthScreen'
 import MobileFloatingNav from './components/MobileFloatingNav'
+import NumericInput from './components/NumericInput'
 import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
 import SettingsView from './components/SettingsView'
 import { PRESET_AVATARS } from './lib/avatars'
+import { UNIT_OPTIONS } from './lib/defaults'
+import { generateCustomReference, vibrateSoft } from './lib/haptics'
 import { getOfflineSession, setOfflineSession, syncPendingOfflineAccounts } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
@@ -23,6 +24,8 @@ import {
 import { supabase } from './lib/supabase'
 import { applyThemeToDocument } from './lib/theme'
 import { checkCredentialsAvailability, logUserRegistration, normalizeUsername } from './lib/userLog'
+
+gsap.registerPlugin(useGSAP)
 
 function Icon({ name, size = 18 }) {
   const props = {
@@ -125,7 +128,7 @@ export default function App() {
             logUserRegistration(userData.user)
           }
         } catch {
-          // Error de red / sin internet real: mantener sesión local offline
+          // Mantener sesión local si no hay red
         }
       } else if (sessionData.session?.user) {
         logUserRegistration(sessionData.session.user)
@@ -155,12 +158,13 @@ export default function App() {
   }, [])
 
   const handleSignOut = async () => {
+    vibrateSoft(10)
     setOfflineSession(null)
     setSession(null)
     try {
       await supabase.auth.signOut()
     } catch {
-      // Ignorar si no hay internet al cerrar sesión
+      // ignore
     }
   }
 
@@ -268,6 +272,14 @@ function CompleteProfileStep({ user, onSaved }) {
   )
 }
 
+function getStockBarColors(pct) {
+  // Porcentaje bajo: rojo claro/intenso; medio: ámbar; alto: verde de claro a más oscuro según más cantidad
+  if (pct <= 30) return { bar: '#ef4444', badge: 'badge-danger', label: 'Stock bajo' }
+  if (pct <= 65) return { bar: '#f59e0b', badge: 'badge-warning', label: 'Nivel medio' }
+  if (pct <= 90) return { bar: '#10b981', badge: 'badge-success', label: 'Cantidad suficiente' }
+  return { bar: '#047857', badge: 'badge-success', label: 'Stock óptimo' }
+}
+
 function Dashboard({ user, onSignOut }) {
   const [state, setState] = useState(() => loadLocalState(user.id))
   const [tab, setTab] = useState('panel')
@@ -284,11 +296,27 @@ function Dashboard({ user, onSignOut }) {
   const [rescheduleValue, setRescheduleValue] = useState('')
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
+
+  // Modal de Caja (Inversión Disponible / Ganancias Netas) en Panel
+  const [activeBoxModal, setActiveBoxModal] = useState(null) // 'inversion' | 'ganancia' | null
+  const [boxPctInput, setBoxPctInput] = useState('40')
+
+  // Modal Crear / Editar Insumo (Inventario)
+  const [materialModal, setMaterialModal] = useState(null) // null | { id, name, unit, desc, stock, sufficientAmount, restockAmount }
+  // Modal Reponer espontáneo (+)
+  const [customRestockMat, setCustomRestockMat] = useState(null) // null | material
+  const [customRestockQty, setCustomRestockQty] = useState('')
+
+  // Modal Crear / Editar Producto
+  const [productModal, setProductModal] = useState(null) // null | { id, name, price, investmentCost, durationHours, recipe: {} }
+  const [selectedRecipeMat, setSelectedRecipeMat] = useState('')
+
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
   const mainRef = useRef(null)
 
   const navigateTo = (nextTab) => {
+    vibrateSoft(8)
     if (nextTab === tab) return
     tabHistoryRef.current.push(tab)
     window.history.pushState({ myBalanceTab: nextTab }, '')
@@ -302,6 +330,26 @@ function Dashboard({ user, onSignOut }) {
     const onPopState = () => {
       if (selectedTx) {
         setSelectedTx(null)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (activeBoxModal) {
+        setActiveBoxModal(null)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (materialModal) {
+        setMaterialModal(null)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (customRestockMat) {
+        setCustomRestockMat(null)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (productModal) {
+        setProductModal(null)
         window.history.pushState({ myBalanceGuard: true }, '')
         return
       }
@@ -333,7 +381,7 @@ function Dashboard({ user, onSignOut }) {
 
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [tab, selectedTx, showNewOrder])
+  }, [tab, selectedTx, activeBoxModal, materialModal, customRestockMat, productModal, showNewOrder])
 
   useEffect(() => {
     applyThemeToDocument(state.theme)
@@ -346,15 +394,14 @@ function Dashboard({ user, onSignOut }) {
 
   // Form nuevo pedido
   const [clientName, setClientName] = useState('')
-  const [productId, setProductId] = useState('strap')
+  const [productId, setProductId] = useState('')
   const [deposit, setDeposit] = useState('')
-  const [paymentMethod, setPaymentMethod] = useState('cuenta')
+  const [paymentMethod, setPaymentMethod] = useState('transferencia')
   const [notes, setNotes] = useState('')
 
   // Form movimiento financiero manual
   const [txType, setTxType] = useState('egreso')
-  const [txBucket, setTxBucket] = useState('inversion')
-  const [txMethod, setTxMethod] = useState('cuenta')
+  const [txMethod, setTxMethod] = useState('transferencia')
   const [txAmount, setTxAmount] = useState('')
   const [txDesc, setTxDesc] = useState('')
 
@@ -363,7 +410,6 @@ function Dashboard({ user, onSignOut }) {
     setTimeout(() => setToast(''), 3200)
   }
 
-  // Cargar desde Supabase al iniciar si no hay cambios pendientes
   useEffect(() => {
     fetchCloudState(user.id).then((cloud) => {
       if (cloud && !loadLocalState(user.id).pendingSync) {
@@ -372,7 +418,6 @@ function Dashboard({ user, onSignOut }) {
     })
   }, [user.id])
 
-  // Guardar local + sincronizar en la nube
   useEffect(() => {
     saveLocalState(state, user.id)
     if (state.pendingSync && navigator.onLine) {
@@ -396,33 +441,58 @@ function Dashboard({ user, onSignOut }) {
     return () => window.removeEventListener('online', onOnline)
   }, [user.id])
 
+  const splitConfig = state.splitConfig || { inversionPct: 40, gananciaPct: 60 }
+
+  // Materiales con stock bajo (< 35% de su cantidad suficiente)
   const lowMaterials = useMemo(
-    () => Object.values(state.materials).filter((m) => m.stock <= m.minAlert),
+    () =>
+      Object.values(state.materials).filter((m) => {
+        const ref = Number(m.sufficientAmount) || Number(m.minAlert) || 10
+        return (Number(m.stock) / ref) * 100 <= 30
+      }),
     [state.materials]
   )
 
+  // Cálculo unificado de saldos según porcentaje vinculado
   const balances = useMemo(() => {
-    const res = {
-      inversionCuenta: 0,
-      inversionEfectivo: 0,
-      gananciaCuenta: 0,
-      gananciaEfectivo: 0,
-    }
+    const invRatio = Number(splitConfig.inversionPct) / 100
+    const ganRatio = Number(splitConfig.gananciaPct) / 100
+    let inversionTransferencia = 0
+    let inversionEfectivo = 0
+    let gananciaTransferencia = 0
+    let gananciaEfectivo = 0
+
     for (const tx of state.transactions) {
       const sign = tx.type === 'ingreso' ? 1 : -1
-      if (tx.bucket === 'inversion') {
-        if (tx.method === 'cuenta') res.inversionCuenta += sign * tx.amount
-        else res.inversionEfectivo += sign * tx.amount
+      const isTransf = tx.method === 'transferencia' || tx.method === 'cuenta'
+      if (tx.bucket === 'inversion' && !tx.unified) {
+        if (isTransf) inversionTransferencia += sign * tx.amount
+        else inversionEfectivo += sign * tx.amount
+      } else if (tx.bucket === 'ganancia' && !tx.unified) {
+        if (isTransf) gananciaTransferencia += sign * tx.amount
+        else gananciaEfectivo += sign * tx.amount
       } else {
-        if (tx.method === 'cuenta') res.gananciaCuenta += sign * tx.amount
-        else res.gananciaEfectivo += sign * tx.amount
+        const invPart = Math.round(tx.amount * invRatio)
+        const ganPart = tx.amount - invPart
+        if (isTransf) {
+          inversionTransferencia += sign * invPart
+          gananciaTransferencia += sign * ganPart
+        } else {
+          inversionEfectivo += sign * invPart
+          gananciaEfectivo += sign * ganPart
+        }
       }
     }
-    return res
-  }, [state.transactions])
+    return {
+      inversionTransferencia,
+      inversionEfectivo,
+      gananciaTransferencia,
+      gananciaEfectivo,
+    }
+  }, [state.transactions, splitConfig])
 
-  const totalInversion = balances.inversionCuenta + balances.inversionEfectivo
-  const totalGanancia = balances.gananciaCuenta + balances.gananciaEfectivo
+  const totalInversion = balances.inversionTransferencia + balances.inversionEfectivo
+  const totalGanancia = balances.gananciaTransferencia + balances.gananciaEfectivo
 
   const activeOrders = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -436,46 +506,41 @@ function Dashboard({ user, onSignOut }) {
     .filter((o) => o.status !== 'entregado')
     .reduce((sum, o) => sum + Math.max(0, o.totalPrice - o.paidAmount), 0)
 
+  const productsList = Object.values(state.products)
+  const materialsList = Object.values(state.materials)
+
+  // Crear pedido con UN SOLO movimiento de abono
   const handleCreateOrder = (e) => {
     e.preventDefault()
-    const product = state.products[productId]
-    if (!clientName.trim() || !product) return
+    vibrateSoft(10)
+    const chosenId = productId || productsList[0]?.id
+    const product = state.products[chosenId]
+    if (!clientName.trim() || !product) {
+      notify('Primero agrega un producto en la sección Productos')
+      return
+    }
 
     const total = Number(product.price)
     const paid = Math.min(total, Math.max(0, Number(deposit) || 0))
-    const invTarget = Number(product.investmentCost)
+    const invTarget = Number(product.investmentCost) || 0
 
     const newTxs = []
     if (paid > 0) {
-      const toInv = Math.min(paid, invTarget)
-      const toGain = paid - toInv
-      const nowIso = new Date().toISOString()
-      if (toInv > 0) {
-        newTxs.push({
-          id: `tx_${Date.now()}_inv`,
-          date: nowIso,
-          type: 'ingreso',
-          bucket: 'inversion',
-          method: paymentMethod,
-          amount: toInv,
-          clientName: clientName.trim(),
-          productName: product.name,
-          desc: `Abono inversión: ${product.name} (${clientName.trim()})`,
-        })
-      }
-      if (toGain > 0) {
-        newTxs.push({
-          id: `tx_${Date.now()}_gan`,
-          date: nowIso,
-          type: 'ingreso',
-          bucket: 'ganancia',
-          method: paymentMethod,
-          amount: toGain,
-          clientName: clientName.trim(),
-          productName: product.name,
-          desc: `Abono ganancia: ${product.name} (${clientName.trim()})`,
-        })
-      }
+      const ref = generateCustomReference()
+      newTxs.push({
+        id: ref,
+        reference: ref,
+        date: new Date().toISOString(),
+        type: 'ingreso',
+        kind: 'Abono',
+        unified: true,
+        method: paymentMethod,
+        amount: paid,
+        clientName: clientName.trim(),
+        productName: product.name,
+        title: `Abono · ${product.name} — ${clientName.trim()}`,
+        desc: `Abono · ${product.name} — ${clientName.trim()}`,
+      })
     }
 
     const updatedMaterials = { ...state.materials }
@@ -483,7 +548,7 @@ function Dashboard({ user, onSignOut }) {
       if (updatedMaterials[matId]) {
         updatedMaterials[matId] = {
           ...updatedMaterials[matId],
-          stock: Math.max(0, updatedMaterials[matId].stock - qty),
+          stock: Math.max(0, Number(updatedMaterials[matId].stock) - Number(qty)),
         }
       }
     }
@@ -492,7 +557,7 @@ function Dashboard({ user, onSignOut }) {
     const newOrder = {
       id: `ord_${Date.now()}`,
       clientName: clientName.trim(),
-      productId,
+      productId: product.id,
       productName: product.name,
       totalPrice: total,
       investmentCost: invTarget,
@@ -516,11 +581,12 @@ function Dashboard({ user, onSignOut }) {
     setDeposit('')
     setNotes('')
     setShowNewOrder(false)
-    notify('Pedido agendado en cola y materiales descontados')
+    notify('Pedido agendado en cola')
   }
 
   const handleSaveReschedule = (orderId) => {
     if (!rescheduleValue) return
+    vibrateSoft(10)
     const updated = state.orders.map((o) =>
       o.id === orderId ? { ...o, manualStartAt: new Date(rescheduleValue).toISOString() } : o
     )
@@ -533,42 +599,26 @@ function Dashboard({ user, onSignOut }) {
     notify('Cronograma recalculado en cascada')
   }
 
-  const handleCompletePayment = (order, method = 'cuenta') => {
+  // Cobrar saldo restante con UN SOLO movimiento de pago
+  const handleCompletePayment = (order, method = 'transferencia') => {
+    vibrateSoft(10)
     const remaining = order.totalPrice - order.paidAmount
     if (remaining <= 0) return
 
-    const invAlreadyCovered = Math.min(order.paidAmount, order.investmentCost)
-    const invRemaining = Math.max(0, order.investmentCost - invAlreadyCovered)
-    const toInv = Math.min(remaining, invRemaining)
-    const toGain = remaining - toInv
-    const nowIso = new Date().toISOString()
-
-    const newTxs = []
-    if (toInv > 0) {
-      newTxs.push({
-        id: `tx_${Date.now()}_inv2`,
-        date: nowIso,
-        type: 'ingreso',
-        bucket: 'inversion',
-        method,
-        amount: toInv,
-        clientName: order.clientName,
-        productName: order.productName,
-        desc: `Saldo inversión: ${order.productName} (${order.clientName})`,
-      })
-    }
-    if (toGain > 0) {
-      newTxs.push({
-        id: `tx_${Date.now()}_gan2`,
-        date: nowIso,
-        type: 'ingreso',
-        bucket: 'ganancia',
-        method,
-        amount: toGain,
-        clientName: order.clientName,
-        productName: order.productName,
-        desc: `Saldo ganancia: ${order.productName} (${order.clientName})`,
-      })
+    const ref = generateCustomReference()
+    const newTx = {
+      id: ref,
+      reference: ref,
+      date: new Date().toISOString(),
+      type: 'ingreso',
+      kind: 'Pago',
+      unified: true,
+      method,
+      amount: remaining,
+      clientName: order.clientName,
+      productName: order.productName,
+      title: `Pago · ${order.productName} — ${order.clientName}`,
+      desc: `Pago · ${order.productName} — ${order.clientName}`,
     }
 
     const updatedOrders = state.orders.map((o) =>
@@ -578,13 +628,14 @@ function Dashboard({ user, onSignOut }) {
     setState((prev) => ({
       ...prev,
       orders: updatedOrders,
-      transactions: [...newTxs, ...prev.transactions],
+      transactions: [newTx, ...prev.transactions],
       pendingSync: true,
     }))
-    notify('Pago completado y asignado a Inversión/Ganancia')
+    notify('Pago restante registrado')
   }
 
   const handleMarkDelivered = (orderId) => {
+    vibrateSoft(10)
     const updated = state.orders.map((o) =>
       o.id === orderId ? { ...o, status: 'entregado' } : o
     )
@@ -596,31 +647,39 @@ function Dashboard({ user, onSignOut }) {
     notify('Pedido marcado como entregado')
   }
 
-  const handleRestock = (matId) => {
+  const handleRestock = (matId, customQty) => {
+    vibrateSoft(10)
     const mat = state.materials[matId]
     if (!mat) return
+    const addAmount = customQty !== undefined ? Number(customQty) : Number(mat.restockAmount) || 1
+    if (addAmount <= 0) return
     setState((prev) => ({
       ...prev,
       materials: {
         ...prev.materials,
-        [matId]: { ...mat, stock: mat.stock + mat.restockAmount },
+        [matId]: { ...mat, stock: Number(mat.stock) + addAmount },
       },
       pendingSync: true,
     }))
-    notify(`+${mat.restockAmount} ${mat.unit} agregados a ${mat.name}`)
+    notify(`+${addAmount} ${mat.unit} agregados a ${mat.name}`)
   }
 
   const handleAddTransaction = (e) => {
     e.preventDefault()
+    vibrateSoft(10)
     const amount = Number(txAmount)
     if (!amount || !txDesc.trim()) return
+    const ref = generateCustomReference()
     const newTx = {
-      id: `tx_${Date.now()}`,
+      id: ref,
+      reference: ref,
       date: new Date().toISOString(),
       type: txType,
-      bucket: txBucket,
+      kind: txType === 'ingreso' ? 'Ingreso' : 'Egreso',
+      unified: true,
       method: txMethod,
       amount,
+      title: txDesc.trim(),
       desc: txDesc.trim(),
     }
     setState((prev) => ({
@@ -630,7 +689,77 @@ function Dashboard({ user, onSignOut }) {
     }))
     setTxAmount('')
     setTxDesc('')
-    notify('Movimiento financiero guardado')
+    notify('Movimiento registrado')
+  }
+
+  // Guardar insumo (nuevo o editado)
+  const handleSaveMaterial = (e) => {
+    e.preventDefault()
+    vibrateSoft(10)
+    if (!materialModal?.name?.trim()) return
+    const id = materialModal.id || `mat_${Date.now()}`
+    const nextMat = {
+      id,
+      name: materialModal.name.trim(),
+      unit: materialModal.unit || 'uds',
+      desc: (materialModal.desc || '').trim(),
+      stock: Number(materialModal.stock) || 0,
+      sufficientAmount: Math.max(1, Number(materialModal.sufficientAmount) || 10),
+      restockAmount: Math.max(1, Number(materialModal.restockAmount) || 1),
+    }
+    setState((prev) => ({
+      ...prev,
+      materials: { ...prev.materials, [id]: nextMat },
+      pendingSync: true,
+    }))
+    setMaterialModal(null)
+    notify('Insumo guardado')
+  }
+
+  // Guardar producto (nuevo o editado)
+  const handleSaveProduct = (e) => {
+    e.preventDefault()
+    vibrateSoft(10)
+    if (!productModal?.name?.trim() || !Number(productModal.price)) return
+    const id = productModal.id || `prod_${Date.now()}`
+    const cleanRecipe = {}
+    for (const [k, v] of Object.entries(productModal.recipe || {})) {
+      if (Number(v) > 0) cleanRecipe[k] = Number(v)
+    }
+    const nextProd = {
+      id,
+      name: productModal.name.trim(),
+      price: Number(productModal.price) || 0,
+      investmentCost: Number(productModal.investmentCost) || 0,
+      durationHours: Number(productModal.durationHours) || 5,
+      recipe: cleanRecipe,
+    }
+    setState((prev) => ({
+      ...prev,
+      products: { ...prev.products, [id]: nextProd },
+      pendingSync: true,
+    }))
+    setProductModal(null)
+    notify('Producto guardado')
+  }
+
+  // Guardar porcentaje vinculado de Inversión / Ganancia (suma = 100%)
+  const handleSaveBoxPercentage = (e) => {
+    e.preventDefault()
+    vibrateSoft(10)
+    const val = Math.min(100, Math.max(0, Number(boxPctInput) || 0))
+    const nextSplit =
+      activeBoxModal === 'inversion'
+        ? { inversionPct: val, gananciaPct: 100 - val }
+        : { inversionPct: 100 - val, gananciaPct: val }
+
+    setState((prev) => ({
+      ...prev,
+      splitConfig: nextSplit,
+      pendingSync: true,
+    }))
+    setActiveBoxModal(null)
+    notify(`Distribución actualizada: Inversión ${nextSplit.inversionPct}% · Ganancia ${nextSplit.gananciaPct}%`)
   }
 
   const navItems = [
@@ -647,8 +776,8 @@ function Dashboard({ user, onSignOut }) {
       if (!mainRef.current) return
       gsap.fromTo(
         mainRef.current,
-        { y: 24, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
+        { y: 20, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.3, ease: 'power3.out', clearProps: 'transform' }
       )
     },
     { dependencies: [tab], scope: mainRef }
@@ -662,6 +791,15 @@ function Dashboard({ user, onSignOut }) {
     meta.username ||
     'Mi Cuenta'
   const currentAvatar = state.avatar || PRESET_AVATARS[0]?.src || '/logo.png'
+
+  const getShortTxLabel = (tx) => {
+    if (tx.title) return tx.title
+    if (tx.clientName && tx.productName) {
+      const prefix = tx.desc?.toLowerCase().includes('abono') ? 'Abono' : 'Pago'
+      return `${prefix} · ${tx.productName} — ${tx.clientName}`
+    }
+    return tx.desc
+  }
 
   const renderOrderTimeline = () => (
     <div className="card">
@@ -708,7 +846,7 @@ function Dashboard({ user, onSignOut }) {
                 </div>
 
                 {rescheduleId === order.id ? (
-                  <div style={{ marginTop: 8, background: '#f9fafb', padding: 10, borderRadius: 10 }}>
+                  <div style={{ marginTop: 8, background: 'var(--surface-sub)', padding: 10, borderRadius: 10 }}>
                     <input
                       type="datetime-local"
                       className="input"
@@ -729,6 +867,7 @@ function Dashboard({ user, onSignOut }) {
                     <button
                       className="btn btn-outline btn-sm"
                       onClick={() => {
+                        vibrateSoft(8)
                         setRescheduleId(order.id)
                         setRescheduleValue(order.startAt.slice(0, 16))
                       }}
@@ -736,7 +875,7 @@ function Dashboard({ user, onSignOut }) {
                       Reprogramar inicio
                     </button>
                     {pendingPay > 0 && (
-                      <button className="btn btn-outline btn-sm" onClick={() => handleCompletePayment(order, 'cuenta')}>
+                      <button className="btn btn-outline btn-sm" onClick={() => handleCompletePayment(order, 'transferencia')}>
                         Cobrar {formatCOP(pendingPay)}
                       </button>
                     )}
@@ -755,68 +894,109 @@ function Dashboard({ user, onSignOut }) {
 
   const renderInventoryPanel = () => (
     <div className="card">
-      <div className="row-between" style={{ marginBottom: 10 }}>
+      <div className="row-between" style={{ marginBottom: 12 }}>
         <div>
-          <h3 className="card-title">Inventario y Alertas Inteligentes</h3>
-          <div className="card-sub">Descuento automático por pedido</div>
+          <h3 className="card-title">Inventario de Insumos</h3>
+          <div className="card-sub">Toca un insumo para editarlo o reponer stock</div>
         </div>
-        {lowMaterials.length > 0 && (
-          <span className="badge badge-danger">{lowMaterials.length} alertas</span>
-        )}
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => {
+            vibrateSoft(10)
+            setMaterialModal({
+              id: null,
+              name: '',
+              unit: 'uds',
+              desc: '',
+              stock: '',
+              sufficientAmount: '',
+              restockAmount: '',
+            })
+          }}
+        >
+          + Agregar insumo
+        </button>
       </div>
 
-      {activeOrders.length > 0 && (
-        <div style={{ background: '#f9fafb', borderRadius: 10, padding: '10px 12px', marginBottom: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Materiales en cola activa</div>
-          {activeOrders.slice(0, 3).map((o) => {
-            const recipe = state.products[o.productId]?.recipe || {}
-            return (
-              <div key={o.id} className="muted" style={{ fontSize: 12, marginTop: 3 }}>
-                • <strong>{o.productName} ({o.clientName}):</strong>{' '}
-                {Object.entries(recipe)
-                  .map(([k, v]) => `${v} ${k}`)
-                  .join(', ')}
-              </div>
-            )
-          })}
+      {materialsList.length === 0 ? (
+        <div className="muted" style={{ padding: '22px 0', textAlign: 'center' }}>
+          Aún no hay insumos definidos. Toca <strong>+ Agregar insumo</strong> para registrar el primero.
         </div>
+      ) : (
+        materialsList.map((m) => {
+          const refAmt = Math.max(1, Number(m.sufficientAmount) || Number(m.minAlert) || 10)
+          const pct = Math.min(100, Math.round((Number(m.stock) / refAmt) * 100))
+          const { bar, badge, label } = getStockBarColors(pct)
+
+          return (
+            <div
+              key={m.id}
+              style={{
+                paddingBottom: 12,
+                marginBottom: 12,
+                borderBottom: '1px solid var(--border)',
+                cursor: 'pointer',
+              }}
+              onClick={() => {
+                vibrateSoft(8)
+                setMaterialModal({
+                  id: m.id,
+                  name: m.name,
+                  unit: m.unit || 'uds',
+                  desc: m.desc || '',
+                  stock: String(m.stock ?? 0),
+                  sufficientAmount: String(m.sufficientAmount ?? m.minAlert ?? 10),
+                  restockAmount: String(m.restockAmount ?? 1),
+                })
+              }}
+            >
+              <div className="row-between">
+                <div>
+                  <strong style={{ fontSize: 13 }}>{m.name}</strong>
+                  {m.desc && <div className="muted" style={{ fontSize: 11 }}>{m.desc}</div>}
+                </div>
+                <span className={`badge ${badge}`}>
+                  {label} ({pct}%)
+                </span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: `${pct}%`, background: bar }} />
+              </div>
+              <div className="row-between" style={{ marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  Actual: <strong>{m.stock} {m.unit}</strong> / Suficiente: {refAmt} {m.unit}
+                </span>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => handleRestock(m.id)}
+                  >
+                    Reponer +{m.restockAmount}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      vibrateSoft(8)
+                      setCustomRestockMat(m)
+                      setCustomRestockQty('')
+                    }}
+                    title="Reponer otra cantidad"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })
       )}
-
-      {Object.values(state.materials).map((m) => {
-        const maxRef = m.restockAmount || 100
-        const pct = Math.min(100, Math.round((m.stock / maxRef) * 100))
-        const isCritical = m.stock <= m.minAlert
-        const isWarn = !isCritical && m.stock <= m.minAlert * 2
-        const barColor = isCritical ? '#ef4444' : isWarn ? '#f59e0b' : '#5b5ce6'
-        const badgeClass = isCritical ? 'badge-danger' : isWarn ? 'badge-warning' : 'badge-success'
-        const badgeText = isCritical
-          ? 'Stock crítico · Pedir'
-          : isWarn
-          ? 'Stock bajo'
-          : `Suficiente (${m.stock})`
-
-        return (
-          <div key={m.id} style={{ paddingBottom: 12, marginBottom: 12, borderBottom: '1px solid var(--border)' }}>
-            <div className="row-between">
-              <strong style={{ fontSize: 13 }}>{m.name}</strong>
-              <span className={`badge ${badgeClass}`}>{badgeText}</span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${pct}%`, background: barColor }} />
-            </div>
-            <div className="row-between" style={{ marginTop: 6 }}>
-              <span className="muted" style={{ fontSize: 11 }}>
-                {m.stock} {m.unit} restantes (alerta ≤ {m.minAlert})
-              </span>
-              <button className="btn btn-outline btn-sm" onClick={() => handleRestock(m.id)}>
-                + Reponer {m.restockAmount}
-              </button>
-            </div>
-          </div>
-        )
-      })}
     </div>
   )
+
+  const recentIncomeTxs = state.transactions.filter((tx) => tx.type === 'ingreso').slice(0, 5)
 
   return (
     <div className="layout">
@@ -893,7 +1073,14 @@ function Dashboard({ user, onSignOut }) {
               <span className={`sync-pill ${state.pendingSync ? 'pending' : 'ok'}`}>
                 {state.pendingSync ? 'En teléfono' : 'Sincronizado'}
               </span>
-              <button className="btn btn-primary" onClick={() => setShowNewOrder(!showNewOrder)}>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  vibrateSoft(10)
+                  if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
+                  setShowNewOrder(!showNewOrder)
+                }}
+              >
                 {showNewOrder ? 'Cerrar' : '+ Nuevo Pedido'}
               </button>
             </div>
@@ -910,71 +1097,96 @@ function Dashboard({ user, onSignOut }) {
           {showNewOrder && (
             <form className="card" onSubmit={handleCreateOrder} style={{ borderColor: 'var(--primary)' }}>
               <h3 className="card-title">Agendar Nuevo Pedido</h3>
-              <div className="grid-2">
-                <div>
-                  <label className="label">Cliente</label>
+              {productsList.length === 0 ? (
+                <div className="muted" style={{ padding: '12px 0' }}>
+                  Aún no has creado productos. Ve a la sección <strong>Productos</strong> y agrega el primero.
+                </div>
+              ) : (
+                <>
+                  <div className="grid-2">
+                    <div>
+                      <label className="label">Cliente</label>
+                      <input
+                        className="input"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="label">Producto</label>
+                      <select
+                        className="select"
+                        value={productId || productsList[0]?.id || ''}
+                        onChange={(e) => setProductId(e.target.value)}
+                      >
+                        {productsList.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} — {formatCOP(p.price)} ({p.durationHours}h)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid-2">
+                    <div>
+                      <label className="label">Abono recibido</label>
+                      <NumericInput
+                        prefix="$"
+                        value={deposit}
+                        onChange={setDeposit}
+                      />
+                    </div>
+                    <div>
+                      <label className="label">Medio de pago</label>
+                      <select className="select" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="efectivo">Efectivo</option>
+                      </select>
+                    </div>
+                  </div>
+                  <label className="label">Notas (opcional)</label>
                   <input
                     className="input"
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    required
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
                   />
-                </div>
-                <div>
-                  <label className="label">Producto</label>
-                  <select className="select" value={productId} onChange={(e) => setProductId(e.target.value)}>
-                    {Object.values(state.products).map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} — {formatCOP(p.price)} ({p.durationHours}h)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid-2">
-                <div>
-                  <label className="label">Abono recibido</label>
-                  <input
-                    className="input"
-                    type="number"
-                    value={deposit}
-                    onChange={(e) => setDeposit(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="label">Medio de pago</label>
-                  <select className="select" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                    <option value="cuenta">Cuenta</option>
-                    <option value="efectivo">Efectivo</option>
-                  </select>
-                </div>
-              </div>
-              <label className="label">Notas (opcional)</label>
-              <input
-                className="input"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-              <button className="btn btn-primary" style={{ marginTop: 14, width: '100%' }} type="submit">
-                Agendar en cola automática y descontar materiales
-              </button>
+                  <button className="btn btn-primary" style={{ marginTop: 14, width: '100%' }} type="submit">
+                    Agendar en cola automática
+                  </button>
+                </>
+              )}
             </form>
           )}
 
           {tab === 'panel' && (
             <>
               <div className="kpi-grid">
-                <div className="kpi-card">
+                <div
+                  className="kpi-card clickable"
+                  onClick={() => {
+                    vibrateSoft(10)
+                    setBoxPctInput(String(splitConfig.inversionPct))
+                    setActiveBoxModal('inversion')
+                  }}
+                >
                   <div className="kpi-top">
                     <span>Inversión Disponible</span>
-                    <span className="badge badge-primary">Material</span>
+                    <span className="badge badge-primary">{splitConfig.inversionPct}%</span>
                   </div>
                   <div className="kpi-val">{formatCOP(totalInversion)}</div>
                 </div>
-                <div className="kpi-card">
+                <div
+                  className="kpi-card clickable"
+                  onClick={() => {
+                    vibrateSoft(10)
+                    setBoxPctInput(String(splitConfig.gananciaPct))
+                    setActiveBoxModal('ganancia')
+                  }}
+                >
                   <div className="kpi-top">
                     <span>Ganancias Netas</span>
-                    <span className="badge badge-success">Libre</span>
+                    <span className="badge badge-success">{splitConfig.gananciaPct}%</span>
                   </div>
                   <div className="kpi-val" style={{ color: 'var(--success-text)' }}>
                     {formatCOP(totalGanancia)}
@@ -1002,7 +1214,7 @@ function Dashboard({ user, onSignOut }) {
 
                   <div className="card">
                     <h3 className="card-title">Finanzas y Abonos</h3>
-                    <div className="card-sub">Desglose automático por pedido y últimos movimientos</div>
+                    <div className="card-sub">Toca un movimiento para ver su comprobante</div>
                     {activeOrders.slice(0, 3).map((o) => {
                       const pct = Math.round((o.paidAmount / o.totalPrice) * 100)
                       const pending = o.totalPrice - o.paidAmount
@@ -1030,13 +1242,16 @@ function Dashboard({ user, onSignOut }) {
                         <div
                           key={tx.id}
                           className="row-between tx-row"
-                          style={{ padding: '7px 8px', fontSize: 12 }}
-                          onClick={() => setSelectedTx(tx)}
+                          style={{ padding: '8px', fontSize: 13 }}
+                          onClick={() => {
+                            vibrateSoft(8)
+                            setSelectedTx(tx)
+                          }}
                         >
-                          <span style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)', fontWeight: 600 }}>
-                            {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)} — {tx.desc}
-                          </span>
-                          <span className="muted">{tx.method} ›</span>
+                          <span style={{ fontWeight: 600 }}>{getShortTxLabel(tx)}</span>
+                          <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
+                            {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
+                          </strong>
                         </div>
                       ))}
                     </div>
@@ -1070,18 +1285,36 @@ function Dashboard({ user, onSignOut }) {
           {tab === 'finanzas' && (
             <>
               <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
-                <div className="kpi-card">
-                  <div className="kpi-top"><span>Inversión (Cuenta / Efectivo)</span></div>
+                <div
+                  className="kpi-card clickable"
+                  onClick={() => {
+                    vibrateSoft(10)
+                    setBoxPctInput(String(splitConfig.inversionPct))
+                    setActiveBoxModal('inversion')
+                  }}
+                >
+                  <div className="kpi-top">
+                    <span>Inversión ({splitConfig.inversionPct}%)</span>
+                  </div>
                   <div className="kpi-val">{formatCOP(totalInversion)}</div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                    Cuenta: {formatCOP(balances.inversionCuenta)} · Efectivo: {formatCOP(balances.inversionEfectivo)}
+                    Transferencia: {formatCOP(balances.inversionTransferencia)} · Efectivo: {formatCOP(balances.inversionEfectivo)}
                   </div>
                 </div>
-                <div className="kpi-card">
-                  <div className="kpi-top"><span>Ganancia (Cuenta / Efectivo)</span></div>
+                <div
+                  className="kpi-card clickable"
+                  onClick={() => {
+                    vibrateSoft(10)
+                    setBoxPctInput(String(splitConfig.gananciaPct))
+                    setActiveBoxModal('ganancia')
+                  }}
+                >
+                  <div className="kpi-top">
+                    <span>Ganancia ({splitConfig.gananciaPct}%)</span>
+                  </div>
                   <div className="kpi-val" style={{ color: 'var(--success-text)' }}>{formatCOP(totalGanancia)}</div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                    Cuenta: {formatCOP(balances.gananciaCuenta)} · Efectivo: {formatCOP(balances.gananciaEfectivo)}
+                    Transferencia: {formatCOP(balances.gananciaTransferencia)} · Efectivo: {formatCOP(balances.gananciaEfectivo)}
                   </div>
                 </div>
               </div>
@@ -1092,38 +1325,26 @@ function Dashboard({ user, onSignOut }) {
                   <div>
                     <label className="label">Tipo</label>
                     <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
-                      <option value="egreso">Egreso (gasto)</option>
-                      <option value="ingreso">Ingreso extra</option>
+                      <option value="egreso">Egreso</option>
+                      <option value="ingreso">Ingreso</option>
                     </select>
-                  </div>
-                  <div>
-                    <label className="label">Bolsa</label>
-                    <select className="select" value={txBucket} onChange={(e) => setTxBucket(e.target.value)}>
-                      <option value="inversion">Inversión</option>
-                      <option value="ganancia">Ganancia</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="grid-2">
-                  <div>
-                    <label className="label">Monto</label>
-                    <input
-                      className="input"
-                      type="number"
-                      value={txAmount}
-                      onChange={(e) => setTxAmount(e.target.value)}
-                      required
-                    />
                   </div>
                   <div>
                     <label className="label">Medio</label>
                     <select className="select" value={txMethod} onChange={(e) => setTxMethod(e.target.value)}>
-                      <option value="cuenta">Cuenta</option>
+                      <option value="transferencia">Transferencia</option>
                       <option value="efectivo">Efectivo</option>
                     </select>
                   </div>
                 </div>
-                <label className="label">Descripción</label>
+                <label className="label">Monto</label>
+                <NumericInput
+                  prefix="$"
+                  value={txAmount}
+                  onChange={setTxAmount}
+                  required
+                />
+                <label className="label">Concepto</label>
                 <input
                   className="input"
                   value={txDesc}
@@ -1143,25 +1364,20 @@ function Dashboard({ user, onSignOut }) {
                 {state.transactions.length === 0 ? (
                   <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos aún.</div>
                 ) : (
-                  state.transactions.slice(0, 20).map((tx) => (
+                  state.transactions.slice(0, 25).map((tx) => (
                     <div
                       key={tx.id}
                       className="row-between tx-row"
                       style={{ borderBottom: '1px solid var(--border)' }}
-                      onClick={() => setSelectedTx(tx)}
+                      onClick={() => {
+                        vibrateSoft(8)
+                        setSelectedTx(tx)
+                      }}
                     >
-                      <div>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{tx.desc}</div>
-                        <div className="muted" style={{ fontSize: 11 }}>
-                          {tx.bucket.toUpperCase()} · {tx.method} · {formatDateTime(tx.date)}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right' }}>
-                        <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
-                          {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
-                        </strong>
-                        <div className="muted" style={{ fontSize: 10 }}>Ver recibo ›</div>
-                      </div>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{getShortTxLabel(tx)}</div>
+                      <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
+                        {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
+                      </strong>
                     </div>
                   ))
                 )}
@@ -1171,22 +1387,70 @@ function Dashboard({ user, onSignOut }) {
 
           {tab === 'productos' && (
             <div className="card">
-              <h3 className="card-title">Catálogo y Recetas</h3>
-              <div className="card-sub">Horario productivo: 07:00–12:00 y 14:00–24:00 (15h/día)</div>
-              {Object.values(state.products).map((p) => (
-                <div key={p.id} style={{ padding: '12px 0', borderBottom: '1px solid var(--border)' }}>
-                  <div className="row-between">
-                    <strong>{p.name}</strong>
-                    <span className="badge badge-primary">{p.durationHours}h productivas</span>
-                  </div>
-                  <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
-                    Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong> · Ganancia: <strong>{formatCOP(p.price - p.investmentCost)}</strong>
-                  </div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                    Receta: {Object.entries(p.recipe).map(([k, v]) => `${v} ${k}`).join(', ')}
-                  </div>
+              <div className="row-between" style={{ marginBottom: 12 }}>
+                <div>
+                  <h3 className="card-title">Catálogo de Productos</h3>
+                  <div className="card-sub">Toca un producto para editarlo</div>
                 </div>
-              ))}
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    vibrateSoft(10)
+                    setProductModal({
+                      id: null,
+                      name: '',
+                      price: '',
+                      investmentCost: '',
+                      durationHours: '',
+                      recipe: {},
+                    })
+                  }}
+                >
+                  + Agregar producto
+                </button>
+              </div>
+
+              {productsList.length === 0 ? (
+                <div className="muted" style={{ padding: '22px 0', textAlign: 'center' }}>
+                  No hay productos registrados. Toca <strong>+ Agregar producto</strong> para crear el primero.
+                </div>
+              ) : (
+                productsList.map((p) => (
+                  <div
+                    key={p.id}
+                    className="tx-row"
+                    style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}
+                    onClick={() => {
+                      vibrateSoft(8)
+                      setProductModal({
+                        id: p.id,
+                        name: p.name,
+                        price: String(p.price ?? ''),
+                        investmentCost: String(p.investmentCost ?? ''),
+                        durationHours: String(p.durationHours ?? ''),
+                        recipe: { ...(p.recipe || {}) },
+                      })
+                    }}
+                  >
+                    <div className="row-between">
+                      <strong>{p.name}</strong>
+                      <span className="badge badge-primary">{p.durationHours}h productivas</span>
+                    </div>
+                    <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+                      Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong>
+                    </div>
+                    {Object.keys(p.recipe || {}).length > 0 && (
+                      <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                        Insumos:{' '}
+                        {Object.entries(p.recipe)
+                          .map(([matId, qty]) => `${qty} ${state.materials[matId]?.name || matId}`)
+                          .join(', ')}
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           )}
 
@@ -1241,6 +1505,325 @@ function Dashboard({ user, onSignOut }) {
         />
       )}
 
+      {/* Modal de Caja: Inversión Disponible o Ganancias Netas */}
+      {activeBoxModal && (
+        <div className="modal-backdrop" onClick={() => setActiveBoxModal(null)}>
+          <div className="receipt-card" style={{ maxWidth: 410 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ textAlign: 'center' }}>
+              <div className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
+                {activeBoxModal === 'inversion' ? 'CAJA DE INVERSIÓN DISPONIBLE' : 'CAJA DE GANANCIAS NETAS'}
+              </div>
+              <div
+                style={{
+                  fontSize: 28,
+                  fontWeight: 800,
+                  marginTop: 4,
+                  color: activeBoxModal === 'ganancia' ? 'var(--success-text)' : 'var(--text)',
+                }}
+              >
+                {formatCOP(activeBoxModal === 'inversion' ? totalInversion : totalGanancia)}
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveBoxPercentage} style={{ marginTop: 14 }}>
+              <label className="label">Porcentaje destinado a esta caja</label>
+              <NumericInput
+                suffix="%"
+                useThousands={false}
+                max={100}
+                min={0}
+                value={boxPctInput}
+                onChange={setBoxPctInput}
+                required
+              />
+              <div className="muted" style={{ fontSize: 11, marginTop: 6 }}>
+                Vinculado al 100%: <strong>{activeBoxModal === 'inversion' ? 'Ganancias Netas' : 'Inversión Disponible'}</strong> quedará automáticamente en{' '}
+                <strong>{100 - Math.min(100, Math.max(0, Number(boxPctInput) || 0))}%</strong>.
+              </div>
+              <div className="row-between" style={{ marginTop: 12 }}>
+                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setActiveBoxModal(null)}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                  Guardar
+                </button>
+              </div>
+            </form>
+
+            <div className="receipt-divider" />
+
+            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+              Últimos 5 movimientos sumados ({activeBoxModal === 'inversion' ? splitConfig.inversionPct : splitConfig.gananciaPct}%)
+            </div>
+            {recentIncomeTxs.length === 0 ? (
+              <div className="muted" style={{ fontSize: 12 }}>Aún no hay ingresos registrados.</div>
+            ) : (
+              recentIncomeTxs.map((tx) => {
+                const pct = activeBoxModal === 'inversion' ? splitConfig.inversionPct : splitConfig.gananciaPct
+                const share = Math.round((tx.amount * pct) / 100)
+                return (
+                  <div key={tx.id} className="row-between" style={{ padding: '6px 0', fontSize: 12, borderBottom: '1px solid var(--border)' }}>
+                    <span>{getShortTxLabel(tx)}</span>
+                    <strong style={{ color: 'var(--success-text)' }}>+{formatCOP(share)}</strong>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Agregar / Editar Insumo (Inventario) */}
+      {materialModal && (
+        <div className="modal-backdrop" onClick={() => setMaterialModal(null)}>
+          <form
+            className="receipt-card"
+            style={{ maxWidth: 420 }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveMaterial}
+          >
+            <h3 className="card-title">{materialModal.id ? 'Editar insumo' : 'Agregar insumo'}</h3>
+
+            <label className="label">Nombre del insumo</label>
+            <input
+              className="input"
+              value={materialModal.name}
+              onChange={(e) => setMaterialModal({ ...materialModal, name: e.target.value })}
+              required
+            />
+
+            <label className="label">Unidad de medida</label>
+            <select
+              className="select"
+              value={materialModal.unit}
+              onChange={(e) => setMaterialModal({ ...materialModal, unit: e.target.value })}
+            >
+              {UNIT_OPTIONS.map((u) => (
+                <option key={u.value} value={u.value}>{u.label}</option>
+              ))}
+            </select>
+
+            <label className="label">Descripción (uso o rendimiento)</label>
+            <input
+              className="input"
+              value={materialModal.desc}
+              onChange={(e) => setMaterialModal({ ...materialModal, desc: e.target.value })}
+            />
+
+            <div className="grid-2">
+              <div>
+                <label className="label">Cantidad actual</label>
+                <NumericInput
+                  value={materialModal.stock}
+                  onChange={(v) => setMaterialModal({ ...materialModal, stock: v })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label">Cantidad suficiente</label>
+                <NumericInput
+                  value={materialModal.sufficientAmount}
+                  onChange={(v) => setMaterialModal({ ...materialModal, sufficientAmount: v })}
+                  required
+                />
+              </div>
+            </div>
+
+            <label className="label">Reponer (cantidad estándar por paquete)</label>
+            <NumericInput
+              value={materialModal.restockAmount}
+              onChange={(v) => setMaterialModal({ ...materialModal, restockAmount: v })}
+              required
+            />
+
+            <div className="row-between" style={{ marginTop: 14 }}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setMaterialModal(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                Guardar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Reponer cantidad espontánea (+) */}
+      {customRestockMat && (
+        <div className="modal-backdrop" onClick={() => setCustomRestockMat(null)}>
+          <form
+            className="receipt-card"
+            style={{ maxWidth: 340 }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleRestock(customRestockMat.id, customRestockQty)
+              setCustomRestockMat(null)
+            }}
+          >
+            <h3 className="card-title">Reponer {customRestockMat.name}</h3>
+            <label className="label">Cantidad a agregar ({customRestockMat.unit})</label>
+            <NumericInput
+              value={customRestockQty}
+              onChange={setCustomRestockQty}
+              required
+            />
+            <div className="row-between" style={{ marginTop: 14 }}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setCustomRestockMat(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                Guardar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Agregar / Editar Producto */}
+      {productModal && (
+        <div className="modal-backdrop" onClick={() => setProductModal(null)}>
+          <form
+            className="receipt-card"
+            style={{ maxWidth: 430, maxHeight: '90vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveProduct}
+          >
+            <h3 className="card-title">{productModal.id ? 'Editar producto' : 'Agregar producto'}</h3>
+
+            <label className="label">Nombre del producto</label>
+            <input
+              className="input"
+              value={productModal.name}
+              onChange={(e) => setProductModal({ ...productModal, name: e.target.value })}
+              required
+            />
+
+            <div className="grid-2">
+              <div>
+                <label className="label">Precio</label>
+                <NumericInput
+                  prefix="$"
+                  value={productModal.price}
+                  onChange={(v) => setProductModal({ ...productModal, price: v })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label">Valor de inversión</label>
+                <NumericInput
+                  prefix="$"
+                  value={productModal.investmentCost}
+                  onChange={(v) => setProductModal({ ...productModal, investmentCost: v })}
+                  required
+                />
+              </div>
+            </div>
+
+            <label className="label">Horas productivas (opcional)</label>
+            <NumericInput
+              suffix="h"
+              useThousands={false}
+              value={productModal.durationHours}
+              onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
+            />
+
+            <label className="label">Insumos requeridos</label>
+            {materialsList.length === 0 ? (
+              <div
+                className="muted"
+                style={{
+                  background: 'var(--surface-sub)',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  marginTop: 4,
+                  fontSize: 12,
+                }}
+              >
+                Aún no hay insumos definidos en el inventario.
+              </div>
+            ) : (
+              <div style={{ marginTop: 6 }}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <select
+                    className="select"
+                    style={{ marginTop: 0 }}
+                    value={selectedRecipeMat || materialsList[0]?.id || ''}
+                    onChange={(e) => setSelectedRecipeMat(e.target.value)}
+                  >
+                    {materialsList.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.unit})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => {
+                      const targetId = selectedRecipeMat || materialsList[0]?.id
+                      if (!targetId) return
+                      setProductModal({
+                        ...productModal,
+                        recipe: {
+                          ...(productModal.recipe || {}),
+                          [targetId]: (productModal.recipe?.[targetId] || 1),
+                        },
+                      })
+                    }}
+                  >
+                    + Insumo
+                  </button>
+                </div>
+
+                {Object.entries(productModal.recipe || {}).map(([matId, qty]) => {
+                  const mat = state.materials[matId]
+                  if (!mat) return null
+                  return (
+                    <div key={matId} className="row-between" style={{ marginTop: 8, gap: 8 }}>
+                      <span style={{ fontSize: 13 }}>{mat.name} ({mat.unit})</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 130 }}>
+                        <NumericInput
+                          useThousands={false}
+                          value={String(qty)}
+                          onChange={(v) =>
+                            setProductModal({
+                              ...productModal,
+                              recipe: { ...productModal.recipe, [matId]: v },
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => {
+                            const nextRec = { ...productModal.recipe }
+                            delete nextRec[matId]
+                            setProductModal({ ...productModal, recipe: nextRec })
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            <div className="row-between" style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setProductModal(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                Guardar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Comprobante Bancario */}
       {selectedTx && (
         <div className="modal-backdrop" onClick={() => setSelectedTx(null)}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
@@ -1249,7 +1832,7 @@ function Dashboard({ user, onSignOut }) {
             </div>
             <div style={{ textAlign: 'center' }}>
               <div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>
-                COMPROBANTE PERLADO
+                COMPROBANTE MY BALANCE
               </div>
               <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4, letterSpacing: '-0.5px' }}>
                 {selectedTx.type === 'ingreso' ? '+' : '-'}{formatCOP(selectedTx.amount)}
@@ -1263,7 +1846,7 @@ function Dashboard({ user, onSignOut }) {
 
             <div className="receipt-row">
               <span>{selectedTx.type === 'ingreso' ? 'Enviado por' : 'Pagado a / Concepto'}</span>
-              <strong>{selectedTx.clientName || selectedTx.desc}</strong>
+              <strong>{selectedTx.clientName || selectedTx.title || selectedTx.desc}</strong>
             </div>
             <div className="receipt-row">
               <span>Producto</span>
@@ -1274,20 +1857,20 @@ function Dashboard({ user, onSignOut }) {
               <strong>{formatDateTime(selectedTx.date)}</strong>
             </div>
             <div className="receipt-row">
-              <span>Bolsa</span>
-              <strong style={{ textTransform: 'capitalize' }}>{selectedTx.bucket}</strong>
-            </div>
-            <div className="receipt-row">
               <span>Medio</span>
-              <strong style={{ textTransform: 'capitalize' }}>{selectedTx.method}</strong>
+              <strong style={{ textTransform: 'capitalize' }}>
+                {selectedTx.method === 'cuenta' ? 'Transferencia' : selectedTx.method}
+              </strong>
             </div>
             <div className="receipt-row">
-              <span>Descripción</span>
-              <strong>{selectedTx.desc}</strong>
+              <span>Concepto</span>
+              <strong>{getShortTxLabel(selectedTx)}</strong>
             </div>
             <div className="receipt-row">
               <span>Referencia</span>
-              <strong style={{ fontSize: 11, color: 'var(--muted)' }}>{selectedTx.id}</strong>
+              <strong style={{ fontSize: 12, color: 'var(--muted)' }}>
+                {selectedTx.reference || selectedTx.id}
+              </strong>
             </div>
 
             <div className="receipt-divider" />
@@ -1297,12 +1880,13 @@ function Dashboard({ user, onSignOut }) {
                 className="btn btn-outline"
                 style={{ flex: 1 }}
                 onClick={async () => {
+                  vibrateSoft(10)
                   const blob = await generateReceiptBlob(selectedTx)
                   if (!blob) return
                   const url = URL.createObjectURL(blob)
                   const a = document.createElement('a')
                   a.href = url
-                  a.download = `comprobante-perlado-${selectedTx.id}.png`
+                  a.download = `comprobante-${selectedTx.reference || selectedTx.id}.png`
                   a.click()
                   URL.revokeObjectURL(url)
                   notify('Imagen descargada')
@@ -1314,23 +1898,24 @@ function Dashboard({ user, onSignOut }) {
                 className="btn btn-primary"
                 style={{ flex: 1 }}
                 onClick={async () => {
+                  vibrateSoft(10)
                   const blob = await generateReceiptBlob(selectedTx)
                   if (!blob) return
-                  const file = new File([blob], `comprobante-perlado.png`, { type: 'image/png' })
+                  const file = new File([blob], `comprobante-mybalance.png`, { type: 'image/png' })
                   if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     try {
                       await navigator.share({
                         files: [file],
-                        title: 'Comprobante Perlado',
+                        title: 'Comprobante My Balance',
                       })
                     } catch {
-                      // Usuario canceló compartir
+                      // cancelado
                     }
                   } else {
                     const url = URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
-                    a.download = `comprobante-perlado-${selectedTx.id}.png`
+                    a.download = `comprobante-${selectedTx.reference || selectedTx.id}.png`
                     a.click()
                     URL.revokeObjectURL(url)
                     notify('Imagen descargada para compartir')

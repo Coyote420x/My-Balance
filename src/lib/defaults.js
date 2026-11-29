@@ -1,101 +1,36 @@
-export const DEFAULT_PRODUCTS = {
-  strap: {
-    id: 'strap',
-    name: 'Strap',
-    price: 45000,
-    investmentCost: 15000,
-    durationHours: 5,
-    recipe: {
-      tiras: 8,
-      nylon: 3,
-      mosqueton: 1,
-      colgante: 1,
-    },
-  },
-  bolso: {
-    id: 'bolso',
-    name: 'Bolso',
-    price: 140000,
-    investmentCost: 50000,
-    durationHours: 60, // 4 días * 15h productivas
-    recipe: {
-      tiras: 20,
-      nylon: 10,
-      mosqueton: 2,
-      cadena: 1,
-      cierre_iman: 1,
-      tela: 1,
-    },
-  },
-}
+export const UNIT_OPTIONS = [
+  { value: 'uds', label: 'Unidades (uds)' },
+  { value: 'paq', label: 'Paquetes (paq)' },
+  { value: 'cajas', label: 'Cajas' },
+  { value: 'rollos', label: 'Rollos' },
+  { value: 'vueltas', label: 'Vueltas' },
+  { value: 'tiras', label: 'Tiras' },
+  { value: 'm', label: 'Metros (m)' },
+  { value: 'cm', label: 'Centímetros (cm)' },
+  { value: 'm²', label: 'Metros cuadrados (m²)' },
+  { value: 'kg', label: 'Kilogramos (kg)' },
+  { value: 'g', label: 'Gramos (g)' },
+  { value: 'L', label: 'Litros (L)' },
+  { value: 'ml', label: 'Mililitros (ml)' },
+  { value: 'pares', label: 'Pares' },
+  { value: 'docenas', label: 'Docenas' },
+]
 
-export const DEFAULT_MATERIALS = {
-  tiras: {
-    id: 'tiras',
-    name: 'Tiras',
-    stock: 100,
-    unit: 'tiras',
-    minAlert: 20,
-    restockAmount: 100,
-  },
-  nylon: {
-    id: 'nylon',
-    name: 'Nylon (1 rollo = 50 vueltas)',
-    stock: 50,
-    unit: 'vueltas',
-    minAlert: 10,
-    restockAmount: 50,
-  },
-  mosqueton: {
-    id: 'mosqueton',
-    name: 'Mosquetones (paq. 100 SHEIN)',
-    stock: 100,
-    unit: 'uds',
-    minAlert: 10,
-    restockAmount: 100,
-  },
-  colgante: {
-    id: 'colgante',
-    name: 'Colgantes (paq. 100 SHEIN)',
-    stock: 100,
-    unit: 'uds',
-    minAlert: 10,
-    restockAmount: 100,
-  },
-  cadena: {
-    id: 'cadena',
-    name: 'Cadenas',
-    stock: 15,
-    unit: 'uds',
-    minAlert: 3,
-    restockAmount: 10,
-  },
-  cierre_iman: {
-    id: 'cierre_iman',
-    name: 'Cierres de imán',
-    stock: 15,
-    unit: 'uds',
-    minAlert: 3,
-    restockAmount: 10,
-  },
-  tela: {
-    id: 'tela',
-    name: 'Tela (cortes)',
-    stock: 15,
-    unit: 'cortes',
-    minAlert: 3,
-    restockAmount: 10,
-  },
-}
+export const DEFAULT_PRODUCTS = {}
+export const DEFAULT_MATERIALS = {}
 
 export const INITIAL_STATE = {
   orders: [],
   materials: DEFAULT_MATERIALS,
   products: DEFAULT_PRODUCTS,
   transactions: [],
+  splitConfig: {
+    inversionPct: 40,
+    gananciaPct: 60,
+  },
   avatar: null,
   theme: {
-    mode: 'auto',
+    mode: 'light',
     customEnabled: false,
     color1: '#f5f6fa',
     color2: '#ffffff',

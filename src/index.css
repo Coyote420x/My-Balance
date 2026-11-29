@@ -892,7 +892,7 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-/* Mobile Floating Bottom-Right Home Button & Vertical Capsule Menu */
+/* Mobile Floating Bottom-Right Home Button & Vertical Capsule Menu (Light Theme) */
 .fab-nav-root {
   display: block;
 }
@@ -906,8 +906,8 @@ body {
 .fab-nav-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 14, 24, 0.35);
-  backdrop-filter: blur(3px);
+  background: rgba(17, 24, 39, 0.18);
+  backdrop-filter: blur(2px);
   z-index: 50;
 }
 
@@ -918,25 +918,26 @@ body {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(20, 29, 43, 0.92);
+  border: 1.5px solid rgba(91, 92, 230, 0.22);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(18px);
-  color: #ffffff;
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 10px 26px rgba(17, 24, 39, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
   cursor: pointer;
   z-index: 60;
   touch-action: none;
   user-select: none;
-  transition: background 0.2s, border-color 0.2s;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .fab-home-btn.open {
   background: var(--primary);
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow: 0 12px 30px rgba(91, 92, 230, 0.48);
+  color: #ffffff;
+  border-color: var(--primary);
+  box-shadow: 0 12px 28px rgba(91, 92, 230, 0.42);
 }
 
 .fab-vertical-menu {
@@ -952,15 +953,16 @@ body {
 }
 
 .fab-capsule {
-  background: rgba(20, 29, 43, 0.9);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(91, 92, 230, 0.16);
   border-radius: 999px;
-  padding: 8px 7px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 16px 38px rgba(17, 24, 39, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+  overflow: hidden;
 }
 
 .fab-item-row {
@@ -973,44 +975,44 @@ body {
 
 .fab-outside-label {
   position: absolute;
-  right: 60px;
-  background: rgba(20, 29, 43, 0.9);
+  right: 62px;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(14px);
-  color: #e5e7eb;
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border);
   white-space: nowrap;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.1);
   pointer-events: auto;
 }
 
 .fab-outside-label.highlight {
-  background: #2898e8;
+  background: var(--primary);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 8px 20px rgba(40, 152, 232, 0.45);
+  border-color: var(--primary);
+  box-shadow: 0 8px 20px rgba(91, 92, 230, 0.36);
 }
 
 .fab-icon-slot {
   position: relative;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #e2e8f0;
-  transition: background 0.16s, color 0.16s;
+  color: #4b5563;
+  transition: background 0.16s, color 0.16s, box-shadow 0.16s;
 }
 
 .fab-icon-slot.active,
 .fab-icon-slot.pointed {
-  background: rgba(40, 152, 232, 0.22);
-  color: #38bdf8;
-  box-shadow: inset 0 0 0 1.5px rgba(56, 189, 248, 0.38);
+  background: rgba(91, 92, 230, 0.16);
+  color: var(--primary);
+  box-shadow: 0 0 14px rgba(91, 92, 230, 0.28), inset 0 0 0 1.5px rgba(91, 92, 230, 0.35);
 }
 
 .fab-avatar-img {
@@ -1018,7 +1020,7 @@ body {
   height: 30px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  border: 1.5px solid var(--primary);
 }
 
 .fab-alert-dot {
@@ -1029,5 +1031,55 @@ body {
   height: 8px;
   border-radius: 50%;
   background: var(--danger);
-  border: 1.5px solid #141d2b;
+  border: 1.5px solid #ffffff;
+}
+
+/* Numeric Input with $ and % affixes */
+.num-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.num-input-wrap .input {
+  margin-top: 0;
+}
+
+.input.has-prefix {
+  padding-left: 28px;
+}
+
+.input.has-suffix {
+  padding-right: 30px;
+}
+
+.num-affix {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.num-affix.prefix {
+  left: 11px;
+}
+
+.num-affix.suffix {
+  right: 11px;
+}
+
+.kpi-card.clickable {
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.kpi-card.clickable:hover {
+  border-color: var(--primary);
+  box-shadow: 0 6px 16px rgba(91, 92, 230, 0.1);
+}
+
+.kpi-card.clickable:active {
+  transform: scale(0.98);
 }

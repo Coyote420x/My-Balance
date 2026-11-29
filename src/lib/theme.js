@@ -1,5 +1,5 @@
 export const DEFAULT_THEME = {
-  mode: 'auto', // 'light' | 'dark' | 'auto'
+  mode: 'light', // 'light' | 'dark' | 'auto'
   customEnabled: false,
   color1: '#f5f6fa', // Color base / fondo
   color2: '#ffffff', // Tarjetas y cuadros

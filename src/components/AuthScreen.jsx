@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  loginOffline,
+  registerOffline,
+  saveOfflineAccount,
+} from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
 import {
   checkCredentialsAvailability,
@@ -122,7 +127,7 @@ function OtpBoxes({ value, onChange }) {
   )
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({ onOfflineAuth }) {
   const [mode, setMode] = useState('login') // 'login' | 'register' | 'forgot'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -190,24 +195,55 @@ export default function AuthScreen() {
     setInfo('')
     setLoading(true)
 
-    const resolvedEmail = await findEmailByIdentifier(identifier)
-    if (!resolvedEmail) {
-      setError('No encontramos ninguna cuenta con ese correo, usuario o teléfono.')
+    if (!navigator.onLine) {
+      const res = loginOffline(identifier, password)
+      if (res.error) setError(res.error)
+      else onOfflineAuth?.(res.user)
       setLoading(false)
       return
     }
 
-    const { error: err } = await supabase.auth.signInWithPassword({
-      email: resolvedEmail,
-      password,
-    })
-
-    if (err) {
-      if (err.message?.toLowerCase().includes('email not confirmed')) {
-        setError('Falta confirmar tu correo (revisa tu bandeja o Spam) o desactiva "Confirm email" en Supabase.')
-      } else {
-        setError('Contraseña incorrecta.')
+    try {
+      const resolvedEmail = await findEmailByIdentifier(identifier)
+      if (!resolvedEmail) {
+        const res = loginOffline(identifier, password)
+        if (res.user) {
+          onOfflineAuth?.(res.user)
+          setLoading(false)
+          return
+        }
+        setError('No encontramos ninguna cuenta con ese correo, usuario o teléfono.')
+        setLoading(false)
+        return
       }
+
+      const { data: signInData, error: err } = await supabase.auth.signInWithPassword({
+        email: resolvedEmail,
+        password,
+      })
+
+      if (err) {
+        if (err.message?.toLowerCase().includes('fetch') || err.name === 'AuthRetryableFetchError') {
+          const res = loginOffline(identifier, password)
+          if (res.error) setError(res.error)
+          else onOfflineAuth?.(res.user)
+        } else if (err.message?.toLowerCase().includes('email not confirmed')) {
+          setError('Falta confirmar tu correo (revisa tu bandeja o Spam) o desactiva "Confirm email" en Supabase.')
+        } else {
+          setError('Contraseña incorrecta.')
+        }
+      } else if (signInData?.user) {
+        saveOfflineAccount({
+          id: signInData.user.id,
+          email: signInData.user.email,
+          password,
+          metadata: signInData.user.user_metadata,
+        })
+      }
+    } catch {
+      const res = loginOffline(identifier, password)
+      if (res.error) setError(res.error)
+      else onOfflineAuth?.(res.user)
     }
     setLoading(false)
   }
@@ -235,44 +271,71 @@ export default function AuthScreen() {
       return
     }
 
-    setLoading(true)
-    const conflictError = await checkCredentialsAvailability({
-      email: email.trim().toLowerCase(),
-      phone: phoneCheck.fullPhone,
+    const birthDate = `${birthYear}-${String(Number(birthMonth) + 1).padStart(2, '0')}-${String(birthDay).padStart(2, '0')}`
+    const metadata = {
       username: cleanUser,
-    })
-    if (conflictError) {
-      setError(conflictError)
+      first_name: firstName.trim(),
+      last_name: lastName.trim(),
+      company_name: companyName.trim() || 'Mi Negocio',
+      phone_number: phoneCheck.fullPhone,
+      birth_date: birthDate,
+    }
+
+    setLoading(true)
+
+    if (!navigator.onLine) {
+      const res = registerOffline({ email: email.trim(), password, metadata })
+      if (res.error) setError(res.error)
+      else onOfflineAuth?.(res.user)
       setLoading(false)
       return
     }
 
-    const birthDate = `${birthYear}-${String(Number(birthMonth) + 1).padStart(2, '0')}-${String(birthDay).padStart(2, '0')}`
-    const { data, error: err } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          username: cleanUser,
-          first_name: firstName.trim(),
-          last_name: lastName.trim(),
-          company_name: companyName.trim() || 'Mi Negocio',
-          phone_number: phoneCheck.fullPhone,
-          birth_date: birthDate,
-        },
-      },
-    })
+    try {
+      const conflictError = await checkCredentialsAvailability({
+        email: email.trim().toLowerCase(),
+        phone: phoneCheck.fullPhone,
+        username: cleanUser,
+      })
+      if (conflictError) {
+        setError(conflictError)
+        setLoading(false)
+        return
+      }
 
-    if (err) {
-      setError(err.message)
-    } else {
-      if (data?.user) {
-        await logUserRegistration(data.user, 'app')
+      const { data, error: err } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: metadata },
+      })
+
+      if (err) {
+        if (err.message?.toLowerCase().includes('fetch') || err.name === 'AuthRetryableFetchError') {
+          const res = registerOffline({ email: email.trim(), password, metadata })
+          if (res.error) setError(res.error)
+          else onOfflineAuth?.(res.user)
+        } else {
+          setError(err.message)
+        }
+      } else {
+        if (data?.user) {
+          saveOfflineAccount({
+            id: data.user.id,
+            email: email.trim(),
+            password,
+            metadata,
+          })
+          await logUserRegistration(data.user, 'app')
+        }
+        if (!data.session) {
+          setInfo('¡Cuenta creada! Revisa tu correo para confirmar y luego inicia sesión.')
+          setMode('login')
+        }
       }
-      if (!data.session) {
-        setInfo('¡Cuenta creada! Revisa tu correo para confirmar y luego inicia sesión.')
-        setMode('login')
-      }
+    } catch {
+      const res = registerOffline({ email: email.trim(), password, metadata })
+      if (res.error) setError(res.error)
+      else onOfflineAuth?.(res.user)
     }
     setLoading(false)
   }

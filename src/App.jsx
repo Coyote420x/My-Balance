@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import AuthScreen from './components/AuthScreen'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
+import { getOfflineSession, setOfflineSession } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
 import {
@@ -74,7 +75,8 @@ export default function App() {
     const checkAuth = async () => {
       const { data: sessionData } = await supabase.auth.getSession()
       if (!sessionData.session) {
-        setSession(null)
+        const offlineUser = getOfflineSession()
+        setSession(offlineUser ? { user: offlineUser } : null)
         setAuthLoading(false)
         return
       }
@@ -87,7 +89,8 @@ export default function App() {
               userErr.status === 403 ||
               userErr.message?.toLowerCase().includes('does not exist'))
           if (isDeletedOrInvalid) {
-            await supabase.auth.signOut()
+            setOfflineSession(null)
+            await supabase.auth.signOut().catch(() => {})
             setSession(null)
             setAuthLoading(false)
             return
@@ -107,12 +110,27 @@ export default function App() {
 
     checkAuth()
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
-      if (nextSession?.user) logUserRegistration(nextSession.user)
+      if (nextSession) {
+        setSession(nextSession)
+        if (nextSession.user) logUserRegistration(nextSession.user)
+      } else {
+        const offlineUser = getOfflineSession()
+        setSession(offlineUser ? { user: offlineUser } : null)
+      }
       setAuthLoading(false)
     })
     return () => sub.subscription.unsubscribe()
   }, [])
+
+  const handleSignOut = async () => {
+    setOfflineSession(null)
+    setSession(null)
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      // Ignorar si no hay internet al cerrar sesión
+    }
+  }
 
   if (authLoading) {
     return (
@@ -126,14 +144,14 @@ export default function App() {
   }
 
   if (!session?.user) {
-    return <AuthScreen />
+    return <AuthScreen onOfflineAuth={(u) => setSession({ user: u })} />
   }
 
   if (!session.user.user_metadata?.phone_number && !session.user.phone) {
     return <CompleteProfileStep user={session.user} onSaved={(u) => setSession({ ...session, user: u })} />
   }
 
-  return <Dashboard user={session.user} />
+  return <Dashboard user={session.user} onSignOut={handleSignOut} />
 }
 
 function CompleteProfileStep({ user, onSaved }) {
@@ -218,7 +236,7 @@ function CompleteProfileStep({ user, onSaved }) {
   )
 }
 
-function Dashboard({ user }) {
+function Dashboard({ user, onSignOut }) {
   const [state, setState] = useState(() => loadLocalState(user.id))
   const [tab, setTab] = useState('panel')
   const [search, setSearch] = useState('')
@@ -714,7 +732,7 @@ function Dashboard({ user }) {
           <button
             className="side-btn"
             style={{ color: '#fca5a5', padding: '8px 10px' }}
-            onClick={() => supabase.auth.signOut()}
+            onClick={onSignOut}
           >
             Cerrar sesión
           </button>
@@ -744,7 +762,7 @@ function Dashboard({ user }) {
               </button>
               <button
                 className="btn btn-outline btn-sm"
-                onClick={() => supabase.auth.signOut()}
+                onClick={onSignOut}
                 title="Cerrar sesión"
               >
                 Salir

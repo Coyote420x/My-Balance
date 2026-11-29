@@ -48,6 +48,13 @@ export default function MobileFloatingNav({
     dragged: false,
     hovered: null,
   })
+  const suppressNewOrderUntilRef = useRef(0)
+
+  const closeMenu = () => {
+    suppressNewOrderUntilRef.current = Date.now() + 400
+    setIsOpen(false)
+    setHoveredId(null)
+  }
 
   // Combine main nav items + Perfil (with avatar like in the reference image)
   const allItems = [
@@ -176,7 +183,7 @@ export default function MobileFloatingNav({
         if (g.hovered) {
           vibrateSoft(12)
           onSelectTab(g.hovered)
-          setIsOpen(false)
+          closeMenu()
         }
         g.hovered = null
         setHoveredId(null)
@@ -186,7 +193,7 @@ export default function MobileFloatingNav({
       // Quick tap without dragging
       if (g.wasOpenOnDown) {
         vibrateSoft(8)
-        setIsOpen(false)
+        closeMenu()
       }
       setHoveredId(null)
     }
@@ -236,10 +243,7 @@ export default function MobileFloatingNav({
       {isOpen && (
         <div
           className="fab-nav-backdrop"
-          onClick={() => {
-            setIsOpen(false)
-            setHoveredId(null)
-          }}
+          onClick={closeMenu}
         />
       )}
 
@@ -289,16 +293,30 @@ export default function MobileFloatingNav({
         </div>
       </div>
 
-      {/* Botón circular de Nuevo Pedido arriba de la casita (sin +) */}
-      {!isOpen && onNewOrder && (
-        <div className="fab-new-order-wrap">
+      {/* Botón circular de Nuevo Pedido arriba de la casita (invisible y desactivado mientras la barra esté abierta) */}
+      {onNewOrder && (
+        <div
+          className="fab-new-order-wrap"
+          style={{
+            opacity: isOpen ? 0 : 1,
+            visibility: isOpen ? 'hidden' : 'visible',
+            pointerEvents: isOpen ? 'none' : 'auto',
+            transition: 'opacity 0.15s ease',
+          }}
+        >
           <span ref={newOrderLabelRef} className="fab-new-order-label">
             Nuevo pedido
           </span>
           <button
             type="button"
             className="fab-new-order-btn"
-            onClick={() => {
+            disabled={isOpen}
+            onClick={(e) => {
+              if (isOpen || Date.now() < suppressNewOrderUntilRef.current) {
+                e.preventDefault()
+                e.stopPropagation()
+                return
+              }
               vibrateSoft(10)
               onNewOrder()
             }}

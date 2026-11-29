@@ -4,7 +4,7 @@ const avatarModules = import.meta.glob('../assets/avatars/*.{png,jpg,jpeg,webp,s
 })
 
 export const PRESET_AVATARS = Object.entries(avatarModules)
-  .sort(([a], [b]) => a.localeCompare(b))
+  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
   .map(([path, src]) => ({
     id: path.split('/').pop(),
     src,

@@ -9,11 +9,11 @@ import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
 import SettingsView from './components/SettingsView'
 import { PRESET_AVATARS } from './lib/avatars'
-import { UNIT_OPTIONS } from './lib/defaults'
+import { DEFAULT_WORK_SCHEDULE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
 import { getOfflineSession, setOfflineSession, syncPendingOfflineAccounts } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
-import { formatDateTime, recalculateQueue } from './lib/scheduler'
+import { formatDateTime, formatHourLabel, recalculateQueue } from './lib/scheduler'
 import {
   fetchCloudState,
   formatCOP,
@@ -309,7 +309,7 @@ function Dashboard({ user, onSignOut }) {
 
   // Modal Crear / Editar Producto
   const [productModal, setProductModal] = useState(null) // null | { id, name, price, investmentCost, durationHours, recipe: {} }
-  const [selectedRecipeMat, setSelectedRecipeMat] = useState('')
+  const [scheduleModal, setScheduleModal] = useState(null) // null | { militaryTime, startHour, breakStartHour, breakEndHour, endHour }
 
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
@@ -571,7 +571,7 @@ function Dashboard({ user, onSignOut }) {
 
     setState((prev) => ({
       ...prev,
-      orders: recalculateQueue([...prev.orders, newOrder], prev.products),
+      orders: recalculateQueue([...prev.orders, newOrder], prev.products, prev.workSchedule),
       materials: updatedMaterials,
       transactions: [...newTxs, ...prev.transactions],
       pendingSync: true,
@@ -592,7 +592,7 @@ function Dashboard({ user, onSignOut }) {
     )
     setState((prev) => ({
       ...prev,
-      orders: recalculateQueue(updated, prev.products),
+      orders: recalculateQueue(updated, prev.products, prev.workSchedule),
       pendingSync: true,
     }))
     setRescheduleId(null)
@@ -641,7 +641,7 @@ function Dashboard({ user, onSignOut }) {
     )
     setState((prev) => ({
       ...prev,
-      orders: recalculateQueue(updated, prev.products),
+      orders: recalculateQueue(updated, prev.products, prev.workSchedule),
       pendingSync: true,
     }))
     notify('Pedido marcado como entregado')
@@ -743,6 +743,78 @@ function Dashboard({ user, onSignOut }) {
     notify('Producto guardado')
   }
 
+  const handleDeleteMaterial = (matId) => {
+    vibrateSoft(10)
+    setState((prev) => {
+      const nextMats = { ...prev.materials }
+      delete nextMats[matId]
+      return {
+        ...prev,
+        materials: nextMats,
+        pendingSync: true,
+      }
+    })
+    notify('Insumo eliminado')
+  }
+
+  const handleDeleteProduct = (prodId) => {
+    vibrateSoft(10)
+    setState((prev) => {
+      const nextProds = { ...prev.products }
+      delete nextProds[prodId]
+      return {
+        ...prev,
+        products: nextProds,
+        pendingSync: true,
+      }
+    })
+    notify('Producto eliminado')
+  }
+
+  const handleResetAccount = () => {
+    vibrateSoft(14)
+    setState((prev) => ({
+      ...prev,
+      orders: [],
+      materials: {},
+      products: {},
+      transactions: [],
+      splitConfig: { inversionPct: 40, gananciaPct: 60 },
+      pendingSync: true,
+    }))
+    setTab('panel')
+    notify('Cuenta restablecida en 0')
+  }
+
+  const workSchedule = { ...DEFAULT_WORK_SCHEDULE, ...(state.workSchedule || {}) }
+  const isMilitary = Boolean(workSchedule.militaryTime)
+
+  const handleSaveSchedule = (e) => {
+    e.preventDefault()
+    vibrateSoft(10)
+    if (!scheduleModal) return
+    const startH = Math.min(23, Math.max(0, Number(scheduleModal.startHour) || 7))
+    const endH = Math.min(24, Math.max(startH + 1, Number(scheduleModal.endHour) || 24))
+    const bStart = Math.min(endH, Math.max(startH, Number(scheduleModal.breakStartHour) || 12))
+    const bEnd = Math.min(endH, Math.max(bStart, Number(scheduleModal.breakEndHour) || 14))
+
+    const nextSched = {
+      militaryTime: Boolean(scheduleModal.militaryTime),
+      startHour: startH,
+      breakStartHour: bStart,
+      breakEndHour: bEnd,
+      endHour: endH,
+    }
+    setState((prev) => ({
+      ...prev,
+      workSchedule: nextSched,
+      orders: recalculateQueue(prev.orders, prev.products, nextSched),
+      pendingSync: true,
+    }))
+    setScheduleModal(null)
+    notify('Horario de trabajo actualizado')
+  }
+
   // Guardar porcentaje vinculado de Inversión / Ganancia (suma = 100%)
   const handleSaveBoxPercentage = (e) => {
     e.preventDefault()
@@ -801,14 +873,37 @@ function Dashboard({ user, onSignOut }) {
     return tx.desc
   }
 
+  const scheduleSummaryText =
+    workSchedule.breakEndHour > workSchedule.breakStartHour
+      ? `${formatHourLabel(workSchedule.startHour, isMilitary)}–${formatHourLabel(workSchedule.breakStartHour, isMilitary)} y ${formatHourLabel(workSchedule.breakEndHour, isMilitary)}–${formatHourLabel(workSchedule.endHour, isMilitary)}`
+      : `${formatHourLabel(workSchedule.startHour, isMilitary)}–${formatHourLabel(workSchedule.endHour, isMilitary)}`
+
   const renderOrderTimeline = () => (
     <div className="card">
       <div className="row-between">
         <div>
           <h3 className="card-title">Cronograma Automático de Producción</h3>
-          <div className="card-sub">Ajuste en cascada · Horario 07:00–12:00 y 14:00–24:00</div>
+          <div className="card-sub">
+            Ajuste en cascada · Horario {scheduleSummaryText}
+          </div>
         </div>
-        <span className="badge badge-primary">{activeOrders.length} en cola</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="badge badge-primary">{activeOrders.length} en cola</span>
+          <button
+            type="button"
+            className="icon-pencil-btn"
+            title="Editar horario de trabajo"
+            onClick={() => {
+              vibrateSoft(8)
+              setScheduleModal({ ...workSchedule })
+            }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {activeOrders.length === 0 ? (
@@ -832,7 +927,7 @@ function Dashboard({ user, onSignOut }) {
                       {order.clientName} — {order.productName}
                     </strong>
                     <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                      {product ? `${product.durationHours}h prod.` : ''} · {formatDateTime(order.startAt)} → {formatDateTime(order.endAt)}
+                      {product ? `${product.durationHours}h prod.` : ''} · {formatDateTime(order.startAt, isMilitary)} → {formatDateTime(order.endAt, isMilitary)}
                     </div>
                     {order.notes && (
                       <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -956,9 +1051,22 @@ function Dashboard({ user, onSignOut }) {
                   <strong style={{ fontSize: 13 }}>{m.name}</strong>
                   {m.desc && <div className="muted" style={{ fontSize: 11 }}>{m.desc}</div>}
                 </div>
-                <span className={`badge ${badge}`}>
-                  {label} ({pct}%)
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span className={`badge ${badge}`}>
+                    {label} ({pct}%)
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-minus"
+                    title="Eliminar insumo"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDeleteMaterial(m.id)
+                    }}
+                  >
+                    −
+                  </button>
+                </div>
               </div>
               <div className="progress-track">
                 <div className="progress-fill" style={{ width: `${pct}%`, background: bar }} />
@@ -1208,58 +1316,7 @@ function Dashboard({ user, onSignOut }) {
                 </div>
               </div>
 
-              <div className="dash-grid">
-                <div>
-                  {renderOrderTimeline()}
-
-                  <div className="card">
-                    <h3 className="card-title">Finanzas y Abonos</h3>
-                    <div className="card-sub">Toca un movimiento para ver su comprobante</div>
-                    {activeOrders.slice(0, 3).map((o) => {
-                      const pct = Math.round((o.paidAmount / o.totalPrice) * 100)
-                      const pending = o.totalPrice - o.paidAmount
-                      return (
-                        <div key={o.id} style={{ marginTop: 12, paddingBottom: 12, borderBottom: '1px solid var(--border)' }}>
-                          <div className="row-between">
-                            <strong style={{ fontSize: 13 }}>
-                              {o.clientName} — {o.productName} ({formatCOP(o.totalPrice)})
-                            </strong>
-                            <span className="muted" style={{ fontSize: 12 }}>{pct}%</span>
-                          </div>
-                          <div className="progress-track">
-                            <div className="progress-fill" style={{ width: `${pct}%`, background: '#5b5ce6' }} />
-                          </div>
-                          <div className="row-between" style={{ marginTop: 4, fontSize: 11, color: 'var(--muted)' }}>
-                            <span>Abonado: {formatCOP(o.paidAmount)}</span>
-                            <span>Pendiente entrega: {formatCOP(pending)}</span>
-                          </div>
-                        </div>
-                      )
-                    })}
-
-                    <div style={{ marginTop: 10 }}>
-                      {state.transactions.slice(0, 4).map((tx) => (
-                        <div
-                          key={tx.id}
-                          className="row-between tx-row"
-                          style={{ padding: '8px', fontSize: 13 }}
-                          onClick={() => {
-                            vibrateSoft(8)
-                            setSelectedTx(tx)
-                          }}
-                        >
-                          <span style={{ fontWeight: 600 }}>{getShortTxLabel(tx)}</span>
-                          <strong style={{ color: tx.type === 'ingreso' ? 'var(--success-text)' : 'var(--danger-text)' }}>
-                            {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
-                          </strong>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div>{renderInventoryPanel()}</div>
-              </div>
+              {renderOrderTimeline()}
             </>
           )}
 
@@ -1435,7 +1492,20 @@ function Dashboard({ user, onSignOut }) {
                   >
                     <div className="row-between">
                       <strong>{p.name}</strong>
-                      <span className="badge badge-primary">{p.durationHours}h productivas</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span className="badge badge-primary">{p.durationHours}h productivas</span>
+                        <button
+                          type="button"
+                          className="btn-minus"
+                          title="Eliminar producto"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleDeleteProduct(p.id)
+                          }}
+                        >
+                          −
+                        </button>
+                      </div>
                     </div>
                     <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
                       Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong>
@@ -1475,6 +1545,7 @@ function Dashboard({ user, onSignOut }) {
               onSignOut={onSignOut}
               notify={notify}
               onOpenPermissions={() => setShowPerms(true)}
+              onResetAccount={handleResetAccount}
             />
           )}
         </main>
@@ -1503,6 +1574,116 @@ function Dashboard({ user, onSignOut }) {
             setShowPerms(false)
           }}
         />
+      )}
+
+      {/* Modal Editar Horario de Trabajo (Cronograma) */}
+      {scheduleModal && (
+        <div className="modal-backdrop" onClick={() => setScheduleModal(null)}>
+          <form
+            className="receipt-card"
+            style={{ maxWidth: 410 }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveSchedule}
+          >
+            <h3 className="card-title">Horario de trabajo</h3>
+            <div className="card-sub">Define tus horas productivas del día</div>
+
+            <label className="label">Formato de hora</label>
+            <div className="chip-box">
+              <button
+                type="button"
+                className={`chip-option ${scheduleModal.militaryTime ? 'active' : ''}`}
+                onClick={() => {
+                  vibrateSoft(8)
+                  setScheduleModal({ ...scheduleModal, militaryTime: true })
+                }}
+              >
+                Horario militar (24h)
+              </button>
+              <button
+                type="button"
+                className={`chip-option ${!scheduleModal.militaryTime ? 'active' : ''}`}
+                onClick={() => {
+                  vibrateSoft(8)
+                  setScheduleModal({ ...scheduleModal, militaryTime: false })
+                }}
+              >
+                Horario normal (12h AM/PM)
+              </button>
+            </div>
+
+            <div className="grid-2">
+              <div>
+                <label className="label">Hora de inicio</label>
+                <select
+                  className="select"
+                  value={scheduleModal.startHour}
+                  onChange={(e) => setScheduleModal({ ...scheduleModal, startHour: Number(e.target.value) })}
+                >
+                  {Array.from({ length: 24 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {formatHourLabel(h, scheduleModal.militaryTime)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Hora de cierre</label>
+                <select
+                  className="select"
+                  value={scheduleModal.endHour}
+                  onChange={(e) => setScheduleModal({ ...scheduleModal, endHour: Number(e.target.value) })}
+                >
+                  {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => (
+                    <option key={h} value={h}>
+                      {formatHourLabel(h, scheduleModal.militaryTime)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid-2">
+              <div>
+                <label className="label">Inicio descanso</label>
+                <select
+                  className="select"
+                  value={scheduleModal.breakStartHour}
+                  onChange={(e) => setScheduleModal({ ...scheduleModal, breakStartHour: Number(e.target.value) })}
+                >
+                  {Array.from({ length: 25 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {formatHourLabel(h, scheduleModal.militaryTime)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Fin descanso</label>
+                <select
+                  className="select"
+                  value={scheduleModal.breakEndHour}
+                  onChange={(e) => setScheduleModal({ ...scheduleModal, breakEndHour: Number(e.target.value) })}
+                >
+                  {Array.from({ length: 25 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {formatHourLabel(h, scheduleModal.militaryTime)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="row-between" style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setScheduleModal(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                Guardar
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Modal de Caja: Inversión Disponible o Ganancias Netas */}
@@ -1578,7 +1759,7 @@ function Dashboard({ user, onSignOut }) {
         <div className="modal-backdrop" onClick={() => setMaterialModal(null)}>
           <form
             className="receipt-card"
-            style={{ maxWidth: 420 }}
+            style={{ maxWidth: 420, maxHeight: '90vh', overflowY: 'auto' }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveMaterial}
           >
@@ -1593,15 +1774,21 @@ function Dashboard({ user, onSignOut }) {
             />
 
             <label className="label">Unidad de medida</label>
-            <select
-              className="select"
-              value={materialModal.unit}
-              onChange={(e) => setMaterialModal({ ...materialModal, unit: e.target.value })}
-            >
+            <div className="chip-box">
               {UNIT_OPTIONS.map((u) => (
-                <option key={u.value} value={u.value}>{u.label}</option>
+                <button
+                  key={u.value}
+                  type="button"
+                  className={`chip-option ${materialModal.unit === u.value ? 'active' : ''}`}
+                  onClick={() => {
+                    vibrateSoft(8)
+                    setMaterialModal({ ...materialModal, unit: u.value })
+                  }}
+                >
+                  {u.label}
+                </button>
               ))}
-            </select>
+            </div>
 
             <label className="label">Descripción (uso o rendimiento)</label>
             <input
@@ -1743,37 +1930,30 @@ function Dashboard({ user, onSignOut }) {
                 Aún no hay insumos definidos en el inventario.
               </div>
             ) : (
-              <div style={{ marginTop: 6 }}>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <select
-                    className="select"
-                    style={{ marginTop: 0 }}
-                    value={selectedRecipeMat || materialsList[0]?.id || ''}
-                    onChange={(e) => setSelectedRecipeMat(e.target.value)}
-                  >
-                    {materialsList.map((m) => (
-                      <option key={m.id} value={m.id}>
+              <div style={{ marginTop: 4 }}>
+                <div className="chip-box">
+                  {materialsList.map((m) => {
+                    const isAdded = productModal.recipe?.[m.id] !== undefined
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`chip-option ${isAdded ? 'active' : ''}`}
+                        onClick={() => {
+                          vibrateSoft(8)
+                          const nextRec = { ...(productModal.recipe || {}) }
+                          if (isAdded) {
+                            delete nextRec[m.id]
+                          } else {
+                            nextRec[m.id] = 1
+                          }
+                          setProductModal({ ...productModal, recipe: nextRec })
+                        }}
+                      >
                         {m.name} ({m.unit})
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() => {
-                      const targetId = selectedRecipeMat || materialsList[0]?.id
-                      if (!targetId) return
-                      setProductModal({
-                        ...productModal,
-                        recipe: {
-                          ...(productModal.recipe || {}),
-                          [targetId]: (productModal.recipe?.[targetId] || 1),
-                        },
-                      })
-                    }}
-                  >
-                    + Insumo
-                  </button>
+                      </button>
+                    )
+                  })}
                 </div>
 
                 {Object.entries(productModal.recipe || {}).map(([matId, qty]) => {
@@ -1795,14 +1975,14 @@ function Dashboard({ user, onSignOut }) {
                         />
                         <button
                           type="button"
-                          className="btn btn-outline btn-sm"
+                          className="btn-minus"
                           onClick={() => {
                             const nextRec = { ...productModal.recipe }
                             delete nextRec[matId]
                             setProductModal({ ...productModal, recipe: nextRec })
                           }}
                         >
-                          ✕
+                          −
                         </button>
                       </div>
                     </div>
@@ -1854,7 +2034,7 @@ function Dashboard({ user, onSignOut }) {
             </div>
             <div className="receipt-row">
               <span>Fecha y hora</span>
-              <strong>{formatDateTime(selectedTx.date)}</strong>
+              <strong>{formatDateTime(selectedTx.date, isMilitary)}</strong>
             </div>
             <div className="receipt-row">
               <span>Medio</span>

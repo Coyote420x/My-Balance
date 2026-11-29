@@ -1,45 +1,61 @@
-// Horario productivo: 07:00-12:00 (5h) y 14:00-24:00 (10h)
-// No produce de 00:00 a 07:00 ni de 12:00 a 14:00
+import { DEFAULT_WORK_SCHEDULE } from './defaults'
 
-export function snapToWorkTime(dateInput) {
+export function snapToWorkTime(dateInput, schedule = DEFAULT_WORK_SCHEDULE) {
+  const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
+  const startMins = cfg.startHour * 60
+  const bStartMins = cfg.breakStartHour * 60
+  const bEndMins = cfg.breakEndHour * 60
+  const endMins = cfg.endHour * 60
+
   const d = new Date(dateInput)
   d.setSeconds(0, 0)
   const minutes = d.getHours() * 60 + d.getMinutes()
 
-  if (minutes < 7 * 60) {
-    d.setHours(7, 0, 0, 0)
-  } else if (minutes >= 12 * 60 && minutes < 14 * 60) {
-    d.setHours(14, 0, 0, 0)
+  if (minutes < startMins) {
+    d.setHours(cfg.startHour, 0, 0, 0)
+  } else if (bEndMins > bStartMins && minutes >= bStartMins && minutes < bEndMins) {
+    d.setHours(cfg.breakEndHour, 0, 0, 0)
+  } else if (minutes >= endMins) {
+    d.setDate(d.getDate() + 1)
+    d.setHours(cfg.startHour, 0, 0, 0)
   }
   return d
 }
 
-export function addWorkHours(startInput, hoursNeeded) {
-  let current = snapToWorkTime(startInput)
-  let remainingMinutes = Math.round(hoursNeeded * 60)
+export function addWorkHours(startInput, hoursNeeded, schedule = DEFAULT_WORK_SCHEDULE) {
+  const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
+  const bStartMins = cfg.breakStartHour * 60
+  const bEndMins = cfg.breakEndHour * 60
+  const endMins = cfg.endHour * 60
+  const hasBreak = bEndMins > bStartMins && bStartMins > cfg.startHour * 60 && bEndMins < endMins
 
-  while (remainingMinutes > 0) {
-    current = snapToWorkTime(current)
+  let current = snapToWorkTime(startInput, cfg)
+  let remainingMinutes = Math.round(hoursNeeded * 60)
+  let safety = 0
+
+  while (remainingMinutes > 0 && safety < 10000) {
+    safety += 1
+    current = snapToWorkTime(current, cfg)
     const minsNow = current.getHours() * 60 + current.getMinutes()
 
     let blockEndMins
-    if (minsNow < 12 * 60) {
-      blockEndMins = 12 * 60
+    if (hasBreak && minsNow < bStartMins) {
+      blockEndMins = bStartMins
     } else {
-      blockEndMins = 24 * 60
+      blockEndMins = endMins
     }
 
-    const availableInBlock = blockEndMins - minsNow
+    const availableInBlock = Math.max(1, blockEndMins - minsNow)
     if (remainingMinutes <= availableInBlock) {
       current = new Date(current.getTime() + remainingMinutes * 60000)
       remainingMinutes = 0
     } else {
       remainingMinutes -= availableInBlock
-      if (blockEndMins === 12 * 60) {
-        current.setHours(14, 0, 0, 0)
+      if (hasBreak && blockEndMins === bStartMins) {
+        current.setHours(cfg.breakEndHour, 0, 0, 0)
       } else {
         current.setDate(current.getDate() + 1)
-        current.setHours(7, 0, 0, 0)
+        current.setHours(cfg.startHour, 0, 0, 0)
       }
     }
   }
@@ -47,28 +63,28 @@ export function addWorkHours(startInput, hoursNeeded) {
   return current
 }
 
-export function recalculateQueue(orders, productsMap) {
+export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SCHEDULE) {
   const active = orders
     .filter((o) => o.status !== 'entregado')
     .sort((a, b) => a.queueIndex - b.queueIndex)
 
   const delivered = orders.filter((o) => o.status === 'entregado')
 
-  let cursor = snapToWorkTime(new Date())
+  let cursor = snapToWorkTime(new Date(), schedule)
   const updatedActive = active.map((order, idx) => {
     const product = productsMap[order.productId]
     const durationHours = order.customDurationHours || product?.durationHours || 5
 
     let startAt
     if (order.manualStartAt) {
-      const manual = snapToWorkTime(new Date(order.manualStartAt))
+      const manual = snapToWorkTime(new Date(order.manualStartAt), schedule)
       startAt = idx === 0 ? manual : new Date(Math.max(manual.getTime(), cursor.getTime()))
     } else {
-      startAt = idx === 0 ? snapToWorkTime(new Date(order.startAt || cursor)) : new Date(cursor)
+      startAt = idx === 0 ? snapToWorkTime(new Date(order.startAt || cursor), schedule) : new Date(cursor)
       if (idx > 0 && startAt < cursor) startAt = new Date(cursor)
     }
 
-    const endAt = addWorkHours(startAt, durationHours)
+    const endAt = addWorkHours(startAt, durationHours, schedule)
     cursor = endAt
 
     return {
@@ -81,7 +97,18 @@ export function recalculateQueue(orders, productsMap) {
   return [...updatedActive, ...delivered]
 }
 
-export function formatDateTime(isoString) {
+export function formatHourLabel(hour24, military = true) {
+  const h = Number(hour24)
+  if (military) {
+    return `${String(h).padStart(2, '0')}:00`
+  }
+  if (h === 0 || h === 24) return '12:00 a. m.'
+  if (h === 12) return '12:00 p. m.'
+  if (h < 12) return `${h}:00 a. m.`
+  return `${h - 12}:00 p. m.`
+}
+
+export function formatDateTime(isoString, military = true) {
   if (!isoString) return ''
   const d = new Date(isoString)
   return d.toLocaleString('es-CO', {
@@ -90,6 +117,6 @@ export function formatDateTime(isoString) {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: true,
+    hour12: !military,
   })
 }

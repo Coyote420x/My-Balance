@@ -19,6 +19,14 @@ export const UNIT_OPTIONS = [
 export const DEFAULT_PRODUCTS = {}
 export const DEFAULT_MATERIALS = {}
 
+export const DEFAULT_WORK_SCHEDULE = {
+  militaryTime: true, // true = 24h (militar), false = 12h (AM/PM)
+  startHour: 7,
+  breakStartHour: 12,
+  breakEndHour: 14,
+  endHour: 24,
+}
+
 export const INITIAL_STATE = {
   orders: [],
   materials: DEFAULT_MATERIALS,
@@ -28,6 +36,7 @@ export const INITIAL_STATE = {
     inversionPct: 40,
     gananciaPct: 60,
   },
+  workSchedule: DEFAULT_WORK_SCHEDULE,
   avatar: null,
   theme: {
     mode: 'light',

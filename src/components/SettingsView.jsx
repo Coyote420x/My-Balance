@@ -68,9 +68,18 @@ function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
   )
 }
 
-export default function SettingsView({ user, theme, onChangeTheme, onSignOut, notify, onOpenPermissions }) {
+export default function SettingsView({
+  user,
+  theme,
+  onChangeTheme,
+  onSignOut,
+  notify,
+  onOpenPermissions,
+  onResetAccount,
+}) {
   const cfg = { ...DEFAULT_THEME, ...(theme || {}) }
   const [activeColorKey, setActiveColorKey] = useState(null)
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
   const [newPwd, setNewPwd] = useState('')
   const [confirmPwd, setConfirmPwd] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -264,11 +273,19 @@ export default function SettingsView({ user, theme, onChangeTheme, onSignOut, no
       </div>
 
       <div className="card">
-        <h3 className="card-title">Permisos y Sesión</h3>
-        <div className="card-sub">Notificaciones, cámara y almacenamiento sin internet</div>
+        <h3 className="card-title">Permisos, Cuenta y Sesión</h3>
+        <div className="card-sub">Notificaciones, restablecimiento de datos y sesión</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           <button type="button" className="btn btn-outline" onClick={onOpenPermissions}>
             Revisar permisos
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            style={{ color: 'var(--warning-text)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
+            onClick={() => setShowResetConfirm(true)}
+          >
+            Restablecer cuenta
           </button>
           <button
             type="button"
@@ -280,6 +297,40 @@ export default function SettingsView({ user, theme, onChangeTheme, onSignOut, no
           </button>
         </div>
       </div>
+
+      {showResetConfirm && (
+        <div className="modal-backdrop" onClick={() => setShowResetConfirm(false)}>
+          <div className="receipt-card" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
+            <h3 className="card-title" style={{ color: 'var(--danger-text)' }}>
+              ¿Estás seguro de restablecer tu cuenta?
+            </h3>
+            <p className="muted" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
+              Si continúas, tu cuenta quedará completamente en <strong>0</strong>: se eliminarán todos los pedidos, el historial de movimientos financieros, los insumos del inventario y los productos creados en todos los paneles.
+            </p>
+            <div className="row-between" style={{ marginTop: 16, gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => setShowResetConfirm(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, background: 'var(--danger)' }}
+                onClick={() => {
+                  setShowResetConfirm(false)
+                  onResetAccount?.()
+                }}
+              >
+                Sí, restablecer en 0
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

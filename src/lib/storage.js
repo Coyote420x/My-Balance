@@ -17,6 +17,10 @@ export function loadLocalState(userId) {
         ...INITIAL_STATE.splitConfig,
         ...(parsed.splitConfig || {}),
       },
+      workSchedule: {
+        ...INITIAL_STATE.workSchedule,
+        ...(parsed.workSchedule || {}),
+      },
     }
   } catch {
     return INITIAL_STATE

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthScreen from './components/AuthScreen'
 import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
@@ -280,6 +280,60 @@ function Dashboard({ user, onSignOut }) {
   const [rescheduleValue, setRescheduleValue] = useState('')
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
+  const tabHistoryRef = useRef([])
+  const lastBackPressRef = useRef(0)
+
+  const navigateTo = (nextTab) => {
+    if (nextTab === tab) return
+    tabHistoryRef.current.push(tab)
+    window.history.pushState({ myBalanceTab: nextTab }, '')
+    setTab(nextTab)
+  }
+
+  useEffect(() => {
+    window.history.replaceState({ myBalanceTab: 'panel' }, '')
+    window.history.pushState({ myBalanceGuard: true }, '')
+
+    const onPopState = () => {
+      if (selectedTx) {
+        setSelectedTx(null)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (drawerOpen) {
+        setDrawerOpen(false)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (showNewOrder) {
+        setShowNewOrder(false)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (tabHistoryRef.current.length > 0) {
+        const prevTab = tabHistoryRef.current.pop()
+        setTab(prevTab)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+      if (tab !== 'panel') {
+        setTab('panel')
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
+
+      const now = Date.now()
+      if (now - lastBackPressRef.current < 2200) {
+        return
+      }
+      lastBackPressRef.current = now
+      notify('Desliza o presiona atrás otra vez para salir')
+      window.history.pushState({ myBalanceGuard: true }, '')
+    }
+
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [tab, selectedTx, drawerOpen, showNewOrder])
 
   useEffect(() => {
     applyThemeToDocument(state.theme)
@@ -585,7 +639,6 @@ function Dashboard({ user, onSignOut }) {
     { id: 'finanzas', label: 'Finanzas', icon: 'fin' },
     { id: 'inventario', label: 'Inventario', icon: 'inv', dot: lowMaterials.length > 0 },
     { id: 'productos', label: 'Productos', icon: 'prod2' },
-    { id: 'perfil', label: 'Perfil', icon: 'perfil' },
     { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
 
@@ -769,35 +822,13 @@ function Dashboard({ user, onSignOut }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          className={`side-btn ${tab === 'perfil' ? 'active' : ''}`}
-          style={{ marginBottom: 10, background: 'rgba(255,255,255,0.06)' }}
-          onClick={() => {
-            setTab('perfil')
-            setDrawerOpen(false)
-          }}
-        >
-          <img
-            src={currentAvatar}
-            alt={displayName}
-            style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }}
-          />
-          <div style={{ overflow: 'hidden' }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
-              {displayName}
-            </div>
-            <div style={{ fontSize: 11, color: '#9ca3af' }}>Ver perfil</div>
-          </div>
-        </button>
-
         <nav className="side-nav">
           {navItems.map((item) => (
             <button
               key={item.id}
               className={`side-btn ${tab === item.id ? 'active' : ''}`}
               onClick={() => {
-                setTab(item.id)
+                navigateTo(item.id)
                 setDrawerOpen(false)
               }}
             >
@@ -808,9 +839,27 @@ function Dashboard({ user, onSignOut }) {
           ))}
         </nav>
         <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
-          <div style={{ fontSize: 12, color: '#d1d5db', fontWeight: 600, marginBottom: 6 }}>
-            {user.user_metadata?.company_name || user.email || user.phone || 'Mi Cuenta'}
-          </div>
+          <button
+            type="button"
+            className={`side-btn ${tab === 'perfil' ? 'active' : ''}`}
+            style={{ marginBottom: 8, background: 'rgba(255,255,255,0.06)' }}
+            onClick={() => {
+              navigateTo('perfil')
+              setDrawerOpen(false)
+            }}
+          >
+            <img
+              src={currentAvatar}
+              alt={displayName}
+              style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }}
+            />
+            <div style={{ overflow: 'hidden' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
+                {displayName}
+              </div>
+              <div style={{ fontSize: 11, color: '#9ca3af' }}>Ver perfil</div>
+            </div>
+          </button>
           <button
             className="side-btn"
             style={{ color: '#fca5a5', padding: '8px 10px' }}
@@ -840,7 +889,7 @@ function Dashboard({ user, onSignOut }) {
               <div>
                 <h1 className="page-title">Panel de Producción y Finanzas</h1>
                 <div className="page-crumb">
-                  {user.user_metadata?.company_name || 'My Balance'} / {navItems.find((i) => i.id === tab)?.label}
+                  {user.user_metadata?.company_name || 'My Balance'} / {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label}
                 </div>
               </div>
             </div>

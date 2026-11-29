@@ -37,6 +37,7 @@ export const INITIAL_STATE = {
     gananciaPct: 60,
   },
   workSchedule: DEFAULT_WORK_SCHEDULE,
+  calendarNotes: {},
   avatar: null,
   theme: {
     mode: 'light',

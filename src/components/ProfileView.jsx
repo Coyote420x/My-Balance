@@ -85,6 +85,13 @@ export default function ProfileView({ user, avatarSrc, onSelectAvatar, notify })
               }}
             >
               <img src={av.src} alt={av.id} />
+              {isSelected && (
+                <span className="avatar-check-overlay" aria-label="Seleccionada">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+              )}
             </button>
           )
         })}

@@ -695,7 +695,7 @@ body {
 
 .avatar-upload-btn {
   aspect-ratio: 1;
-  border-radius: 16px;
+  border-radius: 50%;
   border: 1.5px dashed var(--primary);
   background: var(--primary-soft);
   color: var(--primary);
@@ -703,14 +703,15 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   cursor: pointer;
 }
 
 .avatar-option {
+  position: relative;
   aspect-ratio: 1;
-  padding: 3px;
-  border-radius: 16px;
+  padding: 0;
+  border-radius: 50%;
   border: 2px solid transparent;
   background: var(--surface-sub);
   cursor: pointer;
@@ -718,13 +719,22 @@ body {
 }
 .avatar-option.selected {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--primary-soft);
 }
 .avatar-option img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: 50%;
+  display: block;
+}
+.avatar-check-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(91, 92, 230, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .theme-modes {
@@ -1155,4 +1165,186 @@ body {
 .icon-pencil-btn:hover {
   color: var(--primary);
   border-color: var(--primary);
+}
+
+.desktop-only {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .desktop-only {
+    display: inline-flex;
+  }
+}
+
+/* Floating New Order button above Home FAB */
+.fab-new-order-wrap {
+  position: fixed;
+  right: 18px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  z-index: 59;
+}
+
+.fab-new-order-label {
+  position: absolute;
+  right: 58px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(91, 92, 230, 0.34);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.fab-new-order-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(91, 92, 230, 0.22);
+  background: var(--primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(91, 92, 230, 0.36);
+  cursor: pointer;
+}
+
+/* Gantt (Project-style horizontal bars) */
+.gantt-wrap {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gantt-row {
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.gantt-track {
+  position: relative;
+  height: 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 999px;
+  min-width: 14%;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Calendar & Notes */
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.cal-weekday {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-day {
+  position: relative;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cal-day.today {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.cal-day.selected {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.cal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--success);
+  margin-top: 2px;
+}
+
+.cal-day.selected .cal-dot {
+  background: #ffffff;
+}
+
+/* Balance Export Charts */
+.chart-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: end;
+  background: var(--surface-sub);
+  border-radius: 12px;
+  padding: 14px 12px 10px;
+}
+
+.chart-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.chart-col-track {
+  width: 38px;
+  height: 110px;
+  background: var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.chart-col-fill {
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+  transition: height 0.3s ease;
 }

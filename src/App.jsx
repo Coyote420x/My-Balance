@@ -2,6 +2,8 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthScreen from './components/AuthScreen'
+import BalanceExportModal from './components/BalanceExportModal'
+import CalendarNotes from './components/CalendarNotes'
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
 import PermissionsModal from './components/PermissionsModal'
@@ -310,6 +312,8 @@ function Dashboard({ user, onSignOut }) {
   // Modal Crear / Editar Producto
   const [productModal, setProductModal] = useState(null) // null | { id, name, price, investmentCost, durationHours, recipe: {} }
   const [scheduleModal, setScheduleModal] = useState(null) // null | { militaryTime, startHour, breakStartHour, breakEndHour, endHour }
+  const [scheduleViewMode, setScheduleViewMode] = useState('lista') // 'lista' | 'gantt'
+  const [showBalanceModal, setShowBalanceModal] = useState(false)
 
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
@@ -636,8 +640,9 @@ function Dashboard({ user, onSignOut }) {
 
   const handleMarkDelivered = (orderId) => {
     vibrateSoft(10)
+    const nowIso = new Date().toISOString()
     const updated = state.orders.map((o) =>
-      o.id === orderId ? { ...o, status: 'entregado' } : o
+      o.id === orderId ? { ...o, status: 'entregado', deliveredAt: nowIso } : o
     )
     setState((prev) => ({
       ...prev,
@@ -880,15 +885,36 @@ function Dashboard({ user, onSignOut }) {
 
   const renderOrderTimeline = () => (
     <div className="card">
-      <div className="row-between">
+      <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h3 className="card-title">Cronograma Automático de Producción</h3>
           <div className="card-sub">
             Ajuste en cascada · Horario {scheduleSummaryText}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="badge badge-primary">{activeOrders.length} en cola</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className={`chip-option ${scheduleViewMode === 'lista' ? 'active' : ''}`}
+            style={{ padding: '4px 10px', fontSize: 11 }}
+            onClick={() => {
+              vibrateSoft(6)
+              setScheduleViewMode('lista')
+            }}
+          >
+            Lista
+          </button>
+          <button
+            type="button"
+            className={`chip-option ${scheduleViewMode === 'gantt' ? 'active' : ''}`}
+            style={{ padding: '4px 10px', fontSize: 11 }}
+            onClick={() => {
+              vibrateSoft(6)
+              setScheduleViewMode('gantt')
+            }}
+          >
+            Gantt
+          </button>
           <button
             type="button"
             className="icon-pencil-btn"
@@ -908,8 +934,47 @@ function Dashboard({ user, onSignOut }) {
 
       {activeOrders.length === 0 ? (
         <div className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>
-          No hay pedidos activos. Toca <strong>+ Nuevo Pedido</strong> para comenzar.
+          No hay pedidos activos. Toca el botón de <strong>Nuevo pedido</strong> para comenzar.
         </div>
+      ) : scheduleViewMode === 'gantt' ? (
+        (() => {
+          const minStart = Math.min(...activeOrders.map((o) => new Date(o.startAt).getTime()))
+          const maxEnd = Math.max(...activeOrders.map((o) => new Date(o.endAt).getTime()))
+          const totalSpan = Math.max(3600000, maxEnd - minStart)
+          const colors = ['#10b981', '#5b5ce6', '#f59e0b', '#0ea5e9', '#ec4899']
+          return (
+            <div className="gantt-wrap">
+              {activeOrders.map((order, idx) => {
+                const sMs = new Date(order.startAt).getTime()
+                const eMs = new Date(order.endAt).getTime()
+                const leftPct = Math.max(0, ((sMs - minStart) / totalSpan) * 100)
+                const widthPct = Math.max(14, ((eMs - sMs) / totalSpan) * 100)
+                return (
+                  <div className="gantt-row" key={order.id}>
+                    <div className="row-between">
+                      <strong style={{ fontSize: 13 }}>{order.clientName} — {order.productName}</strong>
+                      <span className="muted" style={{ fontSize: 11 }}>
+                        {formatDateTime(order.startAt, isMilitary)} → {formatDateTime(order.endAt, isMilitary)}
+                      </span>
+                    </div>
+                    <div className="gantt-track">
+                      <div
+                        className="gantt-bar"
+                        style={{
+                          left: `${Math.min(86, leftPct)}%`,
+                          width: `${Math.min(100 - Math.min(86, leftPct), widthPct)}%`,
+                          background: colors[idx % colors.length],
+                        }}
+                      >
+                        {order.productName}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })()
       ) : (
         <div className="timeline">
           {activeOrders.map((order, idx) => {
@@ -1167,9 +1232,11 @@ function Dashboard({ user, onSignOut }) {
         <header className="topbar">
           <div className="topbar-inner">
             <div>
-              <h1 className="page-title">Panel de Producción y Finanzas</h1>
+              <h1 className="page-title">
+                {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label || 'Panel'}
+              </h1>
               <div className="page-crumb">
-                {user.user_metadata?.company_name || 'My Balance'} / {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label}
+                Empresa · {user.user_metadata?.company_name || 'My Balance'}
               </div>
             </div>
             <div className="topbar-actions">
@@ -1182,14 +1249,14 @@ function Dashboard({ user, onSignOut }) {
                 {state.pendingSync ? 'En teléfono' : 'Sincronizado'}
               </span>
               <button
-                className="btn btn-primary"
+                className="btn btn-primary desktop-only"
                 onClick={() => {
                   vibrateSoft(10)
                   if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
                   setShowNewOrder(!showNewOrder)
                 }}
               >
-                {showNewOrder ? 'Cerrar' : '+ Nuevo Pedido'}
+                {showNewOrder ? 'Cerrar' : 'Nuevo Pedido'}
               </button>
             </div>
           </div>
@@ -1211,57 +1278,75 @@ function Dashboard({ user, onSignOut }) {
                 </div>
               ) : (
                 <>
-                  <div className="grid-2">
-                    <div>
-                      <label className="label">Cliente</label>
-                      <input
-                        className="input"
-                        value={clientName}
-                        onChange={(e) => setClientName(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Producto</label>
-                      <select
-                        className="select"
-                        value={productId || productsList[0]?.id || ''}
-                        onChange={(e) => setProductId(e.target.value)}
+                  <label className="label">Cliente</label>
+                  <input
+                    className="input"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    required
+                  />
+
+                  <label className="label">Producto</label>
+                  <div className="chip-box">
+                    {productsList.map((p) => {
+                      const activeProd = (productId || productsList[0]?.id) === p.id
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`chip-option ${activeProd ? 'active' : ''}`}
+                          onClick={() => {
+                            vibrateSoft(8)
+                            setProductId(p.id)
+                          }}
+                        >
+                          {p.name} · {formatCOP(p.price)}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <label className="label">Abono recibido</label>
+                  <NumericInput
+                    prefix="$"
+                    value={deposit}
+                    onChange={setDeposit}
+                  />
+
+                  <label className="label">Medio de pago</label>
+                  <div className="chip-box">
+                    {[
+                      { id: 'transferencia', label: 'Transferencia' },
+                      { id: 'efectivo', label: 'Efectivo' },
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`chip-option ${paymentMethod === m.id ? 'active' : ''}`}
+                        onClick={() => {
+                          vibrateSoft(8)
+                          setPaymentMethod(m.id)
+                        }}
                       >
-                        {productsList.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} — {formatCOP(p.price)} ({p.durationHours}h)
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                        {m.label}
+                      </button>
+                    ))}
                   </div>
-                  <div className="grid-2">
-                    <div>
-                      <label className="label">Abono recibido</label>
-                      <NumericInput
-                        prefix="$"
-                        value={deposit}
-                        onChange={setDeposit}
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Medio de pago</label>
-                      <select className="select" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                        <option value="transferencia">Transferencia</option>
-                        <option value="efectivo">Efectivo</option>
-                      </select>
-                    </div>
-                  </div>
+
                   <label className="label">Notas (opcional)</label>
                   <input
                     className="input"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                   />
-                  <button className="btn btn-primary" style={{ marginTop: 14, width: '100%' }} type="submit">
-                    Agendar en cola automática
-                  </button>
+                  <div className="row-between" style={{ marginTop: 14, gap: 8 }}>
+                    <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowNewOrder(false)}>
+                      Cancelar
+                    </button>
+                    <button className="btn btn-primary" style={{ flex: 1 }} type="submit">
+                      Agendar pedido
+                    </button>
+                  </div>
                 </>
               )}
             </form>
@@ -1317,24 +1402,76 @@ function Dashboard({ user, onSignOut }) {
               </div>
 
               {renderOrderTimeline()}
+
+              <CalendarNotes
+                notesMap={state.calendarNotes || {}}
+                onAddNote={(dateKey, text) => {
+                  setState((prev) => {
+                    const prevList = prev.calendarNotes?.[dateKey] || []
+                    return {
+                      ...prev,
+                      calendarNotes: {
+                        ...(prev.calendarNotes || {}),
+                        [dateKey]: [...prevList, { id: `note_${Date.now()}`, text }],
+                      },
+                      pendingSync: true,
+                    }
+                  })
+                  notify('Anotación guardada')
+                }}
+                onDeleteNote={(dateKey, noteId) => {
+                  setState((prev) => {
+                    const prevList = prev.calendarNotes?.[dateKey] || []
+                    return {
+                      ...prev,
+                      calendarNotes: {
+                        ...(prev.calendarNotes || {}),
+                        [dateKey]: prevList.filter((n) => n.id !== noteId),
+                      },
+                      pendingSync: true,
+                    }
+                  })
+                }}
+              />
             </>
           )}
 
           {tab === 'produccion' && (
-            <>
-              {renderOrderTimeline()}
-              {deliveredOrders.length > 0 && (
-                <div className="card">
-                  <h3 className="card-title">Entregados ({deliveredOrders.length})</h3>
-                  {deliveredOrders.slice(0, 10).map((o) => (
-                    <div key={o.id} className="row-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                      <span><strong>{o.clientName}</strong> — {o.productName}</span>
-                      <span className="badge badge-success">Entregado</span>
-                    </div>
-                  ))}
+            <div className="card">
+              <div className="row-between" style={{ marginBottom: 12 }}>
+                <div>
+                  <h3 className="card-title">Pedidos Entregados ({deliveredOrders.length})</h3>
+                  <div className="card-sub">Historial de entregas y balance de la empresa</div>
                 </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    vibrateSoft(10)
+                    setShowBalanceModal(true)
+                  }}
+                >
+                  Exportar balance
+                </button>
+              </div>
+              {deliveredOrders.length === 0 ? (
+                <div className="muted" style={{ padding: '22px 0', textAlign: 'center' }}>
+                  Aún no hay pedidos entregados.
+                </div>
+              ) : (
+                deliveredOrders.map((o) => (
+                  <div key={o.id} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                    <div>
+                      <div><strong>{o.clientName}</strong> — {o.productName}</div>
+                      <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
+                        Entregado: {formatDateTime(o.deliveredAt || o.createdAt, isMilitary)} · {formatCOP(o.totalPrice)}
+                      </div>
+                    </div>
+                    <span className="badge badge-success">Entregado</span>
+                  </div>
+                ))
               )}
-            </>
+            </div>
           )}
 
           {tab === 'inventario' && renderInventoryPanel()}
@@ -1378,22 +1515,46 @@ function Dashboard({ user, onSignOut }) {
 
               <form className="card" onSubmit={handleAddTransaction}>
                 <h3 className="card-title">Registrar Ingreso o Egreso</h3>
-                <div className="grid-2">
-                  <div>
-                    <label className="label">Tipo</label>
-                    <select className="select" value={txType} onChange={(e) => setTxType(e.target.value)}>
-                      <option value="egreso">Egreso</option>
-                      <option value="ingreso">Ingreso</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Medio</label>
-                    <select className="select" value={txMethod} onChange={(e) => setTxMethod(e.target.value)}>
-                      <option value="transferencia">Transferencia</option>
-                      <option value="efectivo">Efectivo</option>
-                    </select>
-                  </div>
+                <label className="label">Tipo</label>
+                <div className="chip-box">
+                  {[
+                    { id: 'egreso', label: 'Egreso' },
+                    { id: 'ingreso', label: 'Ingreso' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`chip-option ${txType === t.id ? 'active' : ''}`}
+                      onClick={() => {
+                        vibrateSoft(8)
+                        setTxType(t.id)
+                      }}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
                 </div>
+
+                <label className="label">Medio</label>
+                <div className="chip-box">
+                  {[
+                    { id: 'transferencia', label: 'Transferencia' },
+                    { id: 'efectivo', label: 'Efectivo' },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`chip-option ${txMethod === m.id ? 'active' : ''}`}
+                      onClick={() => {
+                        vibrateSoft(8)
+                        setTxMethod(m.id)
+                      }}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
                 <label className="label">Monto</label>
                 <NumericInput
                   prefix="$"
@@ -1559,7 +1720,23 @@ function Dashboard({ user, onSignOut }) {
         activeTab={tab}
         onSelectTab={navigateTo}
         avatarSrc={currentAvatar}
+        onNewOrder={() => {
+          if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
+          setShowNewOrder(true)
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }}
       />
+
+      {showBalanceModal && (
+        <BalanceExportModal
+          companyName={user.user_metadata?.company_name || 'My Balance'}
+          transactions={state.transactions}
+          deliveredOrders={deliveredOrders}
+          splitConfig={splitConfig}
+          onClose={() => setShowBalanceModal(false)}
+          notify={notify}
+        />
+      )}
 
       {showPerms && (
         <PermissionsModal
@@ -1878,6 +2055,34 @@ function Dashboard({ user, onSignOut }) {
           >
             <h3 className="card-title">{productModal.id ? 'Editar producto' : 'Agregar producto'}</h3>
 
+            {materialsList.length === 0 ? (
+              <div style={{ padding: '14px 0' }}>
+                <div
+                  className="muted"
+                  style={{
+                    background: 'var(--surface-sub)',
+                    padding: '14px',
+                    borderRadius: 12,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Aún no hay insumos definidos en tu inventario. Ve primero a la sección <strong>Inventario</strong> y agrega al menos un insumo antes de crear un producto.
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: '100%', marginTop: 14 }}
+                  onClick={() => {
+                    setProductModal(null)
+                    navigateTo('inventario')
+                  }}
+                >
+                  Ir a Inventario
+                </button>
+              </div>
+            ) : (
+              <>
             <label className="label">Nombre del producto</label>
             <input
               className="input"
@@ -1999,6 +2204,8 @@ function Dashboard({ user, onSignOut }) {
                 Guardar
               </button>
             </div>
+              </>
+            )}
           </form>
         </div>
       )}

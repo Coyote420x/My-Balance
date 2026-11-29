@@ -1,0 +1,154 @@
+import { useMemo, useState } from 'react'
+import { vibrateSoft } from '../lib/haptics'
+
+const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
+const MONTH_NAMES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+]
+
+function toDateKey(year, month, day) {
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }) {
+  const today = useMemo(() => new Date(), [])
+  const [viewYear, setViewYear] = useState(today.getFullYear())
+  const [viewMonth, setViewMonth] = useState(today.getMonth())
+  const [selectedKey, setSelectedKey] = useState(() =>
+    toDateKey(today.getFullYear(), today.getMonth(), today.getDate())
+  )
+  const [noteText, setNoteText] = useState('')
+
+  const todayKey = toDateKey(today.getFullYear(), today.getMonth(), today.getDate())
+
+  const daysGrid = useMemo(() => {
+    const firstDay = new Date(viewYear, viewMonth, 1)
+    const startOffset = (firstDay.getDay() + 6) % 7 // Monday = 0
+    const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate()
+    const cells = []
+    for (let i = 0; i < startOffset; i++) cells.push(null)
+    for (let d = 1; d <= totalDays; d++) cells.push(d)
+    return cells
+  }, [viewYear, viewMonth])
+
+  const selectedNotes = notesMap[selectedKey] || []
+
+  const changeMonth = (delta) => {
+    vibrateSoft(8)
+    let m = viewMonth + delta
+    let y = viewYear
+    if (m < 0) {
+      m = 11
+      y -= 1
+    } else if (m > 11) {
+      m = 0
+      y += 1
+    }
+    setViewMonth(m)
+    setViewYear(y)
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!noteText.trim()) return
+    vibrateSoft(10)
+    onAddNote(selectedKey, noteText.trim())
+    setNoteText('')
+  }
+
+  return (
+    <div className="card">
+      <div className="row-between" style={{ marginBottom: 10 }}>
+        <div>
+          <h3 className="card-title">Calendario y Anotaciones</h3>
+          <div className="card-sub">Agenda citas, recordatorios o pendientes por día</div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => changeMonth(-1)}>
+            ‹
+          </button>
+          <strong style={{ fontSize: 13, minWidth: 112, textAlign: 'center' }}>
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </strong>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => changeMonth(1)}>
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="cal-weekdays">
+        {WEEKDAYS.map((w) => (
+          <div key={w} className="cal-weekday">{w}</div>
+        ))}
+      </div>
+
+      <div className="cal-grid">
+        {daysGrid.map((day, idx) => {
+          if (!day) return <div key={`empty_${idx}`} />
+          const key = toDateKey(viewYear, viewMonth, day)
+          const hasNotes = (notesMap[key] || []).length > 0
+          const isSelected = selectedKey === key
+          const isToday = todayKey === key
+
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
+              onClick={() => {
+                vibrateSoft(6)
+                setSelectedKey(key)
+              }}
+            >
+              <span>{day}</span>
+              {hasNotes && <span className="cal-dot" />}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="receipt-divider" />
+
+      <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+        Anotaciones del {selectedKey}
+      </div>
+
+      {selectedNotes.length === 0 ? (
+        <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+          No hay anotaciones para este día.
+        </div>
+      ) : (
+        <div style={{ marginBottom: 10 }}>
+          {selectedNotes.map((n) => (
+            <div key={n.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+              <span>{n.text}</span>
+              <button
+                type="button"
+                className="btn-minus"
+                onClick={() => {
+                  vibrateSoft(8)
+                  onDeleteNote(selectedKey, n.id)
+                }}
+              >
+                −
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6 }}>
+        <input
+          className="input"
+          style={{ marginTop: 0 }}
+          value={noteText}
+          onChange={(e) => setNoteText(e.target.value)}
+        />
+        <button type="submit" className="btn btn-primary btn-sm" style={{ whiteSpace: 'nowrap' }}>
+          Agregar
+        </button>
+      </form>
+    </div>
+  )
+}

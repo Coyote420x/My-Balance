@@ -159,7 +159,6 @@ function CompleteProfileStep({ user, onSaved }) {
           <label className="label">Nombre de usuario (único)</label>
           <input
             className="input"
-            placeholder="Ej: natally_p"
             value={username}
             onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '').toLowerCase())}
             required
@@ -168,7 +167,6 @@ function CompleteProfileStep({ user, onSaved }) {
           <input
             className="input"
             type="tel"
-            placeholder="Ej: +57 300 123 4567"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             required
@@ -697,7 +695,6 @@ function Dashboard({ user }) {
             <div className="topbar-actions">
               <input
                 className="search-input"
-                placeholder="Buscar cliente o producto..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -733,7 +730,6 @@ function Dashboard({ user }) {
                   <label className="label">Cliente</label>
                   <input
                     className="input"
-                    placeholder="Ej: Karla"
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     required
@@ -756,7 +752,6 @@ function Dashboard({ user }) {
                   <input
                     className="input"
                     type="number"
-                    placeholder="Ej: 22500"
                     value={deposit}
                     onChange={(e) => setDeposit(e.target.value)}
                   />
@@ -772,7 +767,6 @@ function Dashboard({ user }) {
               <label className="label">Notas (opcional)</label>
               <input
                 className="input"
-                placeholder="Colores, detalles..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
@@ -931,7 +925,6 @@ function Dashboard({ user }) {
                     <input
                       className="input"
                       type="number"
-                      placeholder="Ej: 18000"
                       value={txAmount}
                       onChange={(e) => setTxAmount(e.target.value)}
                       required
@@ -948,7 +941,6 @@ function Dashboard({ user }) {
                 <label className="label">Descripción</label>
                 <input
                   className="input"
-                  placeholder="Ej: Compra SHEIN mosquetones"
                   value={txDesc}
                   onChange={(e) => setTxDesc(e.target.value)}
                   required

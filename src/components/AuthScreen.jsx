@@ -348,7 +348,6 @@ export default function AuthScreen() {
             <label className="label">Correo, teléfono o nombre de usuario</label>
             <input
               className="input"
-              placeholder="Ej: natally_p o tu@correo.com"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               required
@@ -381,28 +380,27 @@ export default function AuthScreen() {
             <div className="grid-2">
               <div>
                 <label className="label">Nombre</label>
-                <input className="input" placeholder="Ej: Natally" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                <input className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
               </div>
               <div>
                 <label className="label">Apellido</label>
-                <input className="input" placeholder="Ej: Pérez" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+                <input className="input" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
               </div>
             </div>
 
             <label className="label">Nombre de usuario (único)</label>
             <input
               className="input"
-              placeholder="Ej: natally_p (sin espacios)"
               value={username}
               onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '').toLowerCase())}
               required
             />
 
             <label className="label">Nombre de la empresa / negocio</label>
-            <input className="input" placeholder="Ej: Perlado" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
+            <input className="input" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
 
             <label className="label">Número de teléfono</label>
-            <input className="input" type="tel" placeholder="Ej: +57 300 123 4567" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required />
+            <input className="input" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required />
 
             <label className="label">Fecha de nacimiento (mínimo 15 años)</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr 1fr', gap: 6 }}>
@@ -418,10 +416,10 @@ export default function AuthScreen() {
             </div>
 
             <label className="label">Correo electrónico</label>
-            <input className="input" type="email" placeholder="tu@correo.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
             <label className="label">Contraseña</label>
-            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} placeholder="Mínimo 6 caracteres" />
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} />
 
             <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={loading} type="submit">
               {loading ? 'Creando cuenta...' : 'Crear cuenta'}
@@ -437,7 +435,6 @@ export default function AuthScreen() {
                 <label className="label">Correo, usuario o teléfono de tu cuenta</label>
                 <input
                   className="input"
-                  placeholder="Ej: natally_p o tu@correo.com"
                   value={forgotIdentifier}
                   onChange={(e) => setForgotIdentifier(e.target.value)}
                   required
@@ -468,10 +465,10 @@ export default function AuthScreen() {
             {forgotStep === 'reset' && (
               <form onSubmit={handleUpdatePassword}>
                 <label className="label">Nueva contraseña</label>
-                <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={6} placeholder="Mínimo 6 caracteres" />
+                <PasswordInput value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={6} />
 
                 <label className="label">Confirmar contraseña</label>
-                <PasswordInput value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} placeholder="Repite tu contraseña" />
+                <PasswordInput value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} />
 
                 <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={loading} type="submit">
                   {loading ? 'Actualizando...' : 'Guardar nueva contraseña'}

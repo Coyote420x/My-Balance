@@ -8,13 +8,22 @@ export function vibrateSoft(durationMs = 8) {
   }
 }
 
-export function generateCustomReference() {
+export function generateCustomReference(productName = 'MOV') {
+  const cleanPrefix = String(productName || 'MOV')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 3)
+    .padEnd(3, 'X')
+
   const now = new Date()
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
   const d = String(now.getDate()).padStart(2, '0')
-  const rand = Math.floor(1000 + Math.random() * 9000)
-  return `MB-${y}${m}${d}-${rand}`
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  return `${cleanPrefix}-${y}${m}${d}-${hh}${mm}`
 }
 
 export function formatThousands(rawValue) {

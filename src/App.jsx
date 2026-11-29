@@ -408,6 +408,7 @@ function Dashboard({ user, onSignOut }) {
   const [txMethod, setTxMethod] = useState('transferencia')
   const [txAmount, setTxAmount] = useState('')
   const [txDesc, setTxDesc] = useState('')
+  const [txSearch, setTxSearch] = useState('')
 
   const notify = (msg) => {
     setToast(msg)
@@ -530,7 +531,7 @@ function Dashboard({ user, onSignOut }) {
 
     const newTxs = []
     if (paid > 0) {
-      const ref = generateCustomReference()
+      const ref = generateCustomReference(product.name)
       newTxs.push({
         id: ref,
         reference: ref,
@@ -609,7 +610,7 @@ function Dashboard({ user, onSignOut }) {
     const remaining = order.totalPrice - order.paidAmount
     if (remaining <= 0) return
 
-    const ref = generateCustomReference()
+    const ref = generateCustomReference(order.productName)
     const newTx = {
       id: ref,
       reference: ref,
@@ -674,7 +675,7 @@ function Dashboard({ user, onSignOut }) {
     vibrateSoft(10)
     const amount = Number(txAmount)
     if (!amount || !txDesc.trim()) return
-    const ref = generateCustomReference()
+    const ref = generateCustomReference(txDesc.trim())
     const newTx = {
       id: ref,
       reference: ref,
@@ -1575,14 +1576,32 @@ function Dashboard({ user, onSignOut }) {
               </form>
 
               <div className="card">
-                <div className="row-between" style={{ marginBottom: 6 }}>
+                <div className="row-between" style={{ marginBottom: 8 }}>
                   <h3 className="card-title">Historial de Movimientos</h3>
                   <span className="muted" style={{ fontSize: 11 }}>Toca uno para ver comprobante</span>
                 </div>
-                {state.transactions.length === 0 ? (
-                  <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos aún.</div>
-                ) : (
-                  state.transactions.slice(0, 25).map((tx) => (
+                <input
+                  className="input"
+                  style={{ marginTop: 0, marginBottom: 10 }}
+                  placeholder="Buscar por referencia, cliente o producto..."
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                />
+                {(() => {
+                  const q = txSearch.trim().toLowerCase()
+                  const filtered = state.transactions.filter((tx) => {
+                    if (!q) return true
+                    return (
+                      String(tx.reference || tx.id || '').toLowerCase().includes(q) ||
+                      String(tx.clientName || '').toLowerCase().includes(q) ||
+                      String(tx.productName || '').toLowerCase().includes(q) ||
+                      String(tx.title || tx.desc || '').toLowerCase().includes(q)
+                    )
+                  })
+                  if (filtered.length === 0) {
+                    return <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos encontrados.</div>
+                  }
+                  return filtered.slice(0, 30).map((tx) => (
                     <div
                       key={tx.id}
                       className="row-between tx-row"
@@ -1598,7 +1617,7 @@ function Dashboard({ user, onSignOut }) {
                       </strong>
                     </div>
                   ))
-                )}
+                })()}
               </div>
             </>
           )}

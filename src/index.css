@@ -972,7 +972,6 @@ body {
   flex-direction: column;
   gap: 6px;
   box-shadow: 0 16px 38px rgba(17, 24, 39, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
-  overflow: hidden;
 }
 
 .fab-item-row {

@@ -10,7 +10,7 @@ import {
   syncStateToCloud,
 } from './lib/storage'
 import { supabase } from './lib/supabase'
-import { logUserRegistration } from './lib/userLog'
+import { isUsernameTaken, logUserRegistration, normalizeUsername } from './lib/userLog'
 
 function Icon({ name, size = 18 }) {
   const props = {
@@ -99,24 +99,38 @@ export default function App() {
   }
 
   if (!session.user.user_metadata?.phone_number && !session.user.phone) {
-    return <CompletePhoneStep user={session.user} onSaved={(u) => setSession({ ...session, user: u })} />
+    return <CompleteProfileStep user={session.user} onSaved={(u) => setSession({ ...session, user: u })} />
   }
 
   return <Dashboard user={session.user} />
 }
 
-function CompletePhoneStep({ user, onSaved }) {
+function CompleteProfileStep({ user, onSaved }) {
+  const [username, setUsername] = useState(user.user_metadata?.username || '')
   const [phone, setPhone] = useState('')
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
 
   const handleSave = async (e) => {
     e.preventDefault()
+    const cleanUser = normalizeUsername(username)
+    if (cleanUser.length < 3) {
+      setErr('El nombre de usuario debe tener al menos 3 caracteres.')
+      return
+    }
     if (!phone.trim()) return
+
     setSaving(true)
     setErr('')
+    const taken = await isUsernameTaken(cleanUser)
+    if (taken) {
+      setErr('Ese nombre de usuario ya está en uso. Elige otro.')
+      setSaving(false)
+      return
+    }
+
     const { data, error } = await supabase.auth.updateUser({
-      data: { phone_number: phone.trim() },
+      data: { username: cleanUser, phone_number: phone.trim() },
     })
     if (error) {
       setErr(error.message)
@@ -137,11 +151,19 @@ function CompletePhoneStep({ user, onSaved }) {
           <img src="/logo.png" alt="My Balance" className="auth-logo" />
           <h1 className="auth-title">Completa tu registro</h1>
           <div className="muted" style={{ fontSize: 13 }}>
-            Ingresa tu número de teléfono para continuar en My Balance
+            Elige tu nombre de usuario único y tu teléfono para continuar
           </div>
         </div>
-        {err && <div className="badge badge-danger" style={{ width: '100%', padding: '8px 12px', marginBottom: 10 }}>{err}</div>}
+        {err && <div className="badge badge-danger" style={{ width: '100%', padding: '8px 12px', marginBottom: 10, whiteSpace: 'normal' }}>{err}</div>}
         <form onSubmit={handleSave}>
+          <label className="label">Nombre de usuario (único)</label>
+          <input
+            className="input"
+            placeholder="Ej: natally_p"
+            value={username}
+            onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '').toLowerCase())}
+            required
+          />
           <label className="label">Número de teléfono</label>
           <input
             className="input"

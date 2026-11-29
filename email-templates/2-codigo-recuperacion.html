@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <body style="margin:0;padding:32px 16px;background:#f3f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#111827;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;border:1px solid #e5e7eb;padding:32px 28px;">
+      <tr>
+        <td align="center" style="padding-bottom:18px;border-bottom:1px solid #e5e7eb;">
+          <span style="font-size:22px;font-weight:800;color:#111528;">MB <span style="color:#10b981;">MyBalance.</span></span>
+        </td>
+      </tr>
+      <tr>
+        <td align="center" style="padding:24px 0 14px;">
+          <h1 style="margin:0;font-size:24px;font-weight:800;color:#111827;">¿Olvidaste tu contraseña?</h1>
+          <p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#4b5563;">
+            Recibimos una solicitud para restablecer la contraseña de tu cuenta en MyBalance. Ingresa el siguiente código de verificación en la aplicación:
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td align="center" style="padding:12px 0;">
+          <div style="display:inline-block;padding:14px 28px;border:1.5px solid #a7f3d0;background:#f0fdf4;border-radius:12px;font-size:30px;font-weight:800;letter-spacing:8px;color:#111827;">
+            {{ .Token }}
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:#6b7280;">Código de verificación de un solo uso</div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:14px 16px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;font-size:12px;line-height:1.5;color:#6b7280;">
+          🔒 Este código vencerá en 15 minutos por tu seguridad. No lo compartas con nadie. Si no solicitaste este cambio, puedes ignorar este correo.
+        </td>
+      </tr>
+      <tr>
+        <td align="center" style="padding-top:20px;font-size:11px;color:#9ca3af;line-height:1.6;">
+          <div>© 2026 MyBalance · Finanzas &amp; Negocios</div>
+          <div>Soporte: mybalanceservices@gmail.com</div>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

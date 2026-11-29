@@ -18,6 +18,38 @@ export async function isUsernameTaken(username) {
   return Boolean(data)
 }
 
+export async function checkCredentialsAvailability({ email, phone, username }) {
+  const cleanUser = normalizeUsername(username)
+  if (cleanUser) {
+    const { data: u } = await supabase
+      .from('usuarios_registrados')
+      .select('id')
+      .eq('nombre_usuario', cleanUser)
+      .maybeSingle()
+    if (u) return 'Ese nombre de usuario ya está en uso. Elige otro.'
+  }
+
+  if (phone) {
+    const { data: p } = await supabase
+      .from('usuarios_registrados')
+      .select('id')
+      .eq('telefono', phone.trim())
+      .maybeSingle()
+    if (p) return 'Ese número de teléfono ya está registrado en otra cuenta.'
+  }
+
+  if (email) {
+    const { data: e } = await supabase
+      .from('usuarios_registrados')
+      .select('id')
+      .eq('correo', email.trim().toLowerCase())
+      .maybeSingle()
+    if (e) return 'Ese correo electrónico ya está registrado.'
+  }
+
+  return null
+}
+
 export async function findEmailByIdentifier(identifier) {
   const raw = String(identifier || '').trim()
   if (!raw) return null

@@ -11,7 +11,7 @@ import {
   syncStateToCloud,
 } from './lib/storage'
 import { supabase } from './lib/supabase'
-import { isUsernameTaken, logUserRegistration, normalizeUsername } from './lib/userLog'
+import { checkCredentialsAvailability, logUserRegistration, normalizeUsername } from './lib/userLog'
 
 function Icon({ name, size = 18 }) {
   const props = {
@@ -79,14 +79,25 @@ export default function App() {
         return
       }
       if (navigator.onLine) {
-        const { data: userData, error: userErr } = await supabase.auth.getUser()
-        if (userErr || !userData?.user) {
-          await supabase.auth.signOut()
-          setSession(null)
-          setAuthLoading(false)
-          return
+        try {
+          const { data: userData, error: userErr } = await supabase.auth.getUser()
+          const isDeletedOrInvalid =
+            userErr &&
+            (userErr.status === 401 ||
+              userErr.status === 403 ||
+              userErr.message?.toLowerCase().includes('does not exist'))
+          if (isDeletedOrInvalid) {
+            await supabase.auth.signOut()
+            setSession(null)
+            setAuthLoading(false)
+            return
+          }
+          if (userData?.user) {
+            logUserRegistration(userData.user)
+          }
+        } catch {
+          // Error de red / sin internet real: mantener sesión local offline
         }
-        logUserRegistration(userData.user)
       } else if (sessionData.session?.user) {
         logUserRegistration(sessionData.session.user)
       }
@@ -147,9 +158,12 @@ function CompleteProfileStep({ user, onSaved }) {
 
     setSaving(true)
     setErr('')
-    const taken = await isUsernameTaken(cleanUser)
-    if (taken) {
-      setErr('Ese nombre de usuario ya está en uso. Elige otro.')
+    const conflictError = await checkCredentialsAvailability({
+      phone: phoneCheck.fullPhone,
+      username: cleanUser,
+    })
+    if (conflictError) {
+      setErr(conflictError)
       setSaving(false)
       return
     }

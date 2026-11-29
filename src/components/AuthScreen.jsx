@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import {
+  checkCredentialsAvailability,
   findEmailByIdentifier,
-  isUsernameTaken,
   logUserRegistration,
   normalizeUsername,
 } from '../lib/userLog'
@@ -236,9 +236,13 @@ export default function AuthScreen() {
     }
 
     setLoading(true)
-    const taken = await isUsernameTaken(cleanUser)
-    if (taken) {
-      setError('Ese nombre de usuario ya está en uso. Elige otro.')
+    const conflictError = await checkCredentialsAvailability({
+      email: email.trim().toLowerCase(),
+      phone: phoneCheck.fullPhone,
+      username: cleanUser,
+    })
+    if (conflictError) {
+      setError(conflictError)
       setLoading(false)
       return
     }

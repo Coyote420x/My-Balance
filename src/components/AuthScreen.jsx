@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { findEmailByIdentifier, isUsernameTaken, normalizeUsername } from '../lib/userLog'
 
@@ -59,6 +59,59 @@ function PasswordInput({ value, onChange, placeholder = '•••••••�
           </svg>
         )}
       </button>
+    </div>
+  )
+}
+
+function OtpBoxes({ value, onChange }) {
+  const inputsRef = useRef([])
+  const digits = Array.from({ length: 6 }, (_, i) => value[i] || '')
+
+  const handleInput = (idx, raw) => {
+    const num = raw.replace(/\D/g, '')
+    if (!num) {
+      const next = [...digits]
+      next[idx] = ''
+      onChange(next.join(''))
+      return
+    }
+    if (num.length > 1) {
+      const pasted = num.slice(0, 6)
+      onChange(pasted)
+      const focusIdx = Math.min(5, pasted.length - 1)
+      inputsRef.current[focusIdx]?.focus()
+      return
+    }
+    const next = [...digits]
+    next[idx] = num
+    onChange(next.join(''))
+    if (idx < 5) inputsRef.current[idx + 1]?.focus()
+  }
+
+  const handleKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !digits[idx] && idx > 0) {
+      inputsRef.current[idx - 1]?.focus()
+    }
+  }
+
+  return (
+    <div className="otp-row">
+      {digits.map((d, idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            inputsRef.current[idx] = el
+          }}
+          className="otp-box"
+          type="text"
+          inputMode="numeric"
+          maxLength={6}
+          autoFocus={idx === 0}
+          value={d}
+          onChange={(e) => handleInput(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+        />
+      ))}
     </div>
   )
 }
@@ -397,18 +450,16 @@ export default function AuthScreen() {
 
             {forgotStep === 'verify' && (
               <form onSubmit={handleVerifyResetCode}>
-                <label className="label">Código de 6 dígitos enviado a tu correo</label>
-                <input
-                  className="input"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="Ej: 482917"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  required
-                />
-                <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={loading} type="submit">
+                <label className="label" style={{ textAlign: 'center' }}>
+                  Código de 6 dígitos enviado a tu correo
+                </label>
+                <OtpBoxes value={otpCode} onChange={setOtpCode} />
+                <button
+                  className="btn btn-primary"
+                  style={{ width: '100%', marginTop: 14 }}
+                  disabled={loading || otpCode.length < 6}
+                  type="submit"
+                >
                   {loading ? 'Verificando...' : 'Verificar código'}
                 </button>
               </form>

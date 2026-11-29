@@ -1406,6 +1406,7 @@ function Dashboard({ user, onSignOut }) {
 
               <CalendarNotes
                 notesMap={state.calendarNotes || {}}
+                activeOrders={activeOrders}
                 onAddNote={(dateKey, text) => {
                   setState((prev) => {
                     const prevList = prev.calendarNotes?.[dateKey] || []

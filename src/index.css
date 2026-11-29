@@ -1278,31 +1278,87 @@ body {
 
 .cal-day {
   position: relative;
-  height: 38px;
+  height: 42px;
   border-radius: 10px;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   background: transparent;
   color: var(--text);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  overflow: hidden;
+}
+
+.cal-day.has-orders {
+  color: #ffffff;
 }
 
 .cal-day.today {
   border-color: var(--primary);
-  color: var(--primary);
 }
 
 .cal-day.selected {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.cal-day.selected:not(.has-orders) {
   background: var(--primary);
   color: #ffffff;
 }
 
+.cal-split-bg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  z-index: 0;
+  opacity: 0.88;
+}
+
+.cal-split-bg.split-1 {
+  grid-template-columns: 1fr;
+}
+.cal-split-bg.split-2 {
+  grid-template-columns: 1fr 1fr;
+}
+.cal-split-bg.split-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.cal-split-bg.split-4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.cal-day-num {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.cal-day:not(.has-orders) .cal-day-num {
+  text-shadow: none;
+}
+
+.cal-plus-badge {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  z-index: 3;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  background: rgba(17, 24, 39, 0.65);
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+
 .cal-dot {
+  position: relative;
+  z-index: 2;
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -1310,7 +1366,8 @@ body {
   margin-top: 2px;
 }
 
-.cal-day.selected .cal-dot {
+.cal-day.selected .cal-dot,
+.cal-day.has-orders .cal-dot {
   background: #ffffff;
 }
 

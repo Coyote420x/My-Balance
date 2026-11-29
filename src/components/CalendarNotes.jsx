@@ -6,12 +6,23 @@ const MONTH_NAMES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]
+const ORDER_COLORS = ['#10b981', '#5b5ce6', '#f59e0b', '#0ea5e9', '#ec4899', '#8b5cf6']
 
 function toDateKey(year, month, day) {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }) {
+function isoToDateKey(iso) {
+  const d = new Date(iso)
+  return toDateKey(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
+export default function CalendarNotes({
+  notesMap = {},
+  activeOrders = [],
+  onAddNote,
+  onDeleteNote,
+}) {
   const today = useMemo(() => new Date(), [])
   const [viewYear, setViewYear] = useState(today.getFullYear())
   const [viewMonth, setViewMonth] = useState(today.getMonth())
@@ -22,9 +33,24 @@ export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }
 
   const todayKey = toDateKey(today.getFullYear(), today.getMonth(), today.getDate())
 
+  // Mapear cada pedido activo a sus días correspondientes con su color del Gantt
+  const coloredOrders = useMemo(
+    () =>
+      activeOrders.map((o, idx) => ({
+        ...o,
+        color: ORDER_COLORS[idx % ORDER_COLORS.length],
+        startKey: isoToDateKey(o.startAt),
+        endKey: isoToDateKey(o.endAt),
+      })),
+    [activeOrders]
+  )
+
+  const getOrdersForDay = (dayKey) =>
+    coloredOrders.filter((o) => dayKey >= o.startKey && dayKey <= o.endKey)
+
   const daysGrid = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1)
-    const startOffset = (firstDay.getDay() + 6) % 7 // Monday = 0
+    const startOffset = (firstDay.getDay() + 6) % 7
     const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate()
     const cells = []
     for (let i = 0; i < startOffset; i++) cells.push(null)
@@ -33,6 +59,7 @@ export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }
   }, [viewYear, viewMonth])
 
   const selectedNotes = notesMap[selectedKey] || []
+  const selectedDayOrders = getOrdersForDay(selectedKey)
 
   const changeMonth = (delta) => {
     vibrateSoft(8)
@@ -62,7 +89,7 @@ export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }
       <div className="row-between" style={{ marginBottom: 10 }}>
         <div>
           <h3 className="card-title">Calendario y Anotaciones</h3>
-          <div className="card-sub">Agenda citas, recordatorios o pendientes por día</div>
+          <div className="card-sub">Refleja tus pedidos del Gantt y tus citas por día</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => changeMonth(-1)}>
@@ -88,6 +115,9 @@ export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }
           if (!day) return <div key={`empty_${idx}`} />
           const key = toDateKey(viewYear, viewMonth, day)
           const hasNotes = (notesMap[key] || []).length > 0
+          const dayOrders = getOrdersForDay(key)
+          const shownColors = dayOrders.slice(0, 4).map((o) => o.color)
+          const hasMore = dayOrders.length > 4
           const isSelected = selectedKey === key
           const isToday = todayKey === key
 
@@ -95,13 +125,21 @@ export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }
             <button
               key={key}
               type="button"
-              className={`cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
+              className={`cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''} ${shownColors.length > 0 ? 'has-orders' : ''}`}
               onClick={() => {
                 vibrateSoft(6)
                 setSelectedKey(key)
               }}
             >
-              <span>{day}</span>
+              {shownColors.length > 0 && (
+                <div className={`cal-split-bg split-${shownColors.length}`}>
+                  {shownColors.map((col, i) => (
+                    <span key={i} style={{ background: col }} />
+                  ))}
+                </div>
+              )}
+              {hasMore && <span className="cal-plus-badge">+</span>}
+              <span className="cal-day-num">{day}</span>
               {hasNotes && <span className="cal-dot" />}
             </button>
           )
@@ -109,6 +147,21 @@ export default function CalendarNotes({ notesMap = {}, onAddNote, onDeleteNote }
       </div>
 
       <div className="receipt-divider" />
+
+      {selectedDayOrders.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
+            Pedidos programados el {selectedKey} ({selectedDayOrders.length})
+          </div>
+          {selectedDayOrders.map((o) => (
+            <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 12 }}>
+              <span style={{ width: 10, height: 10, borderRadius: '50%', background: o.color, flexShrink: 0 }} />
+              <strong>{o.clientName}</strong>
+              <span className="muted">— {o.productName}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
         Anotaciones del {selectedKey}

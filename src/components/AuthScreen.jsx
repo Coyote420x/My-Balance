@@ -1,6 +1,12 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { findEmailByIdentifier, isUsernameTaken, normalizeUsername } from '../lib/userLog'
+import {
+  findEmailByIdentifier,
+  isUsernameTaken,
+  logUserRegistration,
+  normalizeUsername,
+} from '../lib/userLog'
+import PhoneInput, { validatePhone } from './PhoneInput'
 
 const MONTHS = [
   'Enero',
@@ -132,15 +138,27 @@ export default function AuthScreen() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [companyName, setCompanyName] = useState('')
-  const [phoneNumber, setPhoneNumber] = useState('')
+  const [countryCode, setCountryCode] = useState('+57')
+  const [phoneDigits, setPhoneDigits] = useState('')
 
   // Forgot password flow: 'request' -> 'verify' -> 'reset'
   const [forgotStep, setForgotStep] = useState('request')
   const [forgotIdentifier, setForgotIdentifier] = useState('')
   const [forgotEmail, setForgotEmail] = useState('')
   const [otpCode, setOtpCode] = useState('')
+  const [expireSeconds, setExpireSeconds] = useState(300)
+  const [resendSeconds, setResendSeconds] = useState(0)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+
+  useEffect(() => {
+    if (mode !== 'forgot' || forgotStep !== 'verify') return
+    const timer = setInterval(() => {
+      setExpireSeconds((s) => (s > 0 ? s - 1 : 0))
+      setResendSeconds((s) => (s > 0 ? s - 1 : 0))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [mode, forgotStep])
 
   const today = useMemo(() => new Date(), [])
   const maxBirthYear = today.getFullYear() - 15
@@ -205,6 +223,12 @@ export default function AuthScreen() {
       return
     }
 
+    const phoneCheck = validatePhone(countryCode, phoneDigits)
+    if (!phoneCheck.valid) {
+      setError(phoneCheck.error)
+      return
+    }
+
     const age = calculateAge(Number(birthYear), Number(birthMonth), Number(birthDay))
     if (age < 15) {
       setError('Debes tener mínimo 15 años cumplidos para crear una cuenta.')
@@ -229,7 +253,7 @@ export default function AuthScreen() {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
           company_name: companyName.trim() || 'Mi Negocio',
-          phone_number: phoneNumber.trim(),
+          phone_number: phoneCheck.fullPhone,
           birth_date: birthDate,
         },
       },
@@ -237,11 +261,31 @@ export default function AuthScreen() {
 
     if (err) {
       setError(err.message)
-    } else if (!data.session) {
-      setInfo('¡Cuenta creada! Revisa tu correo para confirmar y luego inicia sesión.')
-      setMode('login')
+    } else {
+      if (data?.user) {
+        await logUserRegistration(data.user, 'app')
+      }
+      if (!data.session) {
+        setInfo('¡Cuenta creada! Revisa tu correo para confirmar y luego inicia sesión.')
+        setMode('login')
+      }
     }
     setLoading(false)
+  }
+
+  const sendOtpToEmail = async (targetEmail) => {
+    const { error: err } = await supabase.auth.signInWithOtp({
+      email: targetEmail,
+      options: { shouldCreateUser: false },
+    })
+    if (err) {
+      setError(err.message)
+      return false
+    }
+    setExpireSeconds(300)
+    setResendSeconds(30)
+    setOtpCode('')
+    return true
   }
 
   const handleSendResetCode = async (e) => {
@@ -257,14 +301,8 @@ export default function AuthScreen() {
       return
     }
 
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email: resolvedEmail,
-      options: { shouldCreateUser: false },
-    })
-
-    if (err) {
-      setError(err.message)
-    } else {
+    const ok = await sendOtpToEmail(resolvedEmail)
+    if (ok) {
       setForgotEmail(resolvedEmail)
       setForgotStep('verify')
       setInfo(`Enviamos un código de 6 dígitos a ${resolvedEmail}.`)
@@ -272,8 +310,24 @@ export default function AuthScreen() {
     setLoading(false)
   }
 
+  const handleResendResetCode = async () => {
+    if (resendSeconds > 0 || !forgotEmail) return
+    setError('')
+    setInfo('')
+    setLoading(true)
+    const ok = await sendOtpToEmail(forgotEmail)
+    if (ok) {
+      setInfo(`Enviamos un nuevo código a ${forgotEmail}.`)
+    }
+    setLoading(false)
+  }
+
   const handleVerifyResetCode = async (e) => {
     e.preventDefault()
+    if (expireSeconds <= 0) {
+      setError('El código expiró. Solicita uno nuevo.')
+      return
+    }
     setError('')
     setLoading(true)
     const { error: err } = await supabase.auth.verifyOtp({
@@ -400,7 +454,12 @@ export default function AuthScreen() {
             <input className="input" value={companyName} onChange={(e) => setCompanyName(e.target.value)} required />
 
             <label className="label">Número de teléfono</label>
-            <input className="input" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} required />
+            <PhoneInput
+              countryCode={countryCode}
+              onCountryChange={setCountryCode}
+              digits={phoneDigits}
+              onDigitsChange={setPhoneDigits}
+            />
 
             <label className="label">Fecha de nacimiento (mínimo 15 años)</label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr 1fr', gap: 6 }}>
@@ -451,13 +510,27 @@ export default function AuthScreen() {
                   Código de 6 dígitos enviado a tu correo
                 </label>
                 <OtpBoxes value={otpCode} onChange={setOtpCode} />
+                <div style={{ textAlign: 'center', fontSize: 12, marginTop: 6, color: expireSeconds > 0 ? 'var(--muted)' : 'var(--danger)' }}>
+                  {expireSeconds > 0
+                    ? `El código expira en ${String(Math.floor(expireSeconds / 60)).padStart(2, '0')}:${String(expireSeconds % 60).padStart(2, '0')}`
+                    : 'El código ha expirado. Solicita uno nuevo.'}
+                </div>
                 <button
                   className="btn btn-primary"
                   style={{ width: '100%', marginTop: 14 }}
-                  disabled={loading || otpCode.length < 6}
+                  disabled={loading || otpCode.length < 6 || expireSeconds <= 0}
                   type="submit"
                 >
                   {loading ? 'Verificando...' : 'Verificar código'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  style={{ width: '100%', marginTop: 8 }}
+                  disabled={loading || resendSeconds > 0}
+                  onClick={handleResendResetCode}
+                >
+                  {resendSeconds > 0 ? `Volver a enviar en ${resendSeconds}s` : 'Volver a enviar código'}
                 </button>
               </form>
             )}

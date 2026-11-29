@@ -36,7 +36,19 @@ export async function findEmailByIdentifier(identifier) {
     .select('correo')
     .eq('telefono', raw)
     .maybeSingle()
-  return byPhone?.correo || null
+  if (byPhone?.correo) return byPhone.correo
+
+  const digitsOnly = raw.replace(/\D/g, '')
+  if (digitsOnly.length >= 7) {
+    const { data: byDigits } = await supabase
+      .from('usuarios_registrados')
+      .select('correo, telefono')
+      .ilike('telefono', `%${digitsOnly}`)
+      .limit(1)
+      .maybeSingle()
+    if (byDigits?.correo) return byDigits.correo
+  }
+  return null
 }
 
 export async function logUserRegistration(user, methodOverride) {

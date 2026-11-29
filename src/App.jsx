@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import AuthScreen from './components/AuthScreen'
+import PhoneInput, { validatePhone } from './components/PhoneInput'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, recalculateQueue } from './lib/scheduler'
 import {
@@ -70,11 +71,30 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      if (data.session?.user) logUserRegistration(data.session.user)
+    const checkAuth = async () => {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (!sessionData.session) {
+        setSession(null)
+        setAuthLoading(false)
+        return
+      }
+      if (navigator.onLine) {
+        const { data: userData, error: userErr } = await supabase.auth.getUser()
+        if (userErr || !userData?.user) {
+          await supabase.auth.signOut()
+          setSession(null)
+          setAuthLoading(false)
+          return
+        }
+        logUserRegistration(userData.user)
+      } else if (sessionData.session?.user) {
+        logUserRegistration(sessionData.session.user)
+      }
+      setSession(sessionData.session)
       setAuthLoading(false)
-    })
+    }
+
+    checkAuth()
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
       if (nextSession?.user) logUserRegistration(nextSession.user)
@@ -107,7 +127,8 @@ export default function App() {
 
 function CompleteProfileStep({ user, onSaved }) {
   const [username, setUsername] = useState(user.user_metadata?.username || '')
-  const [phone, setPhone] = useState('')
+  const [countryCode, setCountryCode] = useState('+57')
+  const [phoneDigits, setPhoneDigits] = useState('')
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
 
@@ -118,7 +139,11 @@ function CompleteProfileStep({ user, onSaved }) {
       setErr('El nombre de usuario debe tener al menos 3 caracteres.')
       return
     }
-    if (!phone.trim()) return
+    const phoneCheck = validatePhone(countryCode, phoneDigits)
+    if (!phoneCheck.valid) {
+      setErr(phoneCheck.error)
+      return
+    }
 
     setSaving(true)
     setErr('')
@@ -130,7 +155,7 @@ function CompleteProfileStep({ user, onSaved }) {
     }
 
     const { data, error } = await supabase.auth.updateUser({
-      data: { username: cleanUser, phone_number: phone.trim() },
+      data: { username: cleanUser, phone_number: phoneCheck.fullPhone },
     })
     if (error) {
       setErr(error.message)
@@ -164,12 +189,11 @@ function CompleteProfileStep({ user, onSaved }) {
             required
           />
           <label className="label">Número de teléfono</label>
-          <input
-            className="input"
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
+          <PhoneInput
+            countryCode={countryCode}
+            onCountryChange={setCountryCode}
+            digits={phoneDigits}
+            onDigitsChange={setPhoneDigits}
           />
           <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={saving} type="submit">
             {saving ? 'Guardando...' : 'Guardar y entrar'}

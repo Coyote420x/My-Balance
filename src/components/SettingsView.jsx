@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_THEME, hexToRgbString, rgbStringToHex } from '../lib/theme'
+import ColorPickerModal from './ColorPickerModal'
 
-function ColorRow({ label, hint, hexValue, onChangeHex }) {
+function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
   const [rgbInput, setRgbInput] = useState(hexToRgbString(hexValue))
   const [hexInput, setHexInput] = useState(hexValue)
 
-  const handlePicker = (val) => {
-    setHexInput(val)
-    setRgbInput(hexToRgbString(val))
-    onChangeHex(val)
-  }
+  useEffect(() => {
+    setHexInput(hexValue)
+    setRgbInput(hexToRgbString(hexValue))
+  }, [hexValue])
 
   const handleHexText = (val) => {
     setHexInput(val)
@@ -33,16 +33,17 @@ function ColorRow({ label, hint, hexValue, onChangeHex }) {
 
   return (
     <div className="color-row">
-      <div className="row-between" style={{ marginBottom: 6 }}>
+      <div className="row-between" style={{ marginBottom: 8 }}>
         <div>
           <strong style={{ fontSize: 13 }}>{label}</strong>
           <div className="muted" style={{ fontSize: 11 }}>{hint}</div>
         </div>
-        <input
-          type="color"
-          value={/^#[0-9a-fA-F]{6}$/.test(hexValue) ? hexValue : '#5b5ce6'}
-          onChange={(e) => handlePicker(e.target.value)}
-          className="color-picker"
+        <button
+          type="button"
+          className="color-swatch-btn"
+          style={{ background: /^#[0-9a-fA-F]{6}$/.test(hexValue) ? hexValue : '#5b5ce6' }}
+          onClick={onOpenPicker}
+          aria-label={`Elegir ${label}`}
         />
       </div>
       <div className="grid-2">
@@ -69,6 +70,7 @@ function ColorRow({ label, hint, hexValue, onChangeHex }) {
 
 export default function SettingsView({ user, theme, onChangeTheme, onSignOut, notify, onOpenPermissions }) {
   const cfg = { ...DEFAULT_THEME, ...(theme || {}) }
+  const [activeColorKey, setActiveColorKey] = useState(null)
   const [newPwd, setNewPwd] = useState('')
   const [confirmPwd, setConfirmPwd] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -165,18 +167,21 @@ export default function SettingsView({ user, theme, onChangeTheme, onSignOut, no
               hint="Fondo general de la aplicación"
               hexValue={cfg.color1}
               onChangeHex={(v) => updateTheme({ color1: v })}
+              onOpenPicker={() => setActiveColorKey('color1')}
             />
             <ColorRow
               label="Color 2 · Tarjetas y cuadros"
               hint="Fondo de las tarjetas y paneles"
               hexValue={cfg.color2}
               onChangeHex={(v) => updateTheme({ color2: v })}
+              onOpenPicker={() => setActiveColorKey('color2')}
             />
             <ColorRow
               label="Color 3 · Barras y botones"
               hint="Color de botones, barras de progreso y acentos"
               hexValue={cfg.color3}
               onChangeHex={(v) => updateTheme({ color3: v })}
+              onOpenPicker={() => setActiveColorKey('color3')}
             />
             <button
               type="button"
@@ -187,6 +192,21 @@ export default function SettingsView({ user, theme, onChangeTheme, onSignOut, no
               Restaurar colores por defecto
             </button>
           </div>
+        )}
+
+        {activeColorKey && (
+          <ColorPickerModal
+            title={
+              activeColorKey === 'color1'
+                ? 'Color 1 · Base / Fondo'
+                : activeColorKey === 'color2'
+                ? 'Color 2 · Tarjetas'
+                : 'Color 3 · Barras y botones'
+            }
+            hexValue={cfg[activeColorKey]}
+            onChangeHex={(v) => updateTheme({ [activeColorKey]: v })}
+            onClose={() => setActiveColorKey(null)}
+          />
         )}
       </div>
 

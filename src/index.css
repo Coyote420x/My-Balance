@@ -532,7 +532,8 @@ body {
 .receipt-card {
   width: 100%;
   max-width: 390px;
-  background: #ffffff;
+  background: var(--card);
+  color: var(--text);
   border-radius: 20px;
   padding: 22px 20px;
   box-shadow: 0 20px 45px rgba(17, 24, 39, 0.25);
@@ -788,6 +789,101 @@ body {
   background: transparent;
   cursor: pointer;
   padding: 0;
+}
+
+.color-swatch-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 1.5px var(--border), 0 4px 10px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.color-swatch-btn:active {
+  transform: scale(0.94);
+}
+
+.color-swatch-lg {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 1.5px var(--border);
+  flex-shrink: 0;
+}
+
+.color-wheel {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ff0000,
+    #ffff00,
+    #00ff00,
+    #00ffff,
+    #0000ff,
+    #ff00ff,
+    #ff0000
+  );
+  box-shadow: 0 10px 26px rgba(17, 24, 39, 0.18), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.color-wheel-sat {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0) 72%);
+  pointer-events: none;
+}
+
+.color-wheel-dot {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slider-row {
+  font-size: 12px;
+}
+
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  outline: none;
+  margin-top: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid var(--primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
 }
 
 .switch {

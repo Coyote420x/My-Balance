@@ -1693,7 +1693,7 @@ function Dashboard({ user, onSignOut }) {
                 <input
                   className="input"
                   style={{ marginTop: 0, marginBottom: 10 }}
-                  placeholder="Buscar por referencia, cliente o producto..."
+                  placeholder="Buscar por referencia..."
                   value={txSearch}
                   onChange={(e) => setTxSearch(e.target.value)}
                 />
@@ -1701,12 +1701,8 @@ function Dashboard({ user, onSignOut }) {
                   const q = txSearch.trim().toLowerCase()
                   const filtered = state.transactions.filter((tx) => {
                     if (!q) return true
-                    return (
-                      String(tx.reference || tx.id || '').toLowerCase().includes(q) ||
-                      String(tx.clientName || '').toLowerCase().includes(q) ||
-                      String(tx.productName || '').toLowerCase().includes(q) ||
-                      String(tx.title || tx.desc || '').toLowerCase().includes(q)
-                    )
+                    const refStr = String(tx.reference || tx.id || '').toLowerCase()
+                    return refStr.startsWith(q)
                   })
                   if (filtered.length === 0) {
                     return <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos encontrados.</div>

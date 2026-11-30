@@ -103,7 +103,7 @@ export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SC
 
 export function formatHourLabel(hour24, military = true) {
   const h = Number(hour24)
-  if (h === 0 || h === 24) return '00:00'
+  if (h === 0 || h === 24) return military ? '00:00' : '0:00 a. m.'
   if (military) {
     return `${String(h).padStart(2, '0')}:00`
   }
@@ -121,6 +121,6 @@ export function formatDateTime(isoString, military = true) {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: military ? 'h23' : 'h12',
+    hourCycle: military ? 'h23' : 'h11',
   })
 }

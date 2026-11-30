@@ -403,6 +403,7 @@ function Dashboard({ user, onSignOut }) {
   const [clientName, setClientName] = useState('')
   const [productId, setProductId] = useState('')
   const [deposit, setDeposit] = useState('')
+  const [depositMode, setDepositMode] = useState('inversion') // 'inversion' | 'otro'
   const [orderQty, setOrderQty] = useState('1')
   const [paymentMethod, setPaymentMethod] = useState('transferencia')
   const [notes, setNotes] = useState('')
@@ -545,13 +546,15 @@ function Dashboard({ user, onSignOut }) {
 
   const getEffectiveUnitPrice = (product, qty = 1) => {
     const basePrice = Number(product?.price) || 0
-    if (!wholesaleAddonEnabled || !product) {
+    if (!product) {
       return { unitPrice: basePrice, priceMode: 'normal' }
     }
-    const minQty = Number(product.wholesaleMinQty) || 0
-    const whPrice = Number(product.wholesalePrice) || 0
-    if (minQty > 0 && whPrice > 0 && qty >= minQty) {
-      return { unitPrice: whPrice, priceMode: 'wholesale' }
+    if (wholesaleAddonEnabled) {
+      const minQty = Number(product.wholesaleMinQty) || 0
+      const whPrice = Number(product.wholesalePrice) || 0
+      if (minQty > 0 && whPrice > 0 && qty >= minQty) {
+        return { unitPrice: whPrice, priceMode: 'wholesale' }
+      }
     }
     if (product.discountEnabled && Number(product.discountPrice) > 0) {
       return { unitPrice: Number(product.discountPrice), priceMode: 'discount' }
@@ -571,10 +574,11 @@ function Dashboard({ user, onSignOut }) {
     }
 
     const qty = Math.max(1, Math.floor(Number(orderQty) || 1))
-    const { unitPrice, priceMode } = getEffectiveUnitPrice(product, qty)
+    const { unitPrice } = getEffectiveUnitPrice(product, qty)
     const total = unitPrice * qty
-    const paid = Math.min(total, Math.max(0, Number(deposit) || 0))
     const invTarget = (Number(product.investmentCost) || 0) * qty
+    const rawPaid = depositMode === 'inversion' ? invTarget : Math.max(0, Number(deposit) || 0)
+    const paid = Math.min(total, rawPaid)
     const orderId = `ord_${Date.now()}`
 
     const newTxs = []
@@ -638,6 +642,7 @@ function Dashboard({ user, onSignOut }) {
 
     setClientName('')
     setDeposit('')
+    setDepositMode('inversion')
     setOrderQty('1')
     setNotes('')
     setShowNewOrder(false)
@@ -1526,12 +1531,41 @@ function Dashboard({ user, onSignOut }) {
                     )
                   })()}
 
-                  <label className="label">Abono recibido</label>
-                  <NumericInput
-                    prefix="$"
-                    value={deposit}
-                    onChange={setDeposit}
-                  />
+                  {(() => {
+                    const selProd = state.products[productId || productsList[0]?.id]
+                    const qtyNum = Math.max(1, Math.floor(Number(orderQty) || 1))
+                    const invDepositVal = selProd ? (Number(selProd.investmentCost) || 0) * qtyNum : 0
+                    return (
+                      <>
+                        <label className="label">Abono recibido</label>
+                        <div className="chip-box">
+                          <button
+                            type="button"
+                            className={`chip-option ${depositMode === 'inversion' ? 'active' : ''}`}
+                            onClick={() => setDepositMode('inversion')}
+                          >
+                            Precio de inversión ({formatCOP(invDepositVal)})
+                          </button>
+                          <button
+                            type="button"
+                            className={`chip-option ${depositMode === 'otro' ? 'active' : ''}`}
+                            onClick={() => setDepositMode('otro')}
+                          >
+                            Otro
+                          </button>
+                        </div>
+                        {depositMode === 'otro' && (
+                          <div style={{ marginTop: 6 }}>
+                            <NumericInput
+                              prefix="$"
+                              value={deposit}
+                              onChange={setDeposit}
+                            />
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()}
 
                   <label className="label">Medio de pago</label>
                   <div className="chip-box">
@@ -1946,9 +1980,10 @@ function Dashboard({ user, onSignOut }) {
                     <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
                       Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong>
                     </div>
-                    {wholesaleAddonEnabled && (p.wholesalePrice > 0 || (p.discountEnabled && p.discountPrice > 0)) && (
+                    {((wholesaleAddonEnabled && p.wholesaleMinQty > 0 && p.wholesalePrice > 0) ||
+                      (p.discountEnabled && p.discountPrice > 0)) && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                        {p.wholesaleMinQty > 0 && p.wholesalePrice > 0 && (
+                        {wholesaleAddonEnabled && p.wholesaleMinQty > 0 && p.wholesalePrice > 0 && (
                           <span className="badge badge-primary">
                             Al por mayor ({p.wholesaleMinQty}+ uds): {formatCOP(p.wholesalePrice)}
                           </span>
@@ -2543,9 +2578,39 @@ function Dashboard({ user, onSignOut }) {
               onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
             />
 
+            <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
+              <div className="row-between">
+                <div>
+                  <strong style={{ fontSize: 12 }}>Producto en descuento</strong>
+                  <div className="muted" style={{ fontSize: 11 }}>Aplica precio promocional automáticamente</div>
+                </div>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(productModal.discountEnabled)}
+                    onChange={(e) =>
+                      setProductModal({ ...productModal, discountEnabled: e.target.checked })
+                    }
+                  />
+                  <span className="switch-slider" />
+                </label>
+              </div>
+
+              {productModal.discountEnabled && (
+                <div style={{ marginTop: 8 }}>
+                  <label className="label" style={{ marginTop: 0 }}>Precio con descuento (c/u)</label>
+                  <NumericInput
+                    prefix="$"
+                    value={productModal.discountPrice || ''}
+                    onChange={(v) => setProductModal({ ...productModal, discountPrice: v })}
+                  />
+                </div>
+              )}
+            </div>
+
             {wholesaleAddonEnabled && (
-              <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
-                <strong style={{ fontSize: 12 }}>Al por mayor y Descuentos</strong>
+              <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
+                <strong style={{ fontSize: 12 }}>Al por mayor</strong>
                 <div className="grid-2" style={{ marginTop: 6 }}>
                   <div>
                     <label className="label" style={{ marginTop: 0 }}>Cantidad mínima</label>
@@ -2564,34 +2629,6 @@ function Dashboard({ user, onSignOut }) {
                     />
                   </div>
                 </div>
-
-                <div className="row-between" style={{ marginTop: 12 }}>
-                  <div>
-                    <strong style={{ fontSize: 12 }}>Producto en descuento</strong>
-                    <div className="muted" style={{ fontSize: 11 }}>Aplica precio promocional automáticamente</div>
-                  </div>
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(productModal.discountEnabled)}
-                      onChange={(e) =>
-                        setProductModal({ ...productModal, discountEnabled: e.target.checked })
-                      }
-                    />
-                    <span className="switch-slider" />
-                  </label>
-                </div>
-
-                {productModal.discountEnabled && (
-                  <div style={{ marginTop: 8 }}>
-                    <label className="label" style={{ marginTop: 0 }}>Precio con descuento (c/u)</label>
-                    <NumericInput
-                      prefix="$"
-                      value={productModal.discountPrice || ''}
-                      onChange={(v) => setProductModal({ ...productModal, discountPrice: v })}
-                    />
-                  </div>
-                )}
               </div>
             )}
 

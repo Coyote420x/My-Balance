@@ -476,7 +476,7 @@ export default function SettingsView({
           <div>
             <strong style={{ fontSize: 13 }}>Al por mayor</strong>
             <div className="muted" style={{ fontSize: 11 }}>
-              Precio automático al por mayor según cantidad mínima y descuentos por producto
+              Precio automático al por mayor según la cantidad mínima configurada
             </div>
           </div>
           <label className="switch">

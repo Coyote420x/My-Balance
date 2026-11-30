@@ -15,7 +15,10 @@ export default function StepperInput({
   const holdTimeoutRef = useRef(null)
   const holdIntervalRef = useRef(null)
   const latestValRef = useRef(value)
-  latestValRef.current = value
+
+  useEffect(() => {
+    latestValRef.current = value
+  }, [value])
 
   const stopHold = () => {
     if (holdTimeoutRef.current) {

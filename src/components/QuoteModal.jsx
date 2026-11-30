@@ -27,8 +27,6 @@ export default function QuoteModal({
       ? [{ productId: selProd.id, quantity: qtyNum }]
       : []
 
-  let total = 0
-  let totalHours = 0
   const detailed = itemsToQuote
     .map((entry) => {
       const p = productsList.find((x) => x.id === entry.productId)
@@ -36,11 +34,13 @@ export default function QuoteModal({
       const q = Math.max(1, Math.floor(Number(entry.quantity) || 1))
       const { unitPrice, priceMode } = getEffectiveUnitPrice(p, q)
       const sub = unitPrice * q
-      total += sub
-      totalHours += (Number(p.durationHours) || 5) * q
-      return { name: p.name, qty: q, unitPrice, sub, priceMode }
+      const hours = (Number(p.durationHours) || 5) * q
+      return { name: p.name, qty: q, unitPrice, sub, hours, priceMode }
     })
     .filter(Boolean)
+
+  const total = detailed.reduce((sum, item) => sum + item.sub, 0)
+  const totalHours = detailed.reduce((sum, item) => sum + item.hours, 0)
 
   const buildQuoteText = () => {
     const lines = [

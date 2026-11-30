@@ -8,6 +8,11 @@ export default function AnimatedCounter({ value = 0, formatter = (v) => String(M
   const numValue = Number(value) || 0
   const [display, setDisplay] = useState(() => formatter(numValue))
   const proxyRef = useRef({ val: numValue })
+  const formatterRef = useRef(formatter)
+
+  useEffect(() => {
+    formatterRef.current = formatter
+  }, [formatter])
 
   useEffect(() => {
     const tween = gsap.to(proxyRef.current, {
@@ -15,7 +20,7 @@ export default function AnimatedCounter({ value = 0, formatter = (v) => String(M
       duration: 0.52,
       ease: 'power3.out',
       onUpdate: () => {
-        setDisplay(formatter(Math.round(proxyRef.current.val)))
+        setDisplay(formatterRef.current(Math.round(proxyRef.current.val)))
       },
     })
     return () => {

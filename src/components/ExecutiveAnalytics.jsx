@@ -1,6 +1,6 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { formatCOP } from '../lib/storage'
 
 function formatShortMoney(val) {
@@ -10,7 +10,7 @@ function formatShortMoney(val) {
   return `$${Math.round(n)}`
 }
 
-export default function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
+function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
   const [range, setRange] = useState('week') // 'week' | 'month' | 'year'
   const [fullscreenMode, setFullscreenMode] = useState(null) // null | 'chart' | 'products' | 'clients'
   const chartSvgRef = useRef(null)
@@ -726,3 +726,5 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
     </div>
   )
 }
+
+export default memo(ExecutiveAnalytics)

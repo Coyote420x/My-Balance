@@ -84,7 +84,7 @@ export default function ProfileView({ user, avatarSrc, onSelectAvatar, notify })
                 notify('Foto de perfil actualizada')
               }}
             >
-              <img src={av.src} alt={av.id} />
+              <img src={av.src} alt={av.id} loading="lazy" decoding="async" />
               {isSelected && (
                 <span className="avatar-check-overlay" aria-label="Seleccionada">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

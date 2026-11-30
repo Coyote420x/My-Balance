@@ -1,6 +1,6 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { DEFAULT_WORK_SCHEDULE } from '../lib/defaults'
 import { vibrateSoft } from '../lib/haptics'
 import { HOLIDAY_COUNTRIES } from '../lib/holidays'
@@ -22,7 +22,7 @@ function isoToDateKey(iso) {
   return toDateKey(d.getFullYear(), d.getMonth(), d.getDate())
 }
 
-export default function CalendarNotes({
+function CalendarNotes({
   notesMap = {},
   activeOrders = [],
   workSchedule = DEFAULT_WORK_SCHEDULE,
@@ -295,3 +295,5 @@ export default function CalendarNotes({
     </div>
   )
 }
+
+export default memo(CalendarNotes)

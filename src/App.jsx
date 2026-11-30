@@ -1,28 +1,17 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { useLenis } from 'lenis/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import defaultAvatarImg from './assets/avatars/1.jpg'
 import AnimatedCounter from './components/AnimatedCounter'
-import AppFarewellSplash from './components/AppFarewellSplash'
 import AppIntroSplash from './components/AppIntroSplash'
 import AppLoadingOverlay from './components/AppLoadingOverlay'
-import AppLockScreen from './components/AppLockScreen'
-import AuthScreen from './components/AuthScreen'
-import BalanceExportModal from './components/BalanceExportModal'
-import CalendarNotes from './components/CalendarNotes'
 import DurationPicker, { formatDurationHours } from './components/DurationPicker'
-import ExecutiveAnalytics from './components/ExecutiveAnalytics'
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
-import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
-import ProfileView from './components/ProfileView'
-import QuoteModal from './components/QuoteModal'
 import ScreenEdgeFlash from './components/ScreenEdgeFlash'
-import SettingsView from './components/SettingsView'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
-import { PRESET_AVATARS } from './lib/avatars'
 import { DEFAULT_WORK_SCHEDULE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
 import { suctionClose } from './lib/modalSuction'
@@ -40,6 +29,17 @@ import {
 import { supabase } from './lib/supabase'
 import { applyThemeToDocument, DEFAULT_THEME } from './lib/theme'
 import { checkCredentialsAvailability, logUserRegistration, normalizeUsername } from './lib/userLog'
+
+const AppFarewellSplash = lazy(() => import('./components/AppFarewellSplash'))
+const AppLockScreen = lazy(() => import('./components/AppLockScreen'))
+const AuthScreen = lazy(() => import('./components/AuthScreen'))
+const BalanceExportModal = lazy(() => import('./components/BalanceExportModal'))
+const CalendarNotes = lazy(() => import('./components/CalendarNotes'))
+const ExecutiveAnalytics = lazy(() => import('./components/ExecutiveAnalytics'))
+const PermissionsModal = lazy(() => import('./components/PermissionsModal'))
+const ProfileView = lazy(() => import('./components/ProfileView'))
+const QuoteModal = lazy(() => import('./components/QuoteModal'))
+const SettingsView = lazy(() => import('./components/SettingsView'))
 
 gsap.registerPlugin(useGSAP)
 
@@ -218,13 +218,15 @@ export default function App() {
 
   if (farewellName !== null) {
     return (
-      <AppFarewellSplash
-        displayName={farewellName === 'usuario' ? '' : farewellName}
-        onComplete={() => {
-          setFarewellName(null)
-          performSignOut()
-        }}
-      />
+      <Suspense fallback={null}>
+        <AppFarewellSplash
+          displayName={farewellName === 'usuario' ? '' : farewellName}
+          onComplete={() => {
+            setFarewellName(null)
+            performSignOut()
+          }}
+        />
+      </Suspense>
     )
   }
 
@@ -237,7 +239,11 @@ export default function App() {
   }
 
   if (!session?.user) {
-    return <AuthScreen onOfflineAuth={(u) => setSession({ user: u })} />
+    return (
+      <Suspense fallback={<AppLoadingOverlay visible={true} message="Cargando acceso..." />}>
+        <AuthScreen onOfflineAuth={(u) => setSession({ user: u })} />
+      </Suspense>
+    )
   }
 
   if (mustResetPwd) {
@@ -274,18 +280,24 @@ export default function App() {
   const lockCfg = getAppLockConfig(session.user.id)
   if (!appUnlocked && (lockCfg.pinEnabled || lockCfg.biometricEnabled)) {
     return (
-      <AppLockScreen
-        config={lockCfg}
-        onUnlock={() => setAppUnlocked(true)}
-        onSignOut={() => {
-          setAppUnlocked(false)
-          handleSignOut()
-        }}
-      />
+      <Suspense fallback={null}>
+        <AppLockScreen
+          config={lockCfg}
+          onUnlock={() => setAppUnlocked(true)}
+          onSignOut={() => {
+            setAppUnlocked(false)
+            handleSignOut()
+          }}
+        />
+      </Suspense>
     )
   }
 
-  return <Dashboard user={session.user} onSignOut={() => handleSignOut(true)} />
+  return (
+    <Suspense fallback={null}>
+      <Dashboard user={session.user} onSignOut={() => handleSignOut(true)} />
+    </Suspense>
+  )
 }
 
 function ForceResetPasswordStep({ user, onDone, onCancel }) {
@@ -487,7 +499,6 @@ function Dashboard({ user, onSignOut }) {
       return false
     }
   })
-  const [search, setSearch] = useState('')
   const [showNewOrder, setShowNewOrder] = useState(false)
   const [rescheduleId, setRescheduleId] = useState(null)
   const [rescheduleValue, setRescheduleValue] = useState('')
@@ -500,10 +511,30 @@ function Dashboard({ user, onSignOut }) {
   const stockBannerElRef = useRef(null)
   const toastBannerElRef = useRef(null)
   const newOrderFormRef = useRef(null)
-  const lenis = useLenis()
+  const flashSeqRef = useRef(0)
 
   const triggerEdgeFlash = (color) => {
-    setFlashEvent({ id: Date.now() + Math.random(), color })
+    flashSeqRef.current += 1
+    setFlashEvent({ id: flashSeqRef.current, color })
+  }
+
+  const notify = (msg) => {
+    setToast(msg)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => {
+      if (toastBannerElRef.current) {
+        gsap.to(toastBannerElRef.current, {
+          y: -34,
+          opacity: 0,
+          scale: 0.96,
+          duration: 0.28,
+          ease: 'power2.in',
+          onComplete: () => setToast(''),
+        })
+      } else {
+        setToast('')
+      }
+    }, 3720)
   }
 
   const triggerStockBanner = (text) => {
@@ -656,25 +687,6 @@ function Dashboard({ user, onSignOut }) {
   const [txAmount, setTxAmount] = useState('')
   const [txDesc, setTxDesc] = useState('')
   const [txSearch, setTxSearch] = useState('')
-
-  const notify = (msg) => {
-    setToast(msg)
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-    toastTimerRef.current = setTimeout(() => {
-      if (toastBannerElRef.current) {
-        gsap.to(toastBannerElRef.current, {
-          y: -34,
-          opacity: 0,
-          scale: 0.96,
-          duration: 0.28,
-          ease: 'power2.in',
-          onComplete: () => setToast(''),
-        })
-      } else {
-        setToast('')
-      }
-    }, 3720)
-  }
 
   // Animación GSAP de entrada desde arriba para el banner rojo de stock bajo
   useGSAP(
@@ -853,20 +865,23 @@ function Dashboard({ user, onSignOut }) {
   const totalInversion = balances.inversionTransferencia + balances.inversionEfectivo
   const totalGanancia = balances.gananciaTransferencia + balances.gananciaEfectivo
 
-  const activeOrders = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return state.orders
-      .filter((o) => o.status !== 'entregado')
-      .filter((o) => !q || o.clientName.toLowerCase().includes(q) || o.productName.toLowerCase().includes(q))
-  }, [state.orders, search])
+  const activeOrders = useMemo(
+    () => state.orders.filter((o) => o.status !== 'entregado'),
+    [state.orders]
+  )
 
-  const deliveredOrders = state.orders.filter((o) => o.status === 'entregado')
-  const totalPorCobrar = state.orders
-    .filter((o) => o.status !== 'entregado')
-    .reduce((sum, o) => sum + Math.max(0, o.totalPrice - o.paidAmount), 0)
+  const deliveredOrders = useMemo(
+    () => state.orders.filter((o) => o.status === 'entregado'),
+    [state.orders]
+  )
 
-  const productsList = Object.values(state.products)
-  const materialsList = Object.values(state.materials)
+  const totalPorCobrar = useMemo(
+    () => activeOrders.reduce((sum, o) => sum + Math.max(0, o.totalPrice - o.paidAmount), 0),
+    [activeOrders]
+  )
+
+  const productsList = useMemo(() => Object.values(state.products), [state.products])
+  const materialsList = useMemo(() => Object.values(state.materials), [state.materials])
   const wholesaleAddonEnabled = Boolean(state.addons?.wholesale)
 
   // Directorio automático de clientes recurrentes (mezcla state.clients + pedidos previos)
@@ -890,7 +905,7 @@ function Dashboard({ user, onSignOut }) {
     if (activeOrders.length > 0) {
       checkTodayDeliveryAlerts(user.id, activeOrders)
     }
-  }, [user.id, activeOrders.length])
+  }, [user.id, activeOrders])
 
   const getEffectiveUnitPrice = (product, qty = 1) => {
     const basePrice = Number(product?.price) || 0
@@ -1445,7 +1460,7 @@ function Dashboard({ user, onSignOut }) {
     meta.name ||
     meta.username ||
     'Mi Cuenta'
-  const currentAvatar = state.avatar || PRESET_AVATARS[0]?.src || '/logo.png'
+  const currentAvatar = state.avatar || defaultAvatarImg || '/logo.png'
 
   const getShortTxLabel = (tx) => {
     if (tx.title) return tx.title
@@ -2404,54 +2419,56 @@ function Dashboard({ user, onSignOut }) {
 
               {renderOrderTimeline()}
 
-              <CalendarNotes
-                notesMap={state.calendarNotes || {}}
-                activeOrders={activeOrders}
-                workSchedule={workSchedule}
-                onChangeCountry={(countryCode) => {
-                  const nextSched = { ...workSchedule, holidayCountry: countryCode }
-                  setState((prev) => ({
-                    ...prev,
-                    workSchedule: nextSched,
-                    orders: recalculateQueue(prev.orders, prev.products, nextSched),
-                    pendingSync: true,
-                  }))
-                  notify('Festivos del país actualizados')
-                }}
-                onAddNote={(dateKey, text) => {
-                  setState((prev) => {
-                    const prevList = prev.calendarNotes?.[dateKey] || []
-                    return {
+              <Suspense fallback={null}>
+                <CalendarNotes
+                  notesMap={state.calendarNotes || {}}
+                  activeOrders={activeOrders}
+                  workSchedule={workSchedule}
+                  onChangeCountry={(countryCode) => {
+                    const nextSched = { ...workSchedule, holidayCountry: countryCode }
+                    setState((prev) => ({
                       ...prev,
-                      calendarNotes: {
-                        ...(prev.calendarNotes || {}),
-                        [dateKey]: [...prevList, { id: `note_${Date.now()}`, text }],
-                      },
+                      workSchedule: nextSched,
+                      orders: recalculateQueue(prev.orders, prev.products, nextSched),
                       pendingSync: true,
-                    }
-                  })
-                  notify('Anotación guardada')
-                }}
-                onDeleteNote={(dateKey, noteId) => {
-                  setState((prev) => {
-                    const prevList = prev.calendarNotes?.[dateKey] || []
-                    return {
-                      ...prev,
-                      calendarNotes: {
-                        ...(prev.calendarNotes || {}),
-                        [dateKey]: prevList.filter((n) => n.id !== noteId),
-                      },
-                      pendingSync: true,
-                    }
-                  })
-                }}
-              />
+                    }))
+                    notify('Festivos del país actualizados')
+                  }}
+                  onAddNote={(dateKey, text) => {
+                    setState((prev) => {
+                      const prevList = prev.calendarNotes?.[dateKey] || []
+                      return {
+                        ...prev,
+                        calendarNotes: {
+                          ...(prev.calendarNotes || {}),
+                          [dateKey]: [...prevList, { id: `note_${Date.now()}`, text }],
+                        },
+                        pendingSync: true,
+                      }
+                    })
+                    notify('Anotación guardada')
+                  }}
+                  onDeleteNote={(dateKey, noteId) => {
+                    setState((prev) => {
+                      const prevList = prev.calendarNotes?.[dateKey] || []
+                      return {
+                        ...prev,
+                        calendarNotes: {
+                          ...(prev.calendarNotes || {}),
+                          [dateKey]: prevList.filter((n) => n.id !== noteId),
+                        },
+                        pendingSync: true,
+                      }
+                    })
+                  }}
+                />
 
-              <ExecutiveAnalytics
-                transactions={state.transactions}
-                orders={state.orders}
-                clients={state.clients || {}}
-              />
+                <ExecutiveAnalytics
+                  transactions={state.transactions}
+                  orders={state.orders}
+                  clients={state.clients || {}}
+                />
+              </Suspense>
             </>
           )}
 
@@ -2791,32 +2808,36 @@ function Dashboard({ user, onSignOut }) {
           )}
 
           {tab === 'perfil' && (
-            <ProfileView
-              user={user}
-              avatarSrc={state.avatar}
-              onSelectAvatar={(src) =>
-                setState((prev) => ({ ...prev, avatar: src, pendingSync: true }))
-              }
-              notify={notify}
-            />
+            <Suspense fallback={null}>
+              <ProfileView
+                user={user}
+                avatarSrc={state.avatar}
+                onSelectAvatar={(src) =>
+                  setState((prev) => ({ ...prev, avatar: src, pendingSync: true }))
+                }
+                notify={notify}
+              />
+            </Suspense>
           )}
 
           {tab === 'configuracion' && (
-            <SettingsView
-              user={user}
-              theme={state.theme}
-              onChangeTheme={(nextTheme) =>
-                setState((prev) => ({ ...prev, theme: nextTheme, pendingSync: true }))
-              }
-              addons={state.addons || { wholesale: false }}
-              onChangeAddons={(nextAddons) =>
-                setState((prev) => ({ ...prev, addons: nextAddons, pendingSync: true }))
-              }
-              onSignOut={onSignOut}
-              notify={notify}
-              onOpenPermissions={() => setShowPerms(true)}
-              onResetAccount={handleResetAccount}
-            />
+            <Suspense fallback={null}>
+              <SettingsView
+                user={user}
+                theme={state.theme}
+                onChangeTheme={(nextTheme) =>
+                  setState((prev) => ({ ...prev, theme: nextTheme, pendingSync: true }))
+                }
+                addons={state.addons || { wholesale: false }}
+                onChangeAddons={(nextAddons) =>
+                  setState((prev) => ({ ...prev, addons: nextAddons, pendingSync: true }))
+                }
+                onSignOut={onSignOut}
+                notify={notify}
+                onOpenPermissions={() => setShowPerms(true)}
+                onResetAccount={handleResetAccount}
+              />
+            </Suspense>
           )}
         </main>
       </div>
@@ -2837,13 +2858,15 @@ function Dashboard({ user, onSignOut }) {
       />
 
       {showQuoteModal && (
-        <QuoteModal
-          companyName={user.user_metadata?.company_name || 'My Balance'}
-          productsList={productsList}
-          getEffectiveUnitPrice={getEffectiveUnitPrice}
-          onClose={() => setShowQuoteModal(false)}
-          notify={notify}
-        />
+        <Suspense fallback={null}>
+          <QuoteModal
+            companyName={user.user_metadata?.company_name || 'My Balance'}
+            productsList={productsList}
+            getEffectiveUnitPrice={getEffectiveUnitPrice}
+            onClose={() => setShowQuoteModal(false)}
+            notify={notify}
+          />
+        </Suspense>
       )}
 
       {showHelpModal && (
@@ -2892,29 +2915,33 @@ function Dashboard({ user, onSignOut }) {
       )}
 
       {showBalanceModal && (
-        <BalanceExportModal
-          companyName={user.user_metadata?.company_name || 'My Balance'}
-          transactions={state.transactions}
-          orders={state.orders}
-          deliveredOrders={deliveredOrders}
-          onClose={() => setShowBalanceModal(false)}
-          notify={notify}
-        />
+        <Suspense fallback={null}>
+          <BalanceExportModal
+            companyName={user.user_metadata?.company_name || 'My Balance'}
+            transactions={state.transactions}
+            orders={state.orders}
+            deliveredOrders={deliveredOrders}
+            onClose={() => setShowBalanceModal(false)}
+            notify={notify}
+          />
+        </Suspense>
       )}
 
       {showPerms && (
-        <PermissionsModal
-          userId={user.id}
-          notify={notify}
-          onClose={() => {
-            try {
-              localStorage.setItem(`my_balance_perms_asked_${user.id}`, '1')
-            } catch {
-              // ignore
-            }
-            setShowPerms(false)
-          }}
-        />
+        <Suspense fallback={null}>
+          <PermissionsModal
+            userId={user.id}
+            notify={notify}
+            onClose={() => {
+              try {
+                localStorage.setItem(`my_balance_perms_asked_${user.id}`, '1')
+              } catch {
+                // ignore
+              }
+              setShowPerms(false)
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Modal Editar Horario de Trabajo (Cronograma) */}

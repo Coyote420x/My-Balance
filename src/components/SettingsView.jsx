@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   getAppLockConfig,
   isBiometricSupported,
@@ -10,7 +10,8 @@ import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_THEME, hexToRgbString, PREMIUM_THEMES, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
 import { suctionClose } from '../lib/modalSuction'
-import ColorPickerModal from './ColorPickerModal'
+
+const ColorPickerModal = lazy(() => import('./ColorPickerModal'))
 
 const CUSTOM_COLOR_GROUPS = [
   {
@@ -591,12 +592,14 @@ export default function SettingsView({
         )}
 
         {activeColorKey && (
-          <ColorPickerModal
-            title={CUSTOM_COLOR_GROUPS.find((g) => g.key === activeColorKey)?.label || 'Elegir color'}
-            hexValue={cfg[activeColorKey] || DEFAULT_THEME[activeColorKey]}
-            onChangeHex={(v) => updateTheme({ [activeColorKey]: v })}
-            onClose={() => setActiveColorKey(null)}
-          />
+          <Suspense fallback={null}>
+            <ColorPickerModal
+              title={CUSTOM_COLOR_GROUPS.find((g) => g.key === activeColorKey)?.label || 'Elegir color'}
+              hexValue={cfg[activeColorKey] || DEFAULT_THEME[activeColorKey]}
+              onChangeHex={(v) => updateTheme({ [activeColorKey]: v })}
+              onClose={() => setActiveColorKey(null)}
+            />
+          </Suspense>
         )}
       </div>
 

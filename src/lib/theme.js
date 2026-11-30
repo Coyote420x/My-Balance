@@ -1,6 +1,10 @@
 export const DEFAULT_THEME = {
   mode: 'light', // 'light' | 'dark' | 'auto'
+  basicEnabled: false,
   presetId: null, // null | one of PRESET_THEMES ids
+  premiumEnabled: false,
+  premiumId: null, // null | one of PREMIUM_THEMES ids
+  premiumBase: 'light', // 'light' | 'dark'
   customEnabled: false,
   color1: '#f5f6fa', // Fondo principal
   color2: '#ffffff', // Tarjetas y cuadros
@@ -12,6 +16,89 @@ export const DEFAULT_THEME = {
   alertColor: '#dc2626', // Egresos, eliminar y alertas
   sidebarColor: '#111528', // Barra lateral (PC)
 }
+
+export const PREMIUM_THEMES = [
+  {
+    id: 'atardecer-rubi',
+    name: 'Atardecer Rubí',
+    stops: ['#74276C', '#C53364', '#FD8263'],
+    primary: '#C53364',
+    primaryHover: '#A82652',
+    sidebar: '#2A1228',
+  },
+  {
+    id: 'nebulosa-violeta',
+    name: 'Nebulosa Violeta',
+    stops: ['#274B74', '#8233C5', '#E963FD'],
+    primary: '#8233C5',
+    primaryHover: '#6B24A8',
+    sidebar: '#1B1433',
+  },
+  {
+    id: 'aurora-solar',
+    name: 'Aurora Solar',
+    stops: ['#879AF2', '#D3208B', '#FDA000'],
+    primary: '#D3208B',
+    primaryHover: '#B41874',
+    sidebar: '#26142B',
+  },
+  {
+    id: 'oceano-mistico',
+    name: 'Océano Místico',
+    stops: ['#8929AD', '#436AAC', '#43B7B8'],
+    primary: '#436AAC',
+    primaryHover: '#35568F',
+    sidebar: '#161D33',
+  },
+  {
+    id: 'esmeralda-boreal',
+    name: 'Esmeralda Boreal',
+    stops: ['#276174', '#33C58E', '#63FD88'],
+    primary: '#27A37A',
+    primaryHover: '#1E8563',
+    sidebar: '#11292C',
+  },
+  {
+    id: 'brisa-tropical',
+    name: 'Brisa Tropical',
+    stops: ['#574BCD', '#2999AD', '#41E975'],
+    primary: '#2999AD',
+    primaryHover: '#207D8E',
+    sidebar: '#142138',
+  },
+  {
+    id: 'ciruela-velvet',
+    name: 'Ciruela Velvet',
+    stops: ['#363553', '#903775', '#E8458B'],
+    primary: '#903775',
+    primaryHover: '#772B60',
+    sidebar: '#22182E',
+  },
+  {
+    id: 'zafiro-electrico',
+    name: 'Zafiro Eléctrico',
+    stops: ['#5C2774', '#335CC5', '#637FFD'],
+    primary: '#335CC5',
+    primaryHover: '#2849A3',
+    sidebar: '#161B38',
+  },
+  {
+    id: 'ambar-citrico',
+    name: 'Ámbar Cítrico',
+    stops: ['#EA5A6F', '#DE791E', '#FCCF3A'],
+    primary: '#DE791E',
+    primaryHover: '#BE6414',
+    sidebar: '#2E1B12',
+  },
+  {
+    id: 'fucsia-coral',
+    name: 'Fucsia Coral',
+    stops: ['#F17B41', '#E05BA2', '#CD4BC9'],
+    primary: '#E05BA2',
+    primaryHover: '#C44589',
+    sidebar: '#2D1628',
+  },
+]
 
 export const PRESET_THEMES = [
   {
@@ -361,6 +448,53 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--fab-inset', 'rgba(255, 255, 255, 0.08)')
   }
 
+  const activePremium =
+    cfg.premiumEnabled && cfg.premiumId
+      ? PREMIUM_THEMES.find((p) => p.id === cfg.premiumId)
+      : null
+
+  if (activePremium) {
+    const grad = `linear-gradient(135deg, ${activePremium.stops[0]} 0%, ${activePremium.stops[1]} 52%, ${activePremium.stops[2]} 100%)`
+    const primaryRgb = hexToRgbString(activePremium.primary)
+    const isDarkBase = cfg.premiumBase === 'dark'
+
+    root.setAttribute('data-premium', 'true')
+    root.style.setProperty('--primary', activePremium.primary)
+    root.style.setProperty('--primary-hover', activePremium.primaryHover)
+    root.style.setProperty('--primary-rgb', primaryRgb)
+    root.style.setProperty('--primary-gradient', grad)
+    root.style.setProperty('--primary-soft', `rgba(${primaryRgb}, ${isDarkBase ? '0.20' : '0.12'})`)
+    root.style.setProperty('--sidebar', activePremium.sidebar)
+    root.style.setProperty('--sidebar-hover', `rgba(${primaryRgb}, 0.24)`)
+    root.style.setProperty('--success', '#10b981')
+    root.style.setProperty('--danger', '#ef4444')
+
+    if (isDarkBase) {
+      root.style.setProperty('--bg', '#0b0e18')
+      root.style.setProperty('--card', '#131828')
+      root.style.setProperty('--surface-sub', '#1b2236')
+      root.style.setProperty('--border', '#26304a')
+      root.style.setProperty('--text', '#f5f7ff')
+      root.style.setProperty('--muted', '#9aa6c2')
+      root.style.setProperty('--topbar-bg', 'rgba(11, 14, 24, 0.92)')
+      root.style.setProperty('--money-color', '#f5f7ff')
+      setDarkSemantic()
+    } else {
+      root.style.setProperty('--bg', '#f7f8fc')
+      root.style.setProperty('--card', '#ffffff')
+      root.style.setProperty('--surface-sub', '#f2f4fa')
+      root.style.setProperty('--border', '#e4e7f2')
+      root.style.setProperty('--text', '#141726')
+      root.style.setProperty('--muted', '#646b82')
+      root.style.setProperty('--topbar-bg', 'rgba(247, 248, 252, 0.92)')
+      root.style.setProperty('--money-color', '#141726')
+      setLightSemantic()
+    }
+    return
+  }
+
+  root.removeAttribute('data-premium')
+
   if (cfg.customEnabled) {
     const bgDark = isColorDark(cfg.color1)
     const cardDark = isColorDark(cfg.color2)
@@ -379,6 +513,7 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--primary', cfg.color3)
     root.style.setProperty('--primary-hover', cfg.color3)
     root.style.setProperty('--primary-rgb', primaryRgb)
+    root.style.setProperty('--primary-gradient', cfg.color3)
     root.style.setProperty('--primary-soft', `rgba(${primaryRgb}, 0.14)`)
     root.style.setProperty('--text', textHex)
     root.style.setProperty('--muted', mutedHex)
@@ -402,9 +537,10 @@ export function applyThemeToDocument(themeConfig) {
     return
   }
 
-  const activePreset = cfg.presetId
-    ? PRESET_THEMES.find((p) => p.id === cfg.presetId)
-    : null
+  const activePreset =
+    (cfg.basicEnabled || cfg.presetId) && cfg.presetId
+      ? PRESET_THEMES.find((p) => p.id === cfg.presetId)
+      : null
 
   if (activePreset) {
     root.style.setProperty('--bg', activePreset.bg)
@@ -412,6 +548,7 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--primary', activePreset.primary)
     root.style.setProperty('--primary-hover', activePreset.primaryHover)
     root.style.setProperty('--primary-rgb', hexToRgbString(activePreset.primary))
+    root.style.setProperty('--primary-gradient', activePreset.primary)
     root.style.setProperty('--primary-soft', activePreset.primarySoft)
     root.style.setProperty('--text', activePreset.text)
     root.style.setProperty('--muted', activePreset.muted)
@@ -433,6 +570,7 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--primary', '#7c83ff')
     root.style.setProperty('--primary-hover', '#676ef2')
     root.style.setProperty('--primary-rgb', '124, 131, 255')
+    root.style.setProperty('--primary-gradient', '#7c83ff')
     root.style.setProperty('--primary-soft', 'rgba(124, 131, 255, 0.16)')
     root.style.setProperty('--text', '#f3f6fc')
     root.style.setProperty('--muted', '#94a3b8')
@@ -451,6 +589,7 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--primary', '#5b5ce6')
     root.style.setProperty('--primary-hover', '#4a4bd4')
     root.style.setProperty('--primary-rgb', '91, 92, 230')
+    root.style.setProperty('--primary-gradient', '#5b5ce6')
     root.style.setProperty('--primary-soft', '#eef0ff')
     root.style.setProperty('--text', '#111827')
     root.style.setProperty('--muted', '#6b7280')

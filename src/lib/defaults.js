@@ -43,6 +43,9 @@ export const INITIAL_STATE = {
   },
   workSchedule: DEFAULT_WORK_SCHEDULE,
   calendarNotes: {},
+  addons: {
+    wholesale: false,
+  },
   avatar: null,
   theme: {
     mode: 'light',

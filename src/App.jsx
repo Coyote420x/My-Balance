@@ -541,6 +541,23 @@ function Dashboard({ user, onSignOut }) {
 
   const productsList = Object.values(state.products)
   const materialsList = Object.values(state.materials)
+  const wholesaleAddonEnabled = Boolean(state.addons?.wholesale)
+
+  const getEffectiveUnitPrice = (product, qty = 1) => {
+    const basePrice = Number(product?.price) || 0
+    if (!wholesaleAddonEnabled || !product) {
+      return { unitPrice: basePrice, priceMode: 'normal' }
+    }
+    const minQty = Number(product.wholesaleMinQty) || 0
+    const whPrice = Number(product.wholesalePrice) || 0
+    if (minQty > 0 && whPrice > 0 && qty >= minQty) {
+      return { unitPrice: whPrice, priceMode: 'wholesale' }
+    }
+    if (product.discountEnabled && Number(product.discountPrice) > 0) {
+      return { unitPrice: Number(product.discountPrice), priceMode: 'discount' }
+    }
+    return { unitPrice: basePrice, priceMode: 'normal' }
+  }
 
   // Crear pedido con UN SOLO movimiento de abono
   const handleCreateOrder = (e) => {
@@ -554,7 +571,8 @@ function Dashboard({ user, onSignOut }) {
     }
 
     const qty = Math.max(1, Math.floor(Number(orderQty) || 1))
-    const total = Number(product.price) * qty
+    const { unitPrice, priceMode } = getEffectiveUnitPrice(product, qty)
+    const total = unitPrice * qty
     const paid = Math.min(total, Math.max(0, Number(deposit) || 0))
     const invTarget = (Number(product.investmentCost) || 0) * qty
     const orderId = `ord_${Date.now()}`
@@ -812,6 +830,10 @@ function Dashboard({ user, onSignOut }) {
       price: Number(productModal.price) || 0,
       investmentCost: Number(productModal.investmentCost) || 0,
       durationHours: Number(productModal.durationHours) || 5,
+      wholesaleMinQty: Number(productModal.wholesaleMinQty) || 0,
+      wholesalePrice: Number(productModal.wholesalePrice) || 0,
+      discountEnabled: Boolean(productModal.discountEnabled),
+      discountPrice: Number(productModal.discountPrice) || 0,
       recipe: cleanRecipe,
     }
     setState((prev) => ({
@@ -1458,7 +1480,8 @@ function Dashboard({ user, onSignOut }) {
                   {(() => {
                     const selProd = state.products[productId || productsList[0]?.id]
                     const qtyNum = Math.max(1, Math.floor(Number(orderQty) || 1))
-                    const estTotal = selProd ? Number(selProd.price) * qtyNum : 0
+                    const { unitPrice, priceMode } = getEffectiveUnitPrice(selProd, qtyNum)
+                    const estTotal = selProd ? unitPrice * qtyNum : 0
                     const estHours = selProd ? (Number(selProd.durationHours) || 5) * qtyNum : 0
                     return (
                       <>
@@ -1471,18 +1494,32 @@ function Dashboard({ user, onSignOut }) {
                           <div
                             style={{
                               marginTop: 8,
-                              padding: '8px 11px',
+                              padding: '9px 11px',
                               borderRadius: 10,
                               background: 'var(--surface-sub)',
                               border: '1px solid var(--border)',
                               fontSize: 12,
                               display: 'flex',
-                              justifyContent: 'space-between',
-                              gap: 8,
+                              flexDirection: 'column',
+                              gap: 6,
                             }}
                           >
-                            <span>Total: <strong>{formatCOP(estTotal)}</strong></span>
-                            <span>Tiempo: <strong>{estHours}h laborales</strong></span>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                              <span>Total: <strong>{formatCOP(estTotal)}</strong></span>
+                              <span>Tiempo: <strong>{estHours}h laborales</strong></span>
+                            </div>
+                            {priceMode === 'wholesale' && (
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <span className="badge badge-primary">Precio al por mayor aplicado</span>
+                                <span className="muted" style={{ fontSize: 11 }}>{formatCOP(unitPrice)} c/u</span>
+                              </div>
+                            )}
+                            {priceMode === 'discount' && (
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <span className="badge badge-success">Descuento aplicado</span>
+                                <span className="muted" style={{ fontSize: 11 }}>{formatCOP(unitPrice)} c/u</span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </>
@@ -1852,6 +1889,10 @@ function Dashboard({ user, onSignOut }) {
                         price: String(p.price ?? ''),
                         investmentCost: String(p.investmentCost ?? ''),
                         durationHours: String(p.durationHours ?? ''),
+                        wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
+                        wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
+                        discountEnabled: Boolean(p.discountEnabled),
+                        discountPrice: p.discountPrice ? String(p.discountPrice) : '',
                         recipe: { ...(p.recipe || {}) },
                       })
                     }}
@@ -1875,6 +1916,10 @@ function Dashboard({ user, onSignOut }) {
                               price: String(p.price ?? ''),
                               investmentCost: String(p.investmentCost ?? ''),
                               durationHours: String(p.durationHours ?? ''),
+                              wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
+                              wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
+                              discountEnabled: Boolean(p.discountEnabled),
+                              discountPrice: p.discountPrice ? String(p.discountPrice) : '',
                               recipe: { ...(p.recipe || {}) },
                             })
                           }}
@@ -1901,6 +1946,20 @@ function Dashboard({ user, onSignOut }) {
                     <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
                       Precio: <strong>{formatCOP(p.price)}</strong> · Inversión: <strong>{formatCOP(p.investmentCost)}</strong>
                     </div>
+                    {wholesaleAddonEnabled && (p.wholesalePrice > 0 || (p.discountEnabled && p.discountPrice > 0)) && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                        {p.wholesaleMinQty > 0 && p.wholesalePrice > 0 && (
+                          <span className="badge badge-primary">
+                            Al por mayor ({p.wholesaleMinQty}+ uds): {formatCOP(p.wholesalePrice)}
+                          </span>
+                        )}
+                        {p.discountEnabled && p.discountPrice > 0 && (
+                          <span className="badge badge-success">
+                            En descuento: {formatCOP(p.discountPrice)}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {Object.keys(p.recipe || {}).length > 0 && (
                       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                         Insumos:{' '}
@@ -1932,6 +1991,10 @@ function Dashboard({ user, onSignOut }) {
               theme={state.theme}
               onChangeTheme={(nextTheme) =>
                 setState((prev) => ({ ...prev, theme: nextTheme, pendingSync: true }))
+              }
+              addons={state.addons || { wholesale: false }}
+              onChangeAddons={(nextAddons) =>
+                setState((prev) => ({ ...prev, addons: nextAddons, pendingSync: true }))
               }
               onSignOut={onSignOut}
               notify={notify}
@@ -2479,6 +2542,58 @@ function Dashboard({ user, onSignOut }) {
               value={productModal.durationHours}
               onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
             />
+
+            {wholesaleAddonEnabled && (
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
+                <strong style={{ fontSize: 12 }}>Al por mayor y Descuentos</strong>
+                <div className="grid-2" style={{ marginTop: 6 }}>
+                  <div>
+                    <label className="label" style={{ marginTop: 0 }}>Cantidad mínima</label>
+                    <NumericInput
+                      useThousands={false}
+                      value={productModal.wholesaleMinQty || ''}
+                      onChange={(v) => setProductModal({ ...productModal, wholesaleMinQty: v })}
+                    />
+                  </div>
+                  <div>
+                    <label className="label" style={{ marginTop: 0 }}>Precio al por mayor</label>
+                    <NumericInput
+                      prefix="$"
+                      value={productModal.wholesalePrice || ''}
+                      onChange={(v) => setProductModal({ ...productModal, wholesalePrice: v })}
+                    />
+                  </div>
+                </div>
+
+                <div className="row-between" style={{ marginTop: 12 }}>
+                  <div>
+                    <strong style={{ fontSize: 12 }}>Producto en descuento</strong>
+                    <div className="muted" style={{ fontSize: 11 }}>Aplica precio promocional automáticamente</div>
+                  </div>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(productModal.discountEnabled)}
+                      onChange={(e) =>
+                        setProductModal({ ...productModal, discountEnabled: e.target.checked })
+                      }
+                    />
+                    <span className="switch-slider" />
+                  </label>
+                </div>
+
+                {productModal.discountEnabled && (
+                  <div style={{ marginTop: 8 }}>
+                    <label className="label" style={{ marginTop: 0 }}>Precio con descuento (c/u)</label>
+                    <NumericInput
+                      prefix="$"
+                      value={productModal.discountPrice || ''}
+                      onChange={(v) => setProductModal({ ...productModal, discountPrice: v })}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             <label className="label">Insumos requeridos</label>
             {materialsList.length === 0 ? (

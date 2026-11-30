@@ -9,6 +9,7 @@
   --primary: #5b5ce6;
   --primary-hover: #4a4bd4;
   --primary-rgb: 91, 92, 230;
+  --primary-gradient: #5b5ce6;
   --primary-soft: #eef0ff;
   --fab-surface: rgba(255, 255, 255, 0.95);
   --fab-icon: #4b5563;
@@ -1606,4 +1607,31 @@ body {
   font-weight: 700;
   line-height: 1.2;
   color: var(--text);
+}
+
+/* Premium Gradient Theme Styling */
+[data-premium='true'] .btn-primary,
+[data-premium='true'] .chip-option.active,
+[data-premium='true'] .fab-new-order-btn,
+[data-premium='true'] .fab-new-order-label,
+[data-premium='true'] .fab-home-btn.open,
+[data-premium='true'] .fab-outside-label.highlight,
+[data-premium='true'] .cal-day.selected:not(.has-orders),
+[data-premium='true'] .switch input:checked + .switch-slider {
+  background: var(--primary-gradient);
+  border-color: transparent;
+}
+
+[data-premium='true'] .page-title {
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.premium-gradient-box {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.14);
 }

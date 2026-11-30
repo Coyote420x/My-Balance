@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
-import { DEFAULT_THEME, hexToRgbString, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
+import { DEFAULT_THEME, hexToRgbString, PREMIUM_THEMES, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
 import ColorPickerModal from './ColorPickerModal'
 
 const CUSTOM_COLOR_GROUPS = [
@@ -180,6 +180,8 @@ export default function SettingsView({
   user,
   theme,
   onChangeTheme,
+  addons,
+  onChangeAddons,
   onSignOut,
   notify,
   onOpenPermissions,
@@ -254,22 +256,51 @@ export default function SettingsView({
             <button
               key={m.id}
               type="button"
-              className={`btn ${!cfg.customEnabled && !cfg.presetId && cfg.mode === m.id ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => updateTheme({ mode: m.id, presetId: null, customEnabled: false })}
+              className={`btn ${!cfg.customEnabled && !cfg.basicEnabled && !cfg.premiumEnabled && !cfg.presetId && cfg.mode === m.id ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() =>
+                updateTheme({
+                  mode: m.id,
+                  basicEnabled: false,
+                  presetId: null,
+                  premiumEnabled: false,
+                  premiumId: null,
+                  customEnabled: false,
+                })
+              }
             >
               {m.label}
             </button>
           ))}
         </div>
 
-        <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-          <strong style={{ fontSize: 13 }}>Temas básicos</strong>
-          <div className="muted" style={{ fontSize: 11, marginBottom: 10 }}>
-            Paletas elegantes diseñadas para adaptar la app a la identidad de tu empresa
+        {/* Temas básicos (activable para ahorrar espacio) */}
+        <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <div>
+            <strong style={{ fontSize: 13 }}>Temas básicos</strong>
+            <div className="muted" style={{ fontSize: 11 }}>13 paletas elegantes para la identidad de tu empresa</div>
           </div>
-          <div className="preset-theme-grid">
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={Boolean(cfg.basicEnabled || (cfg.presetId && !cfg.premiumEnabled && !cfg.customEnabled))}
+              onChange={(e) => {
+                const on = e.target.checked
+                updateTheme({
+                  basicEnabled: on,
+                  presetId: on ? cfg.presetId || PRESET_THEMES[0].id : null,
+                  premiumEnabled: on ? false : cfg.premiumEnabled,
+                  customEnabled: on ? false : cfg.customEnabled,
+                })
+              }}
+            />
+            <span className="switch-slider" />
+          </label>
+        </div>
+
+        {(cfg.basicEnabled || (cfg.presetId && !cfg.premiumEnabled && !cfg.customEnabled)) && (
+          <div className="preset-theme-grid" style={{ marginTop: 12 }}>
             {PRESET_THEMES.map((preset) => {
-              const isSelected = !cfg.customEnabled && cfg.presetId === preset.id
+              const isSelected = !cfg.customEnabled && !cfg.premiumEnabled && cfg.presetId === preset.id
               return (
                 <button
                   key={preset.id}
@@ -278,7 +309,14 @@ export default function SettingsView({
                   style={{
                     borderColor: isSelected ? preset.primary : 'transparent',
                   }}
-                  onClick={() => updateTheme({ presetId: preset.id, customEnabled: false })}
+                  onClick={() =>
+                    updateTheme({
+                      basicEnabled: true,
+                      presetId: preset.id,
+                      premiumEnabled: false,
+                      customEnabled: false,
+                    })
+                  }
                 >
                   <div className="preset-diagonal-box" aria-hidden="true">
                     <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">
@@ -293,18 +331,105 @@ export default function SettingsView({
               )
             })}
           </div>
+        )}
+
+        {/* Temas Premium con degradado (activable, versión Clara y Oscura) */}
+        <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <div>
+            <strong style={{ fontSize: 13 }}>Temas Premium</strong>
+            <div className="muted" style={{ fontSize: 11 }}>Degradados exclusivos en versión clara y oscura</div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={Boolean(cfg.premiumEnabled)}
+              onChange={(e) => {
+                const on = e.target.checked
+                updateTheme({
+                  premiumEnabled: on,
+                  premiumId: on ? cfg.premiumId || PREMIUM_THEMES[0].id : null,
+                  basicEnabled: on ? false : cfg.basicEnabled,
+                  presetId: on ? null : cfg.presetId,
+                  customEnabled: on ? false : cfg.customEnabled,
+                })
+              }}
+            />
+            <span className="switch-slider" />
+          </label>
         </div>
 
-        <div className="row-between" style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+        {cfg.premiumEnabled && (
+          <div style={{ marginTop: 12 }}>
+            <div className="chip-box" style={{ marginTop: 0, marginBottom: 10 }}>
+              <button
+                type="button"
+                className={`chip-option ${(cfg.premiumBase || 'light') === 'light' ? 'active' : ''}`}
+                onClick={() => updateTheme({ premiumBase: 'light' })}
+              >
+                Base Clara
+              </button>
+              <button
+                type="button"
+                className={`chip-option ${cfg.premiumBase === 'dark' ? 'active' : ''}`}
+                onClick={() => updateTheme({ premiumBase: 'dark' })}
+              >
+                Base Oscura
+              </button>
+            </div>
+
+            <div className="preset-theme-grid">
+              {PREMIUM_THEMES.map((prem) => {
+                const isSelected = cfg.premiumEnabled && cfg.premiumId === prem.id
+                const grad = `linear-gradient(135deg, ${prem.stops[0]} 0%, ${prem.stops[1]} 52%, ${prem.stops[2]} 100%)`
+                return (
+                  <button
+                    key={prem.id}
+                    type="button"
+                    className={`preset-theme-card ${isSelected ? 'active' : ''}`}
+                    style={{
+                      borderColor: isSelected ? prem.primary : 'transparent',
+                    }}
+                    onClick={() =>
+                      updateTheme({
+                        premiumEnabled: true,
+                        premiumId: prem.id,
+                        basicEnabled: false,
+                        presetId: null,
+                        customEnabled: false,
+                      })
+                    }
+                  >
+                    <div
+                      className="premium-gradient-box"
+                      style={{ background: grad }}
+                      aria-hidden="true"
+                    />
+                    <span className="preset-theme-name">{prem.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div>
             <strong style={{ fontSize: 13 }}>Colores personalizados (Custom)</strong>
-            <div className="muted" style={{ fontSize: 11 }}>Activa para editar fondo, tarjetas y barras</div>
+            <div className="muted" style={{ fontSize: 11 }}>Activa para editar cada grupo de colores a tu gusto</div>
           </div>
           <label className="switch">
             <input
               type="checkbox"
               checked={Boolean(cfg.customEnabled)}
-              onChange={(e) => updateTheme({ customEnabled: e.target.checked, presetId: e.target.checked ? null : cfg.presetId })}
+              onChange={(e) => {
+                const on = e.target.checked
+                updateTheme({
+                  customEnabled: on,
+                  basicEnabled: on ? false : cfg.basicEnabled,
+                  presetId: on ? null : cfg.presetId,
+                  premiumEnabled: on ? false : cfg.premiumEnabled,
+                })
+              }}
             />
             <span className="switch-slider" />
           </label>
@@ -341,6 +466,31 @@ export default function SettingsView({
             onClose={() => setActiveColorKey(null)}
           />
         )}
+      </div>
+
+      <div className="card">
+        <h3 className="card-title">Complementos</h3>
+        <div className="card-sub">Activa funciones avanzadas solo cuando tu negocio las necesite</div>
+
+        <div className="row-between" style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+          <div>
+            <strong style={{ fontSize: 13 }}>Al por mayor</strong>
+            <div className="muted" style={{ fontSize: 11 }}>
+              Precio automático al por mayor según cantidad mínima y descuentos por producto
+            </div>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={Boolean(addons?.wholesale)}
+              onChange={(e) => {
+                onChangeAddons?.({ ...(addons || {}), wholesale: e.target.checked })
+                notify(e.target.checked ? 'Complemento Al por mayor activado' : 'Complemento Al por mayor desactivado')
+              }}
+            />
+            <span className="switch-slider" />
+          </label>
+        </div>
       </div>
 
       <div className="card">

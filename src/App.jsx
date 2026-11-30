@@ -733,14 +733,14 @@ function Dashboard({ user, onSignOut }) {
     { dependencies: [tab] }
   )
 
-  // Animación GSAP suave al desplegar el formulario de Agendar Nuevo Pedido
+  // Animación GSAP suave al desplegar el modal de Agendar Nuevo Pedido
   useGSAP(
     () => {
       if (!showNewOrder || !newOrderFormRef.current) return
       gsap.fromTo(
         newOrderFormRef.current,
-        { opacity: 0, y: -18, scale: 0.97, filter: 'blur(5px)' },
-        { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.38, ease: 'power3.out', clearProps: 'filter,transform' }
+        { opacity: 0, y: 24, scale: 0.95, filter: 'blur(6px)' },
+        { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.36, ease: 'power3.out', clearProps: 'filter,transform' }
       )
     },
     { dependencies: [showNewOrder] }
@@ -2014,13 +2014,32 @@ function Dashboard({ user, onSignOut }) {
           )}
 
           {showNewOrder && (
-            <form ref={newOrderFormRef} className="card" onSubmit={handleCreateOrder} style={{ borderColor: 'var(--primary)' }}>
-              <h3 className="card-title">Agendar Nuevo Pedido</h3>
-              {productsList.length === 0 ? (
-                <div className="muted" style={{ padding: '12px 0' }}>
-                  Aún no has creado productos. Ve a la sección <strong>Productos</strong> y agrega el primero.
+            <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowNewOrder(false))}>
+              <form
+                ref={newOrderFormRef}
+                className="receipt-card"
+                style={{ maxWidth: 460, maxHeight: '90vh', overflowY: 'auto' }}
+                onClick={(e) => e.stopPropagation()}
+                onSubmit={handleCreateOrder}
+              >
+                <div className="row-between" style={{ marginBottom: 8 }}>
+                  <div>
+                    <h3 className="card-title" style={{ margin: 0 }}>Agendar Nuevo Pedido</h3>
+                    <div className="card-sub" style={{ marginTop: 2 }}>Registra uno o varios productos en tu cola</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={(e) => suctionClose(e, () => setShowNewOrder(false))}
+                  >
+                    Cerrar
+                  </button>
                 </div>
-              ) : (
+                {productsList.length === 0 ? (
+                  <div className="muted" style={{ padding: '12px 0' }}>
+                    Aún no has creado productos. Ve a la sección <strong>Productos</strong> y agrega el primero.
+                  </div>
+                ) : (
                 <>
                   <label className="label">Cliente</label>
                   <input
@@ -2326,7 +2345,12 @@ function Dashboard({ user, onSignOut }) {
                     onChange={(e) => setNotes(e.target.value)}
                   />
                   <div className="row-between" style={{ marginTop: 14, gap: 8 }}>
-                    <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowNewOrder(false)}>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      style={{ flex: 1 }}
+                      onClick={(e) => suctionClose(e, () => setShowNewOrder(false))}
+                    >
                       Cancelar
                     </button>
                     <button className="btn btn-primary" style={{ flex: 1 }} type="submit">
@@ -2335,7 +2359,8 @@ function Dashboard({ user, onSignOut }) {
                   </div>
                 </>
               )}
-            </form>
+              </form>
+            </div>
           )}
 
           {tab === 'panel' && (
@@ -2806,14 +2831,7 @@ function Dashboard({ user, onSignOut }) {
         avatarSrc={currentAvatar}
         onNewOrder={() => {
           if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
-          setShowNewOrder((prev) => {
-            const next = !prev
-            if (next) {
-              if (lenis) lenis.scrollTo(0, { duration: 0.75 })
-              else window.scrollTo({ top: 0 })
-            }
-            return next
-          })
+          setShowNewOrder((prev) => !prev)
         }}
         onOpenQuote={() => setShowQuoteModal(true)}
       />

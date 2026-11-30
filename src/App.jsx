@@ -1522,11 +1522,6 @@ function Dashboard({ user, onSignOut }) {
               </div>
             </div>
             <div className="topbar-actions">
-              <input
-                className="search-input"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
               <span className={`sync-pill ${state.pendingSync ? 'pending' : 'ok'}`}>
                 {state.pendingSync ? 'En teléfono' : 'Sincronizado'}
               </span>

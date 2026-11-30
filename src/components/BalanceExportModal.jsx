@@ -5,11 +5,12 @@ import { formatCOP } from '../lib/storage'
 export default function BalanceExportModal({
   companyName,
   transactions = [],
+  orders = [],
   deliveredOrders = [],
-  splitConfig = { inversionPct: 40, gananciaPct: 60 },
   onClose,
   notify,
 }) {
+  const brandTitle = String(companyName || '').trim() || 'My Balance'
   const today = new Date()
   const isoToday = today.toISOString().slice(0, 10)
   const monthAgo = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10)
@@ -51,120 +52,194 @@ export default function BalanceExportModal({
       return d >= start && d <= end
     })
 
-    let ingresos = 0
-    let egresos = 0
-    let transf = 0
-    let efectivo = 0
-
-    for (const tx of filteredTxs) {
-      if (tx.type === 'ingreso') {
-        ingresos += Number(tx.amount) || 0
-        if (tx.method === 'efectivo') efectivo += Number(tx.amount) || 0
-        else transf += Number(tx.amount) || 0
-      } else {
-        egresos += Number(tx.amount) || 0
-      }
+    const invRemByOrderId = {}
+    const invRemByKey = {}
+    for (const o of orders) {
+      const invCost = Math.max(0, Number(o.investmentCost) || 0)
+      invRemByOrderId[o.id] = invCost
+      const legacyKey = `${o.clientName}__${o.productName}`
+      invRemByKey[legacyKey] = (invRemByKey[legacyKey] || 0) + invCost
     }
 
-    const neto = ingresos - egresos
-    const inversion = Math.round((neto * splitConfig.inversionPct) / 100)
-    const ganancia = neto - inversion
+    let ingresos = 0
+    let egresos = 0
+    let transfIn = 0
+    let transfOut = 0
+    let efectIn = 0
+    let efectOut = 0
+    let inversion = 0
+    let ganancia = 0
+    let extraIngresos = 0
+    let extraEgresos = 0
+    const extraList = []
+
+    const chronological = [...filteredTxs].reverse()
+    for (const tx of chronological) {
+      const amount = Number(tx.amount) || 0
+      const sign = tx.type === 'ingreso' ? 1 : -1
+      const isTransf = tx.method === 'transferencia' || tx.method === 'cuenta'
+      const isOrderTx = tx.kind === 'Abono' || tx.kind === 'Pago'
+
+      if (tx.type === 'ingreso') {
+        ingresos += amount
+        if (isTransf) transfIn += amount
+        else efectIn += amount
+      } else {
+        egresos += amount
+        if (isTransf) transfOut += amount
+        else efectOut += amount
+      }
+
+      if (isOrderTx && tx.type === 'ingreso') {
+        let invPart = 0
+        if (tx.orderId && invRemByOrderId[tx.orderId] !== undefined) {
+          invPart = Math.min(amount, invRemByOrderId[tx.orderId])
+          invRemByOrderId[tx.orderId] -= invPart
+        } else {
+          const baseProd = String(tx.productName || '').replace(/\s×\d+$/, '')
+          const legacyKey = `${tx.clientName}__${baseProd}`
+          const avail = invRemByKey[legacyKey] || 0
+          invPart = Math.min(amount, avail)
+          invRemByKey[legacyKey] = avail - invPart
+        }
+        const ganPart = amount - invPart
+        inversion += invPart
+        ganancia += ganPart
+      } else {
+        const targetBucket = tx.bucket || (tx.type === 'egreso' ? 'inversion' : 'ganancia')
+        if (targetBucket === 'inversion') inversion += sign * amount
+        else ganancia += sign * amount
+
+        if (tx.type === 'ingreso') extraIngresos += amount
+        else extraEgresos += amount
+        extraList.push(tx)
+      }
+    }
 
     return {
       ingresos,
       egresos,
-      neto,
+      neto: ingresos - egresos,
       inversion,
       ganancia,
-      transf,
-      efectivo,
+      transfIn,
+      transfOut,
+      efectIn,
+      efectOut,
+      extraIngresos,
+      extraEgresos,
+      extraCount: extraList.length,
       txCount: filteredTxs.length,
       deliveredCount: filteredDelivered.length,
     }
-  }, [transactions, deliveredOrders, start, end, splitConfig])
+  }, [transactions, orders, deliveredOrders, start, end])
 
-  const maxBar = Math.max(1, stats.ingresos, stats.egresos, Math.max(0, stats.neto))
-  const totalMedio = Math.max(1, stats.transf + stats.efectivo)
-  const transfPct = Math.round((stats.transf / totalMedio) * 100)
-  const efectPct = 100 - transfPct
+  const maxBar = Math.max(1, stats.ingresos, stats.egresos, Math.max(0, stats.ganancia), Math.max(0, stats.inversion))
 
-  const handleDownloadReport = () => {
-    vibrateSoft(10)
-    const w = 800
-    const h = 920
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')
+  const buildReportBlob = () =>
+    new Promise((resolve) => {
+      const w = 820
+      const h = 1140
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
 
-    ctx.fillStyle = '#ffffff'
-    ctx.fillRect(0, 0, w, h)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, w, h)
 
-    ctx.fillStyle = '#111528'
-    ctx.fillRect(0, 0, w, 140)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-    ctx.fillText(`Balance · ${companyName || 'My Balance'}`, 48, 66)
-    ctx.fillStyle = '#a5b4fc'
-    ctx.font = '600 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-    ctx.fillText(`Período: ${periodLabel}`, 48, 104)
-
-    const rows = [
-      ['Ingresos totales', formatCOP(stats.ingresos), '#065f46'],
-      ['Egresos totales', formatCOP(stats.egresos), '#991b1b'],
-      ['Balance neto', formatCOP(stats.neto), '#111827'],
-      [`Inversión (${splitConfig.inversionPct}%)`, formatCOP(stats.inversion), '#5b5ce6'],
-      [`Ganancia (${splitConfig.gananciaPct}%)`, formatCOP(stats.ganancia), '#047857'],
-      ['Pedidos entregados', `${stats.deliveredCount}`, '#111827'],
-      ['Movimientos registrados', `${stats.txCount}`, '#111827'],
-    ]
-
-    let y = 200
-    for (const [label, val, color] of rows) {
-      ctx.fillStyle = '#6b7280'
-      ctx.font = '500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
+      ctx.fillStyle = '#111528'
+      ctx.fillRect(0, 0, w, 140)
+      ctx.fillStyle = '#ffffff'
+      ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
       ctx.textAlign = 'left'
-      ctx.fillText(label, 48, y)
-      ctx.fillStyle = color
-      ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-      ctx.textAlign = 'right'
-      ctx.fillText(val, w - 48, y)
-      y += 58
-    }
+      ctx.fillText(`Balance · ${brandTitle}`, 48, 66)
+      ctx.fillStyle = '#a5b4fc'
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
+      ctx.fillText(`Período: ${periodLabel}`, 48, 104)
 
-    // Gráfica de barras en el PNG
-    const chartY = 650
-    const bars = [
-      { label: 'Ingresos', val: stats.ingresos, color: '#10b981' },
-      { label: 'Egresos', val: stats.egresos, color: '#ef4444' },
-      { label: 'Neto', val: Math.max(0, stats.neto), color: '#5b5ce6' },
-    ]
-    bars.forEach((b, i) => {
-      const bx = 90 + i * 230
-      const bh = Math.round((b.val / maxBar) * 150)
-      ctx.fillStyle = b.color
-      ctx.fillRect(bx, chartY + (150 - bh), 130, Math.max(8, bh))
-      ctx.fillStyle = '#111827'
-      ctx.font = '600 18px sans-serif'
+      const rows = [
+        ['Ingresos totales', formatCOP(stats.ingresos), '#065f46'],
+        ['Egresos totales', formatCOP(stats.egresos), '#991b1b'],
+        ['Balance neto', formatCOP(stats.neto), '#111827'],
+        ['Inversión disponible', formatCOP(stats.inversion), '#5b5ce6'],
+        ['Ganancia neta', formatCOP(stats.ganancia), '#047857'],
+        ['Transferencia (Entró / Salió)', `${formatCOP(stats.transfIn)} / ${formatCOP(stats.transfOut)}`, '#111827'],
+        ['Efectivo (Entró / Salió)', `${formatCOP(stats.efectIn)} / ${formatCOP(stats.efectOut)}`, '#111827'],
+        ['Movimientos extra (Ing / Egr)', `${formatCOP(stats.extraIngresos)} / ${formatCOP(stats.extraEgresos)} (${stats.extraCount})`, '#374151'],
+        ['Pedidos entregados', `${stats.deliveredCount}`, '#111827'],
+      ]
+
+      let y = 198
+      for (const [label, val, color] of rows) {
+        ctx.fillStyle = '#6b7280'
+        ctx.font = '500 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
+        ctx.textAlign = 'left'
+        ctx.fillText(label, 48, y)
+        ctx.fillStyle = color
+        ctx.font = 'bold 21px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
+        ctx.textAlign = 'right'
+        ctx.fillText(val, w - 48, y)
+        y += 56
+      }
+
+      // Gráfica de barras en el PNG
+      const chartY = 760
+      const bars = [
+        { label: 'Ingresos', val: stats.ingresos, color: '#10b981' },
+        { label: 'Egresos', val: stats.egresos, color: '#ef4444' },
+        { label: 'Inversión', val: Math.max(0, stats.inversion), color: '#5b5ce6' },
+        { label: 'Ganancia', val: Math.max(0, stats.ganancia), color: '#0ea5e9' },
+      ]
+      bars.forEach((b, i) => {
+        const bx = 75 + i * 180
+        const bh = Math.round((b.val / maxBar) * 190)
+        ctx.fillStyle = b.color
+        ctx.fillRect(bx, chartY + (190 - bh), 110, Math.max(8, bh))
+        ctx.fillStyle = '#111827'
+        ctx.font = '600 17px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.fillText(b.label, bx + 55, chartY + 220)
+      })
+
+      ctx.fillStyle = '#9ca3af'
+      ctx.font = '500 15px sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillText(b.label, bx + 65, chartY + 180)
+      ctx.fillText(`Balance oficial · ${brandTitle}`, w / 2, h - 32)
+
+      canvas.toBlob((blob) => resolve(blob), 'image/png')
     })
 
-    ctx.fillStyle = '#9ca3af'
-    ctx.font = '500 15px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('Generado por My Balance · Finanzas y Negocios', w / 2, h - 30)
+  const handleDownloadReport = async () => {
+    vibrateSoft(10)
+    const blob = await buildReportBlob()
+    if (!blob) return
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `balance-${periodLabel.replace(/\s+/g, '-')}.png`
+    a.click()
+    URL.revokeObjectURL(url)
+    notify('Balance exportado en imagen PNG')
+  }
 
-    canvas.toBlob((blob) => {
-      if (!blob) return
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `balance-${periodLabel.replace(/\s+/g, '-')}.png`
-      a.click()
-      URL.revokeObjectURL(url)
-      notify('Balance exportado en imagen PNG')
-    }, 'image/png')
+  const handleShareReport = async () => {
+    vibrateSoft(10)
+    const blob = await buildReportBlob()
+    if (!blob) return
+    const file = new File([blob], `balance-${periodLabel.replace(/\s+/g, '-')}.png`, { type: 'image/png' })
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: `Balance ${brandTitle} (${periodLabel})`,
+        })
+      } catch {
+        // cancelado por el usuario
+      }
+    } else {
+      handleDownloadReport()
+    }
   }
 
   return (
@@ -175,23 +250,20 @@ export default function BalanceExportModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="card-title">Exportar Balance Financiero</h3>
-        <div className="card-sub">Resumen real sincronizado con tus movimientos</div>
+        <div className="card-sub">Resumen real de {brandTitle}</div>
 
         <div className="chip-box" style={{ marginTop: 10 }}>
           {[
             { id: 'week', label: 'Semana' },
             { id: 'month', label: 'Mes' },
             { id: 'year', label: 'Año' },
-            { id: 'custom', label: 'Fecha personalizada' },
+            { id: 'custom', label: 'Personalizado' },
           ].map((p) => (
             <button
               key={p.id}
               type="button"
               className={`chip-option ${period === p.id ? 'active' : ''}`}
-              onClick={() => {
-                vibrateSoft(8)
-                setPeriod(p.id)
-              }}
+              onClick={() => setPeriod(p.id)}
             >
               {p.label}
             </button>
@@ -213,34 +285,54 @@ export default function BalanceExportModal({
 
         <div className="grid-2" style={{ marginTop: 12 }}>
           <div className="color-row" style={{ marginBottom: 0 }}>
-            <div className="muted" style={{ fontSize: 11 }}>Ingresos</div>
-            <strong style={{ fontSize: 16, color: 'var(--success-text)' }}>{formatCOP(stats.ingresos)}</strong>
+            <div className="muted" style={{ fontSize: 11 }}>Inversión disponible</div>
+            <strong style={{ fontSize: 16, color: 'var(--primary)' }}>{formatCOP(stats.inversion)}</strong>
           </div>
           <div className="color-row" style={{ marginBottom: 0 }}>
-            <div className="muted" style={{ fontSize: 11 }}>Egresos</div>
-            <strong style={{ fontSize: 16, color: 'var(--danger-text)' }}>{formatCOP(stats.egresos)}</strong>
+            <div className="muted" style={{ fontSize: 11 }}>Ganancia neta</div>
+            <strong style={{ fontSize: 16, color: 'var(--success-text)' }}>{formatCOP(stats.ganancia)}</strong>
           </div>
         </div>
 
         <div className="color-row" style={{ marginTop: 8 }}>
           <div className="row-between">
             <span className="muted" style={{ fontSize: 12 }}>Balance neto ({periodLabel})</span>
-            <strong style={{ fontSize: 17 }}>{formatCOP(stats.neto)}</strong>
+            <strong style={{ fontSize: 16 }}>{formatCOP(stats.neto)}</strong>
+          </div>
+          <div className="row-between" style={{ marginTop: 6, fontSize: 12 }}>
+            <span className="muted">Transferencia:</span>
+            <span>
+              <strong style={{ color: 'var(--success-text)' }}>+{formatCOP(stats.transfIn)}</strong>{' / '}
+              <strong style={{ color: 'var(--danger-text)' }}>-{formatCOP(stats.transfOut)}</strong>
+            </span>
+          </div>
+          <div className="row-between" style={{ marginTop: 4, fontSize: 12 }}>
+            <span className="muted">Efectivo:</span>
+            <span>
+              <strong style={{ color: 'var(--success-text)' }}>+{formatCOP(stats.efectIn)}</strong>{' / '}
+              <strong style={{ color: 'var(--danger-text)' }}>-{formatCOP(stats.efectOut)}</strong>
+            </span>
+          </div>
+          <div className="row-between" style={{ marginTop: 4, fontSize: 12 }}>
+            <span className="muted">Movimientos extra ({stats.extraCount}):</span>
+            <span>
+              <strong>+{formatCOP(stats.extraIngresos)}</strong> / <strong>-{formatCOP(stats.extraEgresos)}</strong>
+            </span>
           </div>
           <div className="row-between" style={{ marginTop: 4, fontSize: 12 }}>
             <span className="muted">Pedidos entregados: <strong>{stats.deliveredCount}</strong></span>
-            <span className="muted">Movimientos: <strong>{stats.txCount}</strong></span>
+            <span className="muted">Total movs: <strong>{stats.txCount}</strong></span>
           </div>
         </div>
 
-        {/* Gráfica 1: Comparativa Ingresos vs Egresos vs Neto */}
         <div style={{ marginTop: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>Gráfica comparativa</div>
-          <div className="chart-bars">
+          <div className="chart-bars" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
             {[
               { label: 'Ingresos', val: stats.ingresos, color: '#10b981' },
               { label: 'Egresos', val: stats.egresos, color: '#ef4444' },
-              { label: 'Ganancia', val: Math.max(0, stats.ganancia), color: '#5b5ce6' },
+              { label: 'Inversión', val: Math.max(0, stats.inversion), color: '#5b5ce6' },
+              { label: 'Ganancia', val: Math.max(0, stats.ganancia), color: '#0ea5e9' },
             ].map((b) => {
               const hPct = Math.max(6, Math.round((b.val / maxBar) * 100))
               return (
@@ -248,32 +340,22 @@ export default function BalanceExportModal({
                   <div className="chart-col-track">
                     <div className="chart-col-fill" style={{ height: `${hPct}%`, background: b.color }} />
                   </div>
-                  <div style={{ fontSize: 11, fontWeight: 700, marginTop: 6 }}>{b.label}</div>
-                  <div className="muted" style={{ fontSize: 10 }}>{formatCOP(b.val)}</div>
+                  <div style={{ fontSize: 10, fontWeight: 700, marginTop: 6 }}>{b.label}</div>
                 </div>
               )
             })}
           </div>
         </div>
 
-        {/* Gráfica 2: Distribución Transferencia vs Efectivo */}
-        <div style={{ marginTop: 12 }}>
-          <div className="row-between" style={{ fontSize: 12 }}>
-            <strong>Transferencia ({transfPct}%)</strong>
-            <strong>Efectivo ({efectPct}%)</strong>
-          </div>
-          <div className="progress-track" style={{ height: 10, display: 'flex' }}>
-            <div style={{ width: `${transfPct}%`, background: '#5b5ce6', height: '100%' }} />
-            <div style={{ width: `${efectPct}%`, background: '#10b981', height: '100%' }} />
-          </div>
-        </div>
-
-        <div className="row-between" style={{ marginTop: 16, gap: 8 }}>
-          <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={onClose}>
-            Cerrar
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+          <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={handleDownloadReport}>
+            Descargar
           </button>
-          <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleDownloadReport}>
-            Exportar PNG
+          <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleShareReport}>
+            Compartir
+          </button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>
+            Cerrar
           </button>
         </div>
       </div>

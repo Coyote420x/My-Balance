@@ -2339,8 +2339,8 @@ function Dashboard({ user, onSignOut }) {
         <BalanceExportModal
           companyName={user.user_metadata?.company_name || 'My Balance'}
           transactions={state.transactions}
+          orders={state.orders}
           deliveredOrders={deliveredOrders}
-          splitConfig={splitConfig}
           onClose={() => setShowBalanceModal(false)}
           notify={notify}
         />

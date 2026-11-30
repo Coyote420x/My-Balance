@@ -19,8 +19,7 @@ export function sendSystemNotification(userId, title, body, tag = 'mybalance') {
           if (reg?.showNotification) {
             reg.showNotification(title, {
               body,
-              icon: '/logo.png',
-              badge: '/logo.png',
+              badge: '/badge-mb.png',
               tag,
               vibrate: [80, 40, 80],
             })
@@ -31,7 +30,7 @@ export function sendSystemNotification(userId, title, body, tag = 'mybalance') {
     }
     new Notification(title, {
       body,
-      icon: '/logo.png',
+      badge: '/badge-mb.png',
       tag,
     })
     return true

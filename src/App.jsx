@@ -462,6 +462,14 @@ function Dashboard({ user, onSignOut }) {
   const [rescheduleValue, setRescheduleValue] = useState('')
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
+  const [stockAlertBanner, setStockAlertBanner] = useState('')
+  const stockAlertTimerRef = useRef(null)
+
+  const triggerStockBanner = (text) => {
+    setStockAlertBanner(text)
+    if (stockAlertTimerRef.current) clearTimeout(stockAlertTimerRef.current)
+    stockAlertTimerRef.current = setTimeout(() => setStockAlertBanner(''), 4000)
+  }
 
   // Modal de Caja (Inversión Disponible / Ganancias Netas) en Panel
   const [activeBoxModal, setActiveBoxModal] = useState(null) // 'inversion' | 'ganancia' | null
@@ -595,7 +603,7 @@ function Dashboard({ user, onSignOut }) {
 
   const notify = (msg) => {
     setToast(msg)
-    setTimeout(() => setToast(''), 3200)
+    setTimeout(() => setToast(''), 4000)
   }
 
   useEffect(() => {
@@ -927,8 +935,8 @@ function Dashboard({ user, onSignOut }) {
     setShowNewOrder(false)
 
     if (newlyLowNames.length > 0) {
-      const msg = `Stock bajo: ${newlyLowNames.join(', ')}`
-      notify(`Pedido agendado · Alerta de ${msg}`)
+      const msg = newlyLowNames.join(' · ')
+      triggerStockBanner(msg)
       sendSystemNotification(user.id, 'Alerta de inventario bajo', msg, 'low_stock')
     } else {
       notify('Pedido agendado en cola')
@@ -1269,7 +1277,7 @@ function Dashboard({ user, onSignOut }) {
     { id: 'panel', label: 'Panel', icon: 'panel' },
     { id: 'produccion', label: 'Producción', icon: 'prod' },
     { id: 'finanzas', label: 'Finanzas', icon: 'fin' },
-    { id: 'inventario', label: 'Inventario', icon: 'inv', dot: lowMaterials.length > 0 },
+    { id: 'inventario', label: 'Inventario', icon: 'inv', dot: lowMaterials.length > 0, badgeCount: lowMaterials.length },
     { id: 'productos', label: 'Productos', icon: 'prod2' },
     { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
@@ -1814,7 +1822,7 @@ function Dashboard({ user, onSignOut }) {
         </header>
 
         <main className="container" ref={mainRef}>
-          {lowMaterials.length > 0 && (
+          {stockAlertBanner && (
             <div className="stock-alert-banner" role="alert">
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
@@ -1824,10 +1832,10 @@ function Dashboard({ user, onSignOut }) {
                 </svg>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ fontSize: 13, display: 'block' }}>
-                    Alerta de inventario bajo ({lowMaterials.length})
+                    Alerta de inventario bajo
                   </strong>
                   <div style={{ fontSize: 12, marginTop: 2, opacity: 0.92 }}>
-                    {lowMaterials.map((m) => `${m.name} (${m.stock} ${m.unit})`).join(' · ')}
+                    {stockAlertBanner}
                   </div>
                 </div>
                 {tab !== 'inventario' && (
@@ -1835,7 +1843,10 @@ function Dashboard({ user, onSignOut }) {
                     type="button"
                     className="btn btn-sm"
                     style={{ background: 'var(--danger)', color: '#ffffff', border: 'none', flexShrink: 0 }}
-                    onClick={() => navigateTo('inventario')}
+                    onClick={() => {
+                      setStockAlertBanner('')
+                      navigateTo('inventario')
+                    }}
                   >
                     Ver
                   </button>

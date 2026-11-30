@@ -271,6 +271,9 @@ export default function MobileFloatingNav({
                   className={`fab-outside-label ${isActive || isHovered ? 'highlight' : ''}`}
                 >
                   {item.label}
+                  {item.badgeCount > 0 && (
+                    <span className="fab-label-badge">{item.badgeCount}</span>
+                  )}
                 </span>
 
                 {/* Ícono únicamente dentro de la cápsula vertical */}
@@ -280,7 +283,11 @@ export default function MobileFloatingNav({
                   }}
                   className={`fab-icon-slot ${isActive ? 'active' : ''} ${isHovered ? 'pointed' : ''}`}
                 >
-                  {item.dot && <span className="fab-alert-dot" />}
+                  {item.badgeCount > 0 ? (
+                    <span className="fab-count-badge">{item.badgeCount}</span>
+                  ) : (
+                    item.dot && <span className="fab-alert-dot" />
+                  )}
                   {item.isAvatar ? (
                     <img src={avatarSrc} alt="Perfil" className="fab-avatar-img" />
                   ) : (

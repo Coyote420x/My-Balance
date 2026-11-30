@@ -1781,3 +1781,13 @@ body {
   color: #ffffff;
   transform: scale(0.95);
 }
+
+/* Executive Line/Area Chart Wrapper */
+.exec-chart-wrap {
+  width: 100%;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 6px 4px;
+  overflow: hidden;
+}

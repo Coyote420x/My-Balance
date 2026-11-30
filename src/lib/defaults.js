@@ -44,6 +44,7 @@ export const INITIAL_STATE = {
   },
   workSchedule: DEFAULT_WORK_SCHEDULE,
   calendarNotes: {},
+  clients: {},
   addons: {
     wholesale: false,
   },

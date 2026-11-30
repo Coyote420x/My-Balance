@@ -6,6 +6,7 @@ import AuthScreen from './components/AuthScreen'
 import BalanceExportModal from './components/BalanceExportModal'
 import CalendarNotes from './components/CalendarNotes'
 import DurationPicker, { formatDurationHours } from './components/DurationPicker'
+import ExecutiveAnalytics from './components/ExecutiveAnalytics'
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
 import PermissionsModal from './components/PermissionsModal'
@@ -17,6 +18,7 @@ import { getAppLockConfig } from './lib/appLock'
 import { PRESET_AVATARS } from './lib/avatars'
 import { DEFAULT_WORK_SCHEDULE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
+import { checkTodayDeliveryAlerts, sendSystemNotification } from './lib/notifications'
 import { getOfflineSession, setOfflineSession, syncPendingOfflineAccounts } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
 import { formatDateTime, formatHourLabel, recalculateQueue } from './lib/scheduler'
@@ -567,10 +569,14 @@ function Dashboard({ user, onSignOut }) {
 
   // Form nuevo pedido
   const [clientName, setClientName] = useState('')
+  const [clientPhone, setClientPhone] = useState('')
   const [productId, setProductId] = useState('')
+  const [orderCart, setOrderCart] = useState([]) // [{ productId, quantity }]
   const [deposit, setDeposit] = useState('')
   const [depositMode, setDepositMode] = useState('inversion') // 'inversion' | 'otro'
   const [orderQty, setOrderQty] = useState('1')
+  const [useCustomStartDate, setUseCustomStartDate] = useState(false)
+  const [customStartAt, setCustomStartAt] = useState('')
   const [orderPriority, setOrderPriority] = useState(false)
   const [orderMaxDate, setOrderMaxDate] = useState('')
   const [showNewPriorityAnim, setShowNewPriorityAnim] = useState(false)
@@ -713,6 +719,29 @@ function Dashboard({ user, onSignOut }) {
   const materialsList = Object.values(state.materials)
   const wholesaleAddonEnabled = Boolean(state.addons?.wholesale)
 
+  // Directorio automático de clientes recurrentes (mezcla state.clients + pedidos previos)
+  const knownClients = useMemo(() => {
+    const map = {}
+    for (const [k, c] of Object.entries(state.clients || {})) {
+      if (c?.name) map[k] = { name: c.name, phone: c.phone || '' }
+    }
+    for (const o of state.orders) {
+      const name = String(o.clientName || '').trim()
+      if (!name) continue
+      const key = name.toLowerCase()
+      if (!map[key]) map[key] = { name, phone: o.clientPhone || '' }
+      else if (!map[key].phone && o.clientPhone) map[key].phone = o.clientPhone
+    }
+    return Object.values(map).sort((a, b) => a.name.localeCompare(b.name))
+  }, [state.clients, state.orders])
+
+  // Notificación real para entregas programadas hoy
+  useEffect(() => {
+    if (activeOrders.length > 0) {
+      checkTodayDeliveryAlerts(user.id, activeOrders)
+    }
+  }, [user.id, activeOrders.length])
+
   const getEffectiveUnitPrice = (product, qty = 1) => {
     const basePrice = Number(product?.price) || 0
     if (!product) {
@@ -731,28 +760,95 @@ function Dashboard({ user, onSignOut }) {
     return { unitPrice: basePrice, priceMode: 'normal' }
   }
 
-  // Crear pedido con UN SOLO movimiento de abono
+  // Crear pedido (1 o varios productos) con UN SOLO movimiento de abono + alerta real de stock bajo
   const handleCreateOrder = (e) => {
     e.preventDefault()
     vibrateSoft(10)
     const chosenId = productId || productsList[0]?.id
-    const product = state.products[chosenId]
-    if (!clientName.trim() || !product) {
+    const rawItems =
+      orderCart.length > 0
+        ? orderCart
+        : chosenId && state.products[chosenId]
+        ? [{ productId: chosenId, quantity: Math.max(1, Math.floor(Number(orderQty) || 1)) }]
+        : []
+
+    if (!clientName.trim() || rawItems.length === 0) {
       notify('Primero agrega un producto en la sección Productos')
       return
     }
 
-    const qty = Math.max(1, Math.floor(Number(orderQty) || 1))
-    const { unitPrice } = getEffectiveUnitPrice(product, qty)
-    const total = unitPrice * qty
-    const invTarget = (Number(product.investmentCost) || 0) * qty
+    let total = 0
+    let invTarget = 0
+    const normalizedItems = []
+    const recipeUsed = {}
+    const updatedMaterials = { ...state.materials }
+    const newlyLowNames = []
+
+    for (const entry of rawItems) {
+      const prod = state.products[entry.productId]
+      if (!prod) continue
+      const qty = Math.max(1, Math.floor(Number(entry.quantity) || 1))
+      const { unitPrice } = getEffectiveUnitPrice(prod, qty)
+      const subtotal = unitPrice * qty
+      total += subtotal
+      invTarget += (Number(prod.investmentCost) || 0) * qty
+      normalizedItems.push({
+        productId: prod.id,
+        productName: prod.name,
+        quantity: qty,
+        unitPrice,
+        subtotal,
+        unitHours: Number(prod.durationHours) || 5,
+      })
+      for (const [matId, matQty] of Object.entries(prod.recipe || {})) {
+        const consumed = Number(matQty) * qty
+        recipeUsed[matId] = (recipeUsed[matId] || 0) + consumed
+        if (updatedMaterials[matId]) {
+          const prevStock = Number(updatedMaterials[matId].stock) || 0
+          const nextStock = Math.max(0, prevStock - consumed)
+          updatedMaterials[matId] = {
+            ...updatedMaterials[matId],
+            stock: nextStock,
+          }
+        }
+      }
+    }
+
+    if (normalizedItems.length === 0) {
+      notify('Selecciona al menos un producto válido')
+      return
+    }
+
+    // Detectar insumos que quedaron en stock bajo (<= 30%) para disparar alerta real
+    for (const matId of Object.keys(recipeUsed)) {
+      const mat = updatedMaterials[matId]
+      if (!mat) continue
+      const ref = Number(mat.sufficientAmount) || Number(mat.minAlert) * 2 || 100
+      if ((Number(mat.stock) / ref) * 100 <= 30) {
+        newlyLowNames.push(`${mat.name} (${mat.stock} ${mat.unit})`)
+      }
+    }
+
+    const firstItem = normalizedItems[0]
+    const totalQtySum = normalizedItems.reduce((s, it) => s + it.quantity, 0)
+    const summaryLabel =
+      normalizedItems.length === 1
+        ? firstItem.productName
+        : normalizedItems.map((it) => `${it.productName}${it.quantity > 1 ? ` ×${it.quantity}` : ''}`).join(' + ')
+    const txProdLabel =
+      normalizedItems.length === 1
+        ? firstItem.quantity > 1
+          ? `${firstItem.productName} ×${firstItem.quantity}`
+          : firstItem.productName
+        : summaryLabel
+
     const rawPaid = depositMode === 'inversion' ? invTarget : Math.max(0, Number(deposit) || 0)
     const paid = Math.min(total, rawPaid)
     const orderId = `ord_${Date.now()}`
 
     const newTxs = []
     if (paid > 0) {
-      const ref = generateCustomReference(product.name)
+      const ref = generateCustomReference(firstItem.productName)
       newTxs.push({
         id: ref,
         reference: ref,
@@ -764,32 +860,24 @@ function Dashboard({ user, onSignOut }) {
         method: paymentMethod,
         amount: paid,
         clientName: clientName.trim(),
-        productName: qty > 1 ? `${product.name} ×${qty}` : product.name,
-        title: `Abono · ${qty > 1 ? `${product.name} ×${qty}` : product.name} — ${clientName.trim()}`,
-        desc: `Abono · ${qty > 1 ? `${product.name} ×${qty}` : product.name} — ${clientName.trim()}`,
+        productName: txProdLabel,
+        title: `Abono · ${txProdLabel} — ${clientName.trim()}`,
+        desc: `Abono · ${txProdLabel} — ${clientName.trim()}`,
       })
     }
 
-    const updatedMaterials = { ...state.materials }
-    const recipeUsed = {}
-    for (const [matId, matQty] of Object.entries(product.recipe || {})) {
-      const consumed = Number(matQty) * qty
-      recipeUsed[matId] = consumed
-      if (updatedMaterials[matId]) {
-        updatedMaterials[matId] = {
-          ...updatedMaterials[matId],
-          stock: Math.max(0, Number(updatedMaterials[matId].stock) - consumed),
-        }
-      }
-    }
-
+    const cleanName = clientName.trim()
+    const cleanPhone = clientPhone.trim()
+    const clientKey = cleanName.toLowerCase()
     const maxQueue = state.orders.reduce((m, o) => Math.max(m, o.queueIndex || 0), 0)
     const newOrder = {
       id: orderId,
-      clientName: clientName.trim(),
-      productId: product.id,
-      productName: product.name,
-      quantity: qty,
+      clientName: cleanName,
+      clientPhone: cleanPhone,
+      productId: firstItem.productId,
+      productName: summaryLabel,
+      quantity: normalizedItems.length === 1 ? firstItem.quantity : totalQtySum,
+      items: normalizedItems,
       recipeUsed,
       totalPrice: total,
       investmentCost: invTarget,
@@ -798,28 +886,50 @@ function Dashboard({ user, onSignOut }) {
       queueIndex: maxQueue + 1,
       priority: Boolean(orderPriority),
       maxDeliveryDate: orderPriority ? orderMaxDate : '',
-      manualStartAt: null,
+      manualStartAt: useCustomStartDate && customStartAt ? new Date(customStartAt).toISOString() : null,
       notes: notes.trim(),
       createdAt: new Date().toISOString(),
     }
 
-    setState((prev) => ({
-      ...prev,
-      orders: recalculateQueue([...prev.orders, newOrder], prev.products, prev.workSchedule),
-      materials: updatedMaterials,
-      transactions: [...newTxs, ...prev.transactions],
-      pendingSync: true,
-    }))
+    setState((prev) => {
+      const prevClient = prev.clients?.[clientKey] || {}
+      return {
+        ...prev,
+        orders: recalculateQueue([...prev.orders, newOrder], prev.products, prev.workSchedule),
+        materials: updatedMaterials,
+        transactions: [...newTxs, ...prev.transactions],
+        clients: {
+          ...(prev.clients || {}),
+          [clientKey]: {
+            name: cleanName,
+            phone: cleanPhone || prevClient.phone || '',
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        pendingSync: true,
+      }
+    })
 
     setClientName('')
+    setClientPhone('')
+    setOrderCart([])
     setDeposit('')
     setDepositMode('inversion')
     setOrderQty('1')
+    setUseCustomStartDate(false)
+    setCustomStartAt('')
     setOrderPriority(false)
     setOrderMaxDate('')
     setNotes('')
     setShowNewOrder(false)
-    notify('Pedido agendado en cola')
+
+    if (newlyLowNames.length > 0) {
+      const msg = `Stock bajo: ${newlyLowNames.join(', ')}`
+      notify(`Pedido agendado · Alerta de ${msg}`)
+      sendSystemNotification(user.id, 'Alerta de inventario bajo', msg, 'low_stock')
+    } else {
+      notify('Pedido agendado en cola')
+    }
   }
 
   const handleSaveReschedule = (orderId) => {
@@ -1451,6 +1561,26 @@ function Dashboard({ user, onSignOut }) {
                     <button className="btn btn-primary btn-sm" onClick={() => handleMarkDelivered(order.id)}>
                       Entregado ✓
                     </button>
+                    {(() => {
+                      const rawPhone =
+                        order.clientPhone ||
+                        state.clients?.[String(order.clientName || '').trim().toLowerCase()]?.phone ||
+                        ''
+                      const cleanPhone = String(rawPhone).replace(/\D/g, '')
+                      if (cleanPhone.length < 7) return null
+                      const waText = `Hola ${order.clientName}, tu pedido (${order.productName}) está programado para entrega el ${formatDateTime(order.endAt, isMilitary)}.${pendingPay > 0 ? ` Saldo pendiente: ${formatCOP(pendingPay)}.` : ''}`
+                      return (
+                        <a
+                          href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(waText)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-outline btn-sm"
+                          style={{ textDecoration: 'none', color: 'var(--success-text)' }}
+                        >
+                          WhatsApp
+                        </a>
+                      )
+                    })()}
                   </div>
                 )}
               </div>
@@ -1690,6 +1820,40 @@ function Dashboard({ user, onSignOut }) {
                     onChange={(e) => setClientName(e.target.value)}
                     required
                   />
+                  {knownClients.length > 0 && (() => {
+                    const q = clientName.trim().toLowerCase()
+                    const matches = knownClients
+                      .filter((c) => !q || c.name.toLowerCase().includes(q))
+                      .slice(0, 6)
+                    if (matches.length === 0) return null
+                    return (
+                      <div className="chip-box" style={{ marginTop: 6, padding: 6 }}>
+                        {matches.map((c) => (
+                          <button
+                            key={c.name}
+                            type="button"
+                            className={`chip-option ${clientName.trim().toLowerCase() === c.name.toLowerCase() ? 'active' : ''}`}
+                            style={{ padding: '4px 9px', fontSize: 11 }}
+                            onClick={() => {
+                              setClientName(c.name)
+                              if (c.phone) setClientPhone(c.phone)
+                            }}
+                          >
+                            {c.name}
+                          </button>
+                        ))}
+                      </div>
+                    )
+                  })()}
+
+                  <label className="label">WhatsApp del cliente (opcional)</label>
+                  <input
+                    className="input"
+                    type="tel"
+                    inputMode="tel"
+                    value={clientPhone}
+                    onChange={(e) => setClientPhone(e.target.value)}
+                  />
 
                   <label className="label">Producto</label>
                   <div className="chip-box">
@@ -1712,21 +1876,85 @@ function Dashboard({ user, onSignOut }) {
                   </div>
 
                   {(() => {
-                    const selProd = state.products[productId || productsList[0]?.id]
+                    const selProdId = productId || productsList[0]?.id
+                    const selProd = state.products[selProdId]
                     const qtyNum = Math.max(1, Math.floor(Number(orderQty) || 1))
-                    const { unitPrice, priceMode } = getEffectiveUnitPrice(selProd, qtyNum)
-                    const estTotal = selProd ? unitPrice * qtyNum : 0
-                    const estHours = selProd ? (Number(selProd.durationHours) || 5) * qtyNum : 0
+                    const previewItems =
+                      orderCart.length > 0
+                        ? orderCart
+                        : selProd
+                        ? [{ productId: selProd.id, quantity: qtyNum }]
+                        : []
+
+                    let estTotal = 0
+                    let estHours = 0
+                    let invDepositVal = 0
+                    let appliedBadge = null
+
+                    for (const entry of previewItems) {
+                      const p = state.products[entry.productId]
+                      if (!p) continue
+                      const q = Math.max(1, Math.floor(Number(entry.quantity) || 1))
+                      const { unitPrice, priceMode } = getEffectiveUnitPrice(p, q)
+                      estTotal += unitPrice * q
+                      estHours += (Number(p.durationHours) || 5) * q
+                      invDepositVal += (Number(p.investmentCost) || 0) * q
+                      if (priceMode !== 'normal' && !appliedBadge) {
+                        appliedBadge = { priceMode, unitPrice }
+                      }
+                    }
+
                     return (
                       <>
                         <label className="label">Cantidad</label>
-                        <StepperInput
-                          value={orderQty}
-                          onChange={setOrderQty}
-                          min={1}
-                          max={9999}
-                        />
-                        {selProd && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ flex: 1 }}>
+                            <StepperInput
+                              value={orderQty}
+                              onChange={setOrderQty}
+                              min={1}
+                              max={9999}
+                            />
+                          </div>
+                          {selProd && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              style={{ height: 38, marginTop: 4, whiteSpace: 'nowrap' }}
+                              onClick={() => {
+                                setOrderCart((prev) => [...prev, { productId: selProd.id, quantity: qtyNum }])
+                                setOrderQty('1')
+                                notify(`Agregado: ${selProd.name} ×${qtyNum}`)
+                              }}
+                            >
+                              + Agregar otro
+                            </button>
+                          )}
+                        </div>
+
+                        {orderCart.length > 0 && (
+                          <div className="chip-box" style={{ marginTop: 8 }}>
+                            {orderCart.map((it, idx) => {
+                              const p = state.products[it.productId]
+                              return (
+                                <button
+                                  key={`${it.productId}_${idx}`}
+                                  type="button"
+                                  className="chip-option active"
+                                  style={{ padding: '5px 10px', fontSize: 11 }}
+                                  onClick={() =>
+                                    setOrderCart((prev) => prev.filter((_, i) => i !== idx))
+                                  }
+                                  title="Quitar de este pedido"
+                                >
+                                  {p?.name || 'Producto'} ×{it.quantity} ×
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+
+                        {previewItems.length > 0 && (
                           <div
                             style={{
                               marginTop: 8,
@@ -1744,30 +1972,21 @@ function Dashboard({ user, onSignOut }) {
                               <span>Total: <strong>{formatCOP(estTotal)}</strong></span>
                               <span>Tiempo: <strong>{formatDurationHours(estHours)} laborales</strong></span>
                             </div>
-                            {priceMode === 'wholesale' && (
+                            {appliedBadge?.priceMode === 'wholesale' && (
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <span className="badge badge-primary">Precio al por mayor aplicado</span>
-                                <span className="muted" style={{ fontSize: 11 }}>{formatCOP(unitPrice)} c/u</span>
+                                <span className="muted" style={{ fontSize: 11 }}>{formatCOP(appliedBadge.unitPrice)} c/u</span>
                               </div>
                             )}
-                            {priceMode === 'discount' && (
+                            {appliedBadge?.priceMode === 'discount' && (
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 <span className="badge badge-success">Descuento aplicado</span>
-                                <span className="muted" style={{ fontSize: 11 }}>{formatCOP(unitPrice)} c/u</span>
+                                <span className="muted" style={{ fontSize: 11 }}>{formatCOP(appliedBadge.unitPrice)} c/u</span>
                               </div>
                             )}
                           </div>
                         )}
-                      </>
-                    )
-                  })()}
 
-                  {(() => {
-                    const selProd = state.products[productId || productsList[0]?.id]
-                    const qtyNum = Math.max(1, Math.floor(Number(orderQty) || 1))
-                    const invDepositVal = selProd ? (Number(selProd.investmentCost) || 0) * qtyNum : 0
-                    return (
-                      <>
                         <label className="label">Abono recibido</label>
                         <div className="chip-box">
                           <button
@@ -1797,6 +2016,32 @@ function Dashboard({ user, onSignOut }) {
                       </>
                     )
                   })()}
+
+                  <div className="row-between" style={{ marginTop: 12 }}>
+                    <div>
+                      <span className="label" style={{ marginTop: 0 }}>Fecha de inicio (opcional)</span>
+                      <div className="muted" style={{ fontSize: 11 }}>Activa solo si deseas programarlo para otro día</div>
+                    </div>
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={useCustomStartDate}
+                        onChange={(e) => setUseCustomStartDate(e.target.checked)}
+                      />
+                      <span className="switch-slider" />
+                    </label>
+                  </div>
+
+                  {useCustomStartDate && (
+                    <div style={{ marginTop: 6 }}>
+                      <input
+                        type="datetime-local"
+                        className="input"
+                        value={customStartAt}
+                        onChange={(e) => setCustomStartAt(e.target.value)}
+                      />
+                    </div>
+                  )}
 
                   <label className="label">Medio de pago</label>
                   <div className="chip-box">
@@ -1912,6 +2157,12 @@ function Dashboard({ user, onSignOut }) {
               </div>
 
               {renderOrderTimeline()}
+
+              <ExecutiveAnalytics
+                transactions={state.transactions}
+                orders={state.orders}
+                clients={state.clients || {}}
+              />
 
               <CalendarNotes
                 notesMap={state.calendarNotes || {}}

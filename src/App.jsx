@@ -314,6 +314,7 @@ function Dashboard({ user, onSignOut }) {
   const [scheduleModal, setScheduleModal] = useState(null) // null | { militaryTime, startHour, breakStartHour, breakEndHour, endHour }
   const [scheduleViewMode, setScheduleViewMode] = useState('lista') // 'lista' | 'gantt'
   const [showBalanceModal, setShowBalanceModal] = useState(false)
+  const [orderToDelete, setOrderToDelete] = useState(null)
 
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
@@ -528,6 +529,7 @@ function Dashboard({ user, onSignOut }) {
     const total = Number(product.price)
     const paid = Math.min(total, Math.max(0, Number(deposit) || 0))
     const invTarget = Number(product.investmentCost) || 0
+    const orderId = `ord_${Date.now()}`
 
     const newTxs = []
     if (paid > 0) {
@@ -535,6 +537,7 @@ function Dashboard({ user, onSignOut }) {
       newTxs.push({
         id: ref,
         reference: ref,
+        orderId,
         date: new Date().toISOString(),
         type: 'ingreso',
         kind: 'Abono',
@@ -560,10 +563,11 @@ function Dashboard({ user, onSignOut }) {
 
     const maxQueue = state.orders.reduce((m, o) => Math.max(m, o.queueIndex || 0), 0)
     const newOrder = {
-      id: `ord_${Date.now()}`,
+      id: orderId,
       clientName: clientName.trim(),
       productId: product.id,
       productName: product.name,
+      recipeUsed: { ...(product.recipe || {}) },
       totalPrice: total,
       investmentCost: invTarget,
       paidAmount: paid,
@@ -614,6 +618,7 @@ function Dashboard({ user, onSignOut }) {
     const newTx = {
       id: ref,
       reference: ref,
+      orderId: order.id,
       date: new Date().toISOString(),
       type: 'ingreso',
       kind: 'Pago',
@@ -651,6 +656,41 @@ function Dashboard({ user, onSignOut }) {
       pendingSync: true,
     }))
     notify('Pedido marcado como entregado')
+  }
+
+  const handleConfirmDeleteOrder = () => {
+    if (!orderToDelete) return
+    vibrateSoft(12)
+    const target = orderToDelete
+    setState((prev) => {
+      const remainingOrders = prev.orders.filter((o) => o.id !== target.id)
+      const restoredMaterials = { ...prev.materials }
+      const recipe = target.recipeUsed || prev.products[target.productId]?.recipe || {}
+      for (const [matId, qty] of Object.entries(recipe)) {
+        if (restoredMaterials[matId]) {
+          restoredMaterials[matId] = {
+            ...restoredMaterials[matId],
+            stock: Number(restoredMaterials[matId].stock || 0) + Number(qty || 0),
+          }
+        }
+      }
+      const filteredTxs = prev.transactions.filter((tx) => {
+        if (tx.orderId) return tx.orderId !== target.id
+        const sameClient = tx.clientName === target.clientName
+        const sameProduct = tx.productName === target.productName
+        const isOrderTx = tx.kind === 'Abono' || tx.kind === 'Pago'
+        return !(sameClient && sameProduct && isOrderTx)
+      })
+      return {
+        ...prev,
+        orders: recalculateQueue(remainingOrders, prev.products, prev.workSchedule),
+        materials: restoredMaterials,
+        transactions: filteredTxs,
+        pendingSync: true,
+      }
+    })
+    setOrderToDelete(null)
+    notify('Pedido y registros asociados eliminados')
   }
 
   const handleRestock = (matId, customQty) => {
@@ -1040,9 +1080,23 @@ function Dashboard({ user, onSignOut }) {
                       </div>
                     )}
                   </div>
-                  <span className={`badge ${idx === 0 ? 'badge-success' : 'badge-primary'}`}>
-                    {idx === 0 ? 'En proceso' : `Tras ${prevName}`}
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span className={`badge ${idx === 0 ? 'badge-success' : 'badge-primary'}`}>
+                      {idx === 0 ? 'En proceso' : `Tras ${prevName}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-minus"
+                      title="Eliminar pedido"
+                      aria-label="Eliminar pedido"
+                      onClick={() => {
+                        vibrateSoft(8)
+                        setOrderToDelete(order)
+                      }}
+                    >
+                      −
+                    </button>
+                  </div>
                 </div>
 
                 {rescheduleId === order.id ? (
@@ -1508,7 +1562,21 @@ function Dashboard({ user, onSignOut }) {
                         Entregado: {formatDateTime(o.deliveredAt || o.createdAt, isMilitary)} · {formatCOP(o.totalPrice)}
                       </div>
                     </div>
-                    <span className="badge badge-success">Entregado</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span className="badge badge-success">Entregado</span>
+                      <button
+                        type="button"
+                        className="btn-minus"
+                        title="Eliminar pedido"
+                        aria-label="Eliminar pedido"
+                        onClick={() => {
+                          vibrateSoft(8)
+                          setOrderToDelete(o)
+                        }}
+                      >
+                        −
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
@@ -2372,6 +2440,46 @@ function Dashboard({ user, onSignOut }) {
               </button>
               <button className="btn btn-outline" onClick={() => setSelectedTx(null)}>
                 Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {orderToDelete && (
+        <div className="modal-backdrop" onClick={() => setOrderToDelete(null)}>
+          <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="card-title" style={{ marginBottom: 6 }}>Eliminar pedido</h3>
+            <p className="muted" style={{ margin: '0 0 10px', lineHeight: 1.45 }}>
+              ¿Estás seguro de eliminar el pedido de <strong>{orderToDelete.clientName}</strong> ({orderToDelete.productName})?
+            </p>
+            <div
+              style={{
+                background: 'var(--danger-soft)',
+                color: 'var(--danger-text)',
+                borderRadius: 10,
+                padding: '10px 12px',
+                fontSize: 12,
+                lineHeight: 1.45,
+              }}
+            >
+              Esta acción eliminará el pedido del cronograma o historial de entregas, borrará el dinero y los movimientos registrados por este pedido, y devolverá al inventario los insumos que se descontaron al crearlo. Esta acción no se puede deshacer.
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => setOrderToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, background: 'var(--danger)' }}
+                onClick={handleConfirmDeleteOrder}
+              >
+                Sí, eliminar
               </button>
             </div>
           </div>

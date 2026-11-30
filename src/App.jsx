@@ -408,6 +408,7 @@ function Dashboard({ user, onSignOut }) {
 
   // Form movimiento financiero manual
   const [txType, setTxType] = useState('egreso')
+  const [txBucket, setTxBucket] = useState('inversion')
   const [txMethod, setTxMethod] = useState('transferencia')
   const [txAmount, setTxAmount] = useState('')
   const [txDesc, setTxDesc] = useState('')
@@ -461,33 +462,56 @@ function Dashboard({ user, onSignOut }) {
     [state.materials]
   )
 
-  // Cálculo unificado de saldos según porcentaje vinculado
+  // Cálculo real de saldos: primero cubre la inversión del pedido y lo restante va a ganancia neta
   const balances = useMemo(() => {
-    const invRatio = Number(splitConfig.inversionPct) / 100
-    const ganRatio = Number(splitConfig.gananciaPct) / 100
     let inversionTransferencia = 0
     let inversionEfectivo = 0
     let gananciaTransferencia = 0
     let gananciaEfectivo = 0
 
-    for (const tx of state.transactions) {
+    const invRemByOrderId = {}
+    const invRemByKey = {}
+    for (const o of state.orders) {
+      const invCost = Math.max(0, Number(o.investmentCost) || 0)
+      invRemByOrderId[o.id] = invCost
+      const legacyKey = `${o.clientName}__${o.productName}`
+      invRemByKey[legacyKey] = (invRemByKey[legacyKey] || 0) + invCost
+    }
+
+    const chronological = [...state.transactions].reverse()
+    for (const tx of chronological) {
       const sign = tx.type === 'ingreso' ? 1 : -1
       const isTransf = tx.method === 'transferencia' || tx.method === 'cuenta'
-      if (tx.bucket === 'inversion' && !tx.unified) {
-        if (isTransf) inversionTransferencia += sign * tx.amount
-        else inversionEfectivo += sign * tx.amount
-      } else if (tx.bucket === 'ganancia' && !tx.unified) {
-        if (isTransf) gananciaTransferencia += sign * tx.amount
-        else gananciaEfectivo += sign * tx.amount
-      } else {
-        const invPart = Math.round(tx.amount * invRatio)
+      const isOrderTx = tx.kind === 'Abono' || tx.kind === 'Pago'
+
+      if (isOrderTx && tx.type === 'ingreso') {
+        let invPart = 0
+        if (tx.orderId && invRemByOrderId[tx.orderId] !== undefined) {
+          invPart = Math.min(tx.amount, invRemByOrderId[tx.orderId])
+          invRemByOrderId[tx.orderId] -= invPart
+        } else {
+          const baseProd = String(tx.productName || '').replace(/\s×\d+$/, '')
+          const legacyKey = `${tx.clientName}__${baseProd}`
+          const avail = invRemByKey[legacyKey] || 0
+          invPart = Math.min(tx.amount, avail)
+          invRemByKey[legacyKey] = avail - invPart
+        }
         const ganPart = tx.amount - invPart
         if (isTransf) {
-          inversionTransferencia += sign * invPart
-          gananciaTransferencia += sign * ganPart
+          inversionTransferencia += invPart
+          gananciaTransferencia += ganPart
         } else {
-          inversionEfectivo += sign * invPart
-          gananciaEfectivo += sign * ganPart
+          inversionEfectivo += invPart
+          gananciaEfectivo += ganPart
+        }
+      } else {
+        const targetBucket = tx.bucket || (tx.type === 'egreso' ? 'inversion' : 'ganancia')
+        if (targetBucket === 'inversion') {
+          if (isTransf) inversionTransferencia += sign * tx.amount
+          else inversionEfectivo += sign * tx.amount
+        } else {
+          if (isTransf) gananciaTransferencia += sign * tx.amount
+          else gananciaEfectivo += sign * tx.amount
         }
       }
     }
@@ -497,7 +521,7 @@ function Dashboard({ user, onSignOut }) {
       gananciaTransferencia,
       gananciaEfectivo,
     }
-  }, [state.transactions, splitConfig])
+  }, [state.transactions, state.orders])
 
   const totalInversion = balances.inversionTransferencia + balances.inversionEfectivo
   const totalGanancia = balances.gananciaTransferencia + balances.gananciaEfectivo
@@ -729,6 +753,7 @@ function Dashboard({ user, onSignOut }) {
       reference: ref,
       date: new Date().toISOString(),
       type: txType,
+      bucket: txBucket,
       kind: txType === 'ingreso' ? 'Ingreso' : 'Egreso',
       unified: true,
       method: txMethod,
@@ -1494,31 +1519,17 @@ function Dashboard({ user, onSignOut }) {
           {tab === 'panel' && (
             <>
               <div className="kpi-grid">
-                <div
-                  className="kpi-card clickable"
-                  onClick={() => {
-                    vibrateSoft(10)
-                    setBoxPctInput(String(splitConfig.inversionPct))
-                    setActiveBoxModal('inversion')
-                  }}
-                >
+                <div className="kpi-card">
                   <div className="kpi-top">
                     <span>Inversión Disponible</span>
-                    <span className="badge badge-primary">{splitConfig.inversionPct}%</span>
+                    <span className="badge badge-primary">Capital</span>
                   </div>
                   <div className="kpi-val">{formatCOP(totalInversion)}</div>
                 </div>
-                <div
-                  className="kpi-card clickable"
-                  onClick={() => {
-                    vibrateSoft(10)
-                    setBoxPctInput(String(splitConfig.gananciaPct))
-                    setActiveBoxModal('ganancia')
-                  }}
-                >
+                <div className="kpi-card">
                   <div className="kpi-top">
                     <span>Ganancias Netas</span>
-                    <span className="badge badge-success">{splitConfig.gananciaPct}%</span>
+                    <span className="badge badge-success">Utilidad</span>
                   </div>
                   <div className="kpi-val" style={{ color: 'var(--success-text)' }}>
                     {formatCOP(totalGanancia)}
@@ -1633,32 +1644,18 @@ function Dashboard({ user, onSignOut }) {
           {tab === 'finanzas' && (
             <>
               <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
-                <div
-                  className="kpi-card clickable"
-                  onClick={() => {
-                    vibrateSoft(10)
-                    setBoxPctInput(String(splitConfig.inversionPct))
-                    setActiveBoxModal('inversion')
-                  }}
-                >
+                <div className="kpi-card">
                   <div className="kpi-top">
-                    <span>Inversión ({splitConfig.inversionPct}%)</span>
+                    <span>Inversión Disponible</span>
                   </div>
                   <div className="kpi-val">{formatCOP(totalInversion)}</div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                     Transferencia: {formatCOP(balances.inversionTransferencia)} · Efectivo: {formatCOP(balances.inversionEfectivo)}
                   </div>
                 </div>
-                <div
-                  className="kpi-card clickable"
-                  onClick={() => {
-                    vibrateSoft(10)
-                    setBoxPctInput(String(splitConfig.gananciaPct))
-                    setActiveBoxModal('ganancia')
-                  }}
-                >
+                <div className="kpi-card">
                   <div className="kpi-top">
-                    <span>Ganancia ({splitConfig.gananciaPct}%)</span>
+                    <span>Ganancias Netas</span>
                   </div>
                   <div className="kpi-val" style={{ color: 'var(--success-text)' }}>{formatCOP(totalGanancia)}</div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
@@ -1685,6 +1682,26 @@ function Dashboard({ user, onSignOut }) {
                       }}
                     >
                       {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="label">Caja</label>
+                <div className="chip-box">
+                  {[
+                    { id: 'inversion', label: 'Inversión' },
+                    { id: 'ganancia', label: 'Ganancia' },
+                  ].map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className={`chip-option ${txBucket === b.id ? 'active' : ''}`}
+                      onClick={() => {
+                        vibrateSoft(8)
+                        setTxBucket(b.id)
+                      }}
+                    >
+                      {b.label}
                     </button>
                   ))}
                 </div>

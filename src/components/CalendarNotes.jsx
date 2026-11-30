@@ -54,8 +54,13 @@ export default function CalendarNotes({
     [activeOrders]
   )
 
-  const getOrdersForDay = (dayKey) =>
-    coloredOrders.filter((o) => dayKey >= o.startKey && dayKey <= o.endKey)
+  const getOrdersForDay = (dayKey) => {
+    const [y, m, d] = dayKey.split('-').map(Number)
+    const dayType = getDayScheduleType(new Date(y, m - 1, d), workSchedule)
+    if (dayType === 'off') return []
+    if (dayType === 'holiday' && !workSchedule?.holidayWorks) return []
+    return coloredOrders.filter((o) => dayKey >= o.startKey && dayKey <= o.endKey)
+  }
 
   const daysGrid = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1)

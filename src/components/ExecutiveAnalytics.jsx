@@ -651,8 +651,8 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
 
       {/* Pantalla completa vertical para Productos más vendidos */}
       {fullscreenMode === 'products' && (
-        <div ref={fsOverlayRef} className="exec-fs-overlay">
-          <div ref={fsStageRef} className="exec-fs-vertical-stage">
+        <div ref={fsOverlayRef} className="exec-fs-overlay" onClick={closeFullscreen}>
+          <div ref={fsStageRef} className="exec-fs-vertical-stage" onClick={(e) => e.stopPropagation()}>
             <div className="row-between" style={{ marginBottom: 14 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Productos más vendidos</h3>
@@ -687,8 +687,8 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
 
       {/* Pantalla completa vertical para Mejores clientes */}
       {fullscreenMode === 'clients' && (
-        <div ref={fsOverlayRef} className="exec-fs-overlay">
-          <div ref={fsStageRef} className="exec-fs-vertical-stage">
+        <div ref={fsOverlayRef} className="exec-fs-overlay" onClick={closeFullscreen}>
+          <div ref={fsStageRef} className="exec-fs-vertical-stage" onClick={(e) => e.stopPropagation()}>
             <div className="row-between" style={{ marginBottom: 14 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Mejores clientes</h3>

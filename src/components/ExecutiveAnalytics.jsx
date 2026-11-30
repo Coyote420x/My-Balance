@@ -1,6 +1,7 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { formatCOP } from '../lib/storage'
 
 function formatShortMoney(val) {
@@ -104,15 +105,17 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
     }
   }
 
-  useGSAP(
-    () => {
-      if (!fullscreenMode || !fsOverlayRef.current || !fsStageRef.current) return
+  useLayoutEffect(() => {
+    if (!fullscreenMode || !fsOverlayRef.current || !fsStageRef.current) return
 
+    const ctx = gsap.context(() => {
       if (fullscreenMode === 'chart') {
         const { isPortrait, dx, dy, startScale } = getChartTransformMetrics()
         const stage = fsStageRef.current
         const overlay = fsOverlayRef.current
+        const shrunkScale = Math.max(0.24, startScale * 0.84)
 
+        // Estado inicial exacto: misma posición y tamaño que la gráfica en pantalla, fondo listo para blur
         gsap.set(overlay, { opacity: 0 })
         gsap.set(stage, {
           x: dx,
@@ -125,29 +128,29 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
         })
 
         const tl = gsap.timeline()
-        // 1. Fondo en blur mientras la gráfica parte desde su posición y tamaño original
-        tl.to(overlay, { opacity: 1, duration: 0.18, ease: 'power2.out' }, 0)
-          // 2. Se centra y se recoge ligeramente sobre su eje
+        // 1. Aparece el fondo en blur dejando la gráfica en su posición y tamaño original
+        tl.to(overlay, { opacity: 1, duration: 0.14, ease: 'power2.out' }, 0)
+          // 2. Se recoge un poquito en su eje y se centra suavemente
           .to(
             stage,
             {
               x: 0,
               y: 0,
-              scale: Math.max(0.24, startScale * 0.84),
+              scale: shrunkScale,
               duration: 0.16,
               ease: 'power2.out',
               force3D: true,
             },
-            0.03
+            0.06
           )
-          // 3. Giro limpio de 90° en su centro
+          // 3. Giro rápido y fluido de 90° sobre su centro
           .to(stage, {
             rotation: isPortrait ? 90 : 0,
             duration: isPortrait ? 0.2 : 0.01,
             ease: 'power2.inOut',
             force3D: true,
           })
-          // 4. Expansión fluida desde el centro hasta ocupar toda la pantalla
+          // 4. Se amplía desde el centro hasta ocupar toda la pantalla
           .to(stage, {
             scale: 1,
             duration: 0.2,
@@ -158,17 +161,18 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
         gsap.fromTo(
           fsOverlayRef.current,
           { opacity: 0 },
-          { opacity: 1, duration: 0.22, ease: 'power2.out' }
+          { opacity: 1, duration: 0.2, ease: 'power2.out' }
         )
         gsap.fromTo(
           fsStageRef.current,
-          { scale: 0.88, opacity: 0, y: 18, force3D: true },
-          { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', force3D: true }
+          { scale: 0.9, opacity: 0, y: 18, force3D: true },
+          { scale: 1, opacity: 1, y: 0, duration: 0.28, ease: 'power3.out', force3D: true }
         )
       }
-    },
-    { dependencies: [fullscreenMode] }
-  )
+    })
+
+    return () => ctx.revert()
+  }, [fullscreenMode])
 
   useEffect(() => {
     return () => {
@@ -570,10 +574,11 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
         </div>
       )}
 
-      {/* Pantalla completa horizontal para la Gráfica */}
-      {fullscreenMode === 'chart' && (
-        <div ref={fsOverlayRef} className="exec-fs-overlay exec-fs-chart-overlay" onClick={closeFullscreen}>
-          <div ref={fsStageRef} className="exec-fs-landscape-stage" onClick={(e) => e.stopPropagation()}>
+      {/* Pantalla completa horizontal para la Gráfica (Portal directo a body para evitar recorte o saltos) */}
+      {fullscreenMode === 'chart' &&
+        createPortal(
+          <div ref={fsOverlayRef} className="exec-fs-overlay exec-fs-chart-overlay" style={{ opacity: 0 }} onClick={closeFullscreen}>
+            <div ref={fsStageRef} className="exec-fs-landscape-stage" onClick={(e) => e.stopPropagation()}>
             <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Rendimiento Financiero</h3>
@@ -640,8 +645,9 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
               </svg>
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Pantalla completa vertical para Productos más vendidos */}
       {fullscreenMode === 'products' && (

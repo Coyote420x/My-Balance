@@ -30,33 +30,31 @@ export function suctionClose(eventOrEl, onDone) {
     },
   })
 
-  tl.set(card, { transformOrigin: '50% 100%' })
+  tl.set(card, { transformOrigin: '50% 50%', force3D: true })
+    // 1. Pequeño rebote hacia abajo
     .to(card, {
-      scaleX: 0.74,
-      scaleY: 1.16,
-      y: 26,
-      skewX: -3,
-      borderRadius: '34px 34px 80px 80px',
-      duration: 0.13,
-      ease: 'power2.in',
+      y: 18,
+      scale: 0.97,
+      duration: 0.09,
+      ease: 'power2.out',
+      force3D: true,
     })
+    // 2. Sube rápido hacia arriba hasta desaparecer
     .to(card, {
-      scaleX: 0.06,
-      scaleY: 0.1,
-      y: Math.min(460, window.innerHeight * 0.56),
-      skewX: 6,
+      y: -Math.min(260, window.innerHeight * 0.34),
+      scale: 0.93,
       opacity: 0,
-      filter: 'blur(6px)',
-      duration: 0.21,
-      ease: 'power4.in',
+      duration: 0.17,
+      ease: 'power3.in',
+      force3D: true,
     })
     .to(
       backdrop,
       {
         opacity: 0,
-        duration: 0.2,
+        duration: 0.16,
         ease: 'power2.in',
       },
-      '-=0.18'
+      '-=0.14'
     )
 }

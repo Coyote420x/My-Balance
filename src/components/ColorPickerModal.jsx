@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { vibrateSoft } from '../lib/haptics'
 import { hexToHsb, hexToRgbObj, hsbToHex, rgbObjToHex } from '../lib/theme'
 
 export default function ColorPickerModal({ title, hexValue, onChangeHex, onClose }) {
@@ -6,8 +7,25 @@ export default function ColorPickerModal({ title, hexValue, onChangeHex, onClose
   const [hsb, setHsb] = useState(() => hexToHsb(hexValue || '#5b5ce6'))
   const [rgb, setRgb] = useState(() => hexToRgbObj(hexValue || '#5b5ce6'))
   const [pickerTab, setPickerTab] = useState('hsb') // 'hsb' | 'rgb'
+  const [copiedField, setCopiedField] = useState(null) // 'hex' | 'rgb' | null
   const wheelRef = useRef(null)
   const draggingRef = useRef(false)
+
+  const handleCopy = async (field, text) => {
+    vibrateSoft(8)
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopiedField(field)
+    setTimeout(() => setCopiedField(null), 1500)
+  }
 
   const syncFromHex = (nextHex) => {
     setHex(nextHex)
@@ -215,16 +233,77 @@ export default function ColorPickerModal({ title, hexValue, onChangeHex, onClose
 
         <div style={{ marginTop: 10 }}>
           <label className="label" style={{ marginTop: 0 }}>Código HEX</label>
-          <input
-            className="input"
-            value={hex}
-            onChange={(e) => {
-              const v = e.target.value
-              setHex(v)
-              const norm = v.startsWith('#') ? v : `#${v}`
-              if (/^#[0-9a-fA-F]{6}$/.test(norm)) syncFromHex(norm)
-            }}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            <input
+              className="input"
+              style={{ marginTop: 0, flex: 1 }}
+              value={hex}
+              onChange={(e) => {
+                const v = e.target.value.trim()
+                setHex(v)
+                const norm = v.startsWith('#') ? v : `#${v}`
+                if (/^#[0-9a-fA-F]{6}$/.test(norm)) syncFromHex(norm)
+              }}
+            />
+            <button
+              type="button"
+              className="icon-pencil-btn"
+              style={{ width: 38, height: 38, flexShrink: 0, color: copiedField === 'hex' ? 'var(--success-text)' : undefined }}
+              title="Copiar código HEX"
+              aria-label="Copiar código HEX"
+              onClick={() => handleCopy('hex', hex.toUpperCase())}
+            >
+              {copiedField === 'hex' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 8 }}>
+          <label className="label" style={{ marginTop: 0 }}>Código RGB</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            <input
+              className="input"
+              style={{ marginTop: 0, flex: 1 }}
+              value={`rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`}
+              onChange={(e) => {
+                const match = e.target.value.match(/(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/)
+                if (match) {
+                  const r = Math.min(255, Math.max(0, Number(match[1])))
+                  const g = Math.min(255, Math.max(0, Number(match[2])))
+                  const b = Math.min(255, Math.max(0, Number(match[3])))
+                  syncFromRgb({ r, g, b })
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="icon-pencil-btn"
+              style={{ width: 38, height: 38, flexShrink: 0, color: copiedField === 'rgb' ? 'var(--success-text)' : undefined }}
+              title="Copiar código RGB"
+              aria-label="Copiar código RGB"
+              onClick={() => handleCopy('rgb', `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`)}
+            >
+              {copiedField === 'rgb' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>

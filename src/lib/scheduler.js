@@ -149,7 +149,9 @@ export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SC
   let cursor = snapToWorkTime(new Date(), schedule)
   const updatedActive = active.map((order, idx) => {
     let durationHours = 5
+    let totalQty = Math.max(1, Number(order.quantity) || 1)
     if (Array.isArray(order.items) && order.items.length > 0) {
+      totalQty = order.items.reduce((sum, it) => sum + Math.max(1, Number(it.quantity) || 1), 0)
       durationHours = order.items.reduce((sum, it) => {
         const prod = productsMap[it.productId]
         const uHrs = Number(prod?.durationHours ?? it.unitHours ?? 5)
@@ -158,9 +160,8 @@ export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SC
       }, 0)
     } else {
       const product = productsMap[order.productId]
-      const qty = Math.max(1, Number(order.quantity) || 1)
       const unitHours = order.customDurationHours || product?.durationHours || 5
-      durationHours = unitHours * qty
+      durationHours = unitHours * totalQty
     }
 
     let startAt
@@ -177,7 +178,7 @@ export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SC
 
     return {
       ...order,
-      quantity: qty,
+      quantity: totalQty,
       totalDurationHours: durationHours,
       startAt: startAt.toISOString(),
       endAt: endAt.toISOString(),

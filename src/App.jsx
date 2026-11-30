@@ -1922,7 +1922,15 @@ function Dashboard({ user, onSignOut }) {
                               className="btn btn-outline btn-sm"
                               style={{ height: 38, marginTop: 4, whiteSpace: 'nowrap' }}
                               onClick={() => {
-                                setOrderCart((prev) => [...prev, { productId: selProd.id, quantity: qtyNum }])
+                                setOrderCart((prev) => {
+                                  const existingIdx = prev.findIndex((x) => x.productId === selProd.id)
+                                  if (existingIdx >= 0) {
+                                    return prev.map((x, i) =>
+                                      i === existingIdx ? { ...x, quantity: x.quantity + qtyNum } : x
+                                    )
+                                  }
+                                  return [...prev, { productId: selProd.id, quantity: qtyNum }]
+                                })
                                 setOrderQty('1')
                                 notify(`Agregado: ${selProd.name} ×${qtyNum}`)
                               }}
@@ -2581,8 +2589,11 @@ function Dashboard({ user, onSignOut }) {
         avatarSrc={currentAvatar}
         onNewOrder={() => {
           if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
-          setShowNewOrder(true)
-          window.scrollTo({ top: 0, behavior: 'smooth' })
+          setShowNewOrder((prev) => {
+            const next = !prev
+            if (next) window.scrollTo({ top: 0, behavior: 'smooth' })
+            return next
+          })
         }}
       />
 
@@ -3209,17 +3220,20 @@ function Dashboard({ user, onSignOut }) {
                   return (
                     <div key={matId} className="row-between" style={{ marginTop: 8, gap: 8 }}>
                       <span style={{ fontSize: 13 }}>{mat.name} ({mat.unit})</span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 130 }}>
-                        <NumericInput
-                          useThousands={false}
-                          value={String(qty)}
-                          onChange={(v) =>
-                            setProductModal({
-                              ...productModal,
-                              recipe: { ...productModal.recipe, [matId]: v },
-                            })
-                          }
-                        />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 176 }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <StepperInput
+                            min={1}
+                            max={99999}
+                            value={String(qty)}
+                            onChange={(v) =>
+                              setProductModal({
+                                ...productModal,
+                                recipe: { ...productModal.recipe, [matId]: v },
+                              })
+                            }
+                          />
+                        </div>
                         <button
                           type="button"
                           className="btn-minus"

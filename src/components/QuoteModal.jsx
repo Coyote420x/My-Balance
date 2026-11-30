@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { suctionClose } from '../lib/modalSuction'
 import { formatCOP } from '../lib/storage'
 import { formatDurationHours } from './DurationPicker'
+import NumericInput from './NumericInput'
 import StepperInput from './StepperInput'
 
 export default function QuoteModal({
@@ -17,6 +18,8 @@ export default function QuoteModal({
   const [qty, setQty] = useState('1')
   const [cart, setCart] = useState([])
   const [estimatedDate, setEstimatedDate] = useState('')
+  const [depositMode, setDepositMode] = useState('inversion') // 'inversion' | 'otro'
+  const [customDeposit, setCustomDeposit] = useState('')
 
   const formattedEstimatedDate = estimatedDate
     ? new Date(`${estimatedDate}T12:00:00`).toLocaleDateString('es-CO', {
@@ -44,13 +47,18 @@ export default function QuoteModal({
       const q = Math.max(1, Math.floor(Number(entry.quantity) || 1))
       const { unitPrice, priceMode } = getEffectiveUnitPrice(p, q)
       const sub = unitPrice * q
+      const inv = (Number(p.investmentCost) || 0) * q
       const hours = (Number(p.durationHours) || 5) * q
-      return { name: p.name, qty: q, unitPrice, sub, hours, priceMode }
+      return { name: p.name, qty: q, unitPrice, sub, inv, hours, priceMode }
     })
     .filter(Boolean)
 
   const total = detailed.reduce((sum, item) => sum + item.sub, 0)
+  const totalInv = detailed.reduce((sum, item) => sum + item.inv, 0)
   const totalHours = detailed.reduce((sum, item) => sum + item.hours, 0)
+  const rawDeposit = depositMode === 'inversion' ? totalInv : Math.max(0, Number(customDeposit) || 0)
+  const requiredDeposit = Math.min(total, rawDeposit)
+  const remainingBalance = Math.max(0, total - requiredDeposit)
 
   const buildQuoteText = () => {
     const lines = [
@@ -63,6 +71,8 @@ export default function QuoteModal({
       ),
       '',
       `Total estimado: ${formatCOP(total)}`,
+      requiredDeposit > 0 ? `Abono para asegurar el pedido: ${formatCOP(requiredDeposit)}` : null,
+      requiredDeposit > 0 && remainingBalance > 0 ? `Saldo restante: ${formatCOP(remainingBalance)}` : null,
       formattedEstimatedDate ? `Fecha estimada de entrega: ${formattedEstimatedDate}` : null,
     ].filter((l) => l !== null)
     return lines.join('\n')
@@ -183,6 +193,33 @@ export default function QuoteModal({
               </div>
             )}
 
+            <label className="label">Abono para asegurar el pedido</label>
+            <div className="chip-box">
+              <button
+                type="button"
+                className={`chip-option ${depositMode === 'inversion' ? 'active' : ''}`}
+                onClick={() => setDepositMode('inversion')}
+              >
+                Inversión ({formatCOP(totalInv)})
+              </button>
+              <button
+                type="button"
+                className={`chip-option ${depositMode === 'otro' ? 'active' : ''}`}
+                onClick={() => setDepositMode('otro')}
+              >
+                Otro monto
+              </button>
+            </div>
+            {depositMode === 'otro' && (
+              <div style={{ marginTop: 6 }}>
+                <NumericInput
+                  prefix="$"
+                  value={customDeposit}
+                  onChange={setCustomDeposit}
+                />
+              </div>
+            )}
+
             <label className="label">Fecha estimada de entrega (opcional)</label>
             <input
               type="date"
@@ -196,6 +233,18 @@ export default function QuoteModal({
                 <span className="muted">Total cotizado</span>
                 <strong style={{ fontSize: 17, color: 'var(--primary)' }}>{formatCOP(total)}</strong>
               </div>
+              {requiredDeposit > 0 && (
+                <div className="row-between" style={{ fontSize: 12, marginTop: 4 }}>
+                  <span className="muted">Abono para asegurar</span>
+                  <strong style={{ color: 'var(--success-text)' }}>{formatCOP(requiredDeposit)}</strong>
+                </div>
+              )}
+              {requiredDeposit > 0 && remainingBalance > 0 && (
+                <div className="row-between" style={{ fontSize: 12, marginTop: 4 }}>
+                  <span className="muted">Saldo restante</span>
+                  <strong>{formatCOP(remainingBalance)}</strong>
+                </div>
+              )}
               {formattedEstimatedDate && (
                 <div className="row-between" style={{ fontSize: 12, marginTop: 4 }}>
                   <span className="muted">Entrega estimada</span>

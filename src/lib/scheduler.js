@@ -1,34 +1,84 @@
 import { DEFAULT_WORK_SCHEDULE } from './defaults'
 
+export function toLocalDateKey(dateInput) {
+  const d = new Date(dateInput)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function getDayScheduleType(dateInput, schedule = DEFAULT_WORK_SCHEDULE) {
+  const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
+  const workDays = Array.isArray(cfg.workDays) && cfg.workDays.length > 0 ? cfg.workDays : [1, 2, 3, 4, 5, 6]
+  const holidays = Array.isArray(cfg.holidays) ? cfg.holidays : []
+  const key = toLocalDateKey(dateInput)
+  if (holidays.includes(key)) return 'holiday'
+  const dow = new Date(dateInput).getDay()
+  if (!workDays.includes(dow)) return 'off'
+  return 'work'
+}
+
+function getDayWorkWindow(dateInput, cfg) {
+  const type = getDayScheduleType(dateInput, cfg)
+  if (type === 'off') return null
+  if (type === 'holiday') {
+    if (!cfg.holidayWorks) return null
+    const hs = Number(cfg.holidayStartHour ?? 9)
+    const he = Math.max(hs + 1, Number(cfg.holidayEndHour ?? 13))
+    return {
+      startHour: hs,
+      endHour: he,
+      breakStartHour: 0,
+      breakEndHour: 0,
+    }
+  }
+  return {
+    startHour: Number(cfg.startHour ?? 7),
+    endHour: Number(cfg.endHour ?? 24),
+    breakStartHour: Number(cfg.breakStartHour ?? 12),
+    breakEndHour: Number(cfg.breakEndHour ?? 14),
+  }
+}
+
 export function snapToWorkTime(dateInput, schedule = DEFAULT_WORK_SCHEDULE) {
   const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
-  const startMins = cfg.startHour * 60
-  const bStartMins = cfg.breakStartHour * 60
-  const bEndMins = cfg.breakEndHour * 60
-  const endMins = cfg.endHour * 60
-
   const d = new Date(dateInput)
   d.setSeconds(0, 0)
-  const minutes = d.getHours() * 60 + d.getMinutes()
 
-  if (minutes < startMins) {
-    d.setHours(cfg.startHour, 0, 0, 0)
-  } else if (bEndMins > bStartMins && minutes >= bStartMins && minutes < bEndMins) {
-    d.setHours(cfg.breakEndHour, 0, 0, 0)
-  } else if (minutes >= endMins) {
-    d.setDate(d.getDate() + 1)
-    d.setHours(cfg.startHour, 0, 0, 0)
+  for (let guard = 0; guard < 60; guard++) {
+    const win = getDayWorkWindow(d, cfg)
+    if (!win) {
+      d.setDate(d.getDate() + 1)
+      d.setHours(0, 0, 0, 0)
+      continue
+    }
+    const startMins = win.startHour * 60
+    const bStartMins = win.breakStartHour * 60
+    const bEndMins = win.breakEndHour * 60
+    const endMins = win.endHour * 60
+    const minutes = d.getHours() * 60 + d.getMinutes()
+
+    if (minutes < startMins) {
+      d.setHours(win.startHour, 0, 0, 0)
+      return d
+    }
+    if (bEndMins > bStartMins && bStartMins > startMins && bEndMins < endMins && minutes >= bStartMins && minutes < bEndMins) {
+      d.setHours(win.breakEndHour, 0, 0, 0)
+      return d
+    }
+    if (minutes >= endMins) {
+      d.setDate(d.getDate() + 1)
+      d.setHours(0, 0, 0, 0)
+      continue
+    }
+    return d
   }
   return d
 }
 
 export function addWorkHours(startInput, hoursNeeded, schedule = DEFAULT_WORK_SCHEDULE) {
   const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
-  const bStartMins = cfg.breakStartHour * 60
-  const bEndMins = cfg.breakEndHour * 60
-  const endMins = cfg.endHour * 60
-  const hasBreak = bEndMins > bStartMins && bStartMins > cfg.startHour * 60 && bEndMins < endMins
-
   let current = snapToWorkTime(startInput, cfg)
   let remainingMinutes = Math.round(hoursNeeded * 60)
   let safety = 0
@@ -36,6 +86,17 @@ export function addWorkHours(startInput, hoursNeeded, schedule = DEFAULT_WORK_SC
   while (remainingMinutes > 0 && safety < 10000) {
     safety += 1
     current = snapToWorkTime(current, cfg)
+    const win = getDayWorkWindow(current, cfg)
+    if (!win) {
+      current.setDate(current.getDate() + 1)
+      current.setHours(0, 0, 0, 0)
+      continue
+    }
+    const startMins = win.startHour * 60
+    const bStartMins = win.breakStartHour * 60
+    const bEndMins = win.breakEndHour * 60
+    const endMins = win.endHour * 60
+    const hasBreak = bEndMins > bStartMins && bStartMins > startMins && bEndMins < endMins
     const minsNow = current.getHours() * 60 + current.getMinutes()
 
     let blockEndMins
@@ -52,10 +113,10 @@ export function addWorkHours(startInput, hoursNeeded, schedule = DEFAULT_WORK_SC
     } else {
       remainingMinutes -= availableInBlock
       if (hasBreak && blockEndMins === bStartMins) {
-        current.setHours(cfg.breakEndHour, 0, 0, 0)
+        current.setHours(win.breakEndHour, 0, 0, 0)
       } else {
         current.setDate(current.getDate() + 1)
-        current.setHours(cfg.startHour, 0, 0, 0)
+        current.setHours(0, 0, 0, 0)
       }
     }
   }

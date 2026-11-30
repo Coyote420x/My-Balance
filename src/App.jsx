@@ -311,7 +311,8 @@ function Dashboard({ user, onSignOut }) {
 
   // Modal Crear / Editar Producto
   const [productModal, setProductModal] = useState(null) // null | { id, name, price, investmentCost, durationHours, recipe: {} }
-  const [scheduleModal, setScheduleModal] = useState(null) // null | { militaryTime, startHour, breakStartHour, breakEndHour, endHour }
+  const [scheduleModal, setScheduleModal] = useState(null) // null | schedule config
+  const [holidayDateInput, setHolidayDateInput] = useState('')
   const [scheduleViewMode, setScheduleViewMode] = useState('lista') // 'lista' | 'gantt'
   const [showBalanceModal, setShowBalanceModal] = useState(false)
   const [orderToDelete, setOrderToDelete] = useState(null)
@@ -637,7 +638,7 @@ function Dashboard({ user, onSignOut }) {
       pendingSync: true,
     }))
     setRescheduleId(null)
-    notify('Cronograma recalculado en cascada')
+    notify('Cronograma actualizado')
   }
 
   // Cobrar saldo restante con UN SOLO movimiento de pago
@@ -876,6 +877,13 @@ function Dashboard({ user, onSignOut }) {
     const endH = Math.min(24, Math.max(startH + 1, Number(scheduleModal.endHour) || 24))
     const bStart = Math.min(endH, Math.max(startH, Number(scheduleModal.breakStartHour) || 12))
     const bEnd = Math.min(endH, Math.max(bStart, Number(scheduleModal.breakEndHour) || 14))
+    const hStart = Math.min(23, Math.max(0, Number(scheduleModal.holidayStartHour ?? 9)))
+    const hEnd = Math.min(24, Math.max(hStart + 1, Number(scheduleModal.holidayEndHour ?? 13)))
+    const workDays =
+      Array.isArray(scheduleModal.workDays) && scheduleModal.workDays.length > 0
+        ? scheduleModal.workDays
+        : [1, 2, 3, 4, 5, 6]
+    const holidays = Array.isArray(scheduleModal.holidays) ? scheduleModal.holidays : []
 
     const nextSched = {
       militaryTime: Boolean(scheduleModal.militaryTime),
@@ -883,6 +891,11 @@ function Dashboard({ user, onSignOut }) {
       breakStartHour: bStart,
       breakEndHour: bEnd,
       endHour: endH,
+      workDays,
+      holidays,
+      holidayWorks: Boolean(scheduleModal.holidayWorks),
+      holidayStartHour: hStart,
+      holidayEndHour: hEnd,
     }
     setState((prev) => ({
       ...prev,
@@ -963,7 +976,7 @@ function Dashboard({ user, onSignOut }) {
         <div>
           <h3 className="card-title">Cronograma Automático de Producción</h3>
           <div className="card-sub">
-            Ajuste en cascada · Horario {scheduleSummaryText}
+            Horario {scheduleSummaryText}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -995,7 +1008,13 @@ function Dashboard({ user, onSignOut }) {
             title="Editar horario de trabajo"
             onClick={() => {
               vibrateSoft(8)
-              setScheduleModal({ ...workSchedule })
+              setScheduleModal({
+                ...DEFAULT_WORK_SCHEDULE,
+                ...workSchedule,
+                workDays: Array.isArray(workSchedule.workDays) ? [...workSchedule.workDays] : [1, 2, 3, 4, 5, 6],
+                holidays: Array.isArray(workSchedule.holidays) ? [...workSchedule.holidays] : [],
+              })
+              setHolidayDateInput('')
             }}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -1147,7 +1166,7 @@ function Dashboard({ user, onSignOut }) {
                         Cancelar
                       </button>
                       <button className="btn btn-primary btn-sm" onClick={() => handleSaveReschedule(order.id)}>
-                        Recalcular cascada
+                        Guardar fecha
                       </button>
                     </div>
                   </div>
@@ -1556,6 +1575,7 @@ function Dashboard({ user, onSignOut }) {
               <CalendarNotes
                 notesMap={state.calendarNotes || {}}
                 activeOrders={activeOrders}
+                workSchedule={workSchedule}
                 onAddNote={(dateKey, text) => {
                   setState((prev) => {
                     const prevList = prev.calendarNotes?.[dateKey] || []
@@ -1968,32 +1988,59 @@ function Dashboard({ user, onSignOut }) {
         <div className="modal-backdrop" onClick={() => setScheduleModal(null)}>
           <form
             className="receipt-card"
-            style={{ maxWidth: 410 }}
+            style={{ maxWidth: 420, maxHeight: '86vh', overflowY: 'auto' }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveSchedule}
           >
             <h3 className="card-title">Horario de trabajo</h3>
-            <div className="card-sub">Define tus horas productivas del día</div>
+            <div className="card-sub">Configura tus días laborales, horas productivas y festivos</div>
+
+            <label className="label">Días laborales</label>
+            <div className="chip-box">
+              {[
+                { id: 1, label: 'Lun' },
+                { id: 2, label: 'Mar' },
+                { id: 3, label: 'Mié' },
+                { id: 4, label: 'Jue' },
+                { id: 5, label: 'Vie' },
+                { id: 6, label: 'Sáb' },
+                { id: 0, label: 'Dom' },
+              ].map((d) => {
+                const selectedDays = scheduleModal.workDays || [1, 2, 3, 4, 5, 6]
+                const isOn = selectedDays.includes(d.id)
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className={`chip-option ${isOn ? 'active' : ''}`}
+                    style={{ padding: '6px 10px' }}
+                    onClick={() => {
+                      const next = isOn
+                        ? selectedDays.filter((x) => x !== d.id)
+                        : [...selectedDays, d.id]
+                      if (next.length === 0) return
+                      setScheduleModal({ ...scheduleModal, workDays: next })
+                    }}
+                  >
+                    {d.label}
+                  </button>
+                )
+              })}
+            </div>
 
             <label className="label">Formato de hora</label>
             <div className="chip-box">
               <button
                 type="button"
                 className={`chip-option ${scheduleModal.militaryTime ? 'active' : ''}`}
-                onClick={() => {
-                  vibrateSoft(8)
-                  setScheduleModal({ ...scheduleModal, militaryTime: true })
-                }}
+                onClick={() => setScheduleModal({ ...scheduleModal, militaryTime: true })}
               >
                 Horario militar (24h)
               </button>
               <button
                 type="button"
                 className={`chip-option ${!scheduleModal.militaryTime ? 'active' : ''}`}
-                onClick={() => {
-                  vibrateSoft(8)
-                  setScheduleModal({ ...scheduleModal, militaryTime: false })
-                }}
+                onClick={() => setScheduleModal({ ...scheduleModal, militaryTime: false })}
               >
                 Horario normal (12h AM/PM)
               </button>
@@ -2059,6 +2106,109 @@ function Dashboard({ user, onSignOut }) {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+              <label className="label" style={{ marginTop: 0 }}>Días festivos</label>
+              <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                <input
+                  type="date"
+                  className="input"
+                  style={{ marginTop: 0, flex: 1 }}
+                  value={holidayDateInput}
+                  onChange={(e) => setHolidayDateInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    if (!holidayDateInput) return
+                    const prevList = scheduleModal.holidays || []
+                    if (!prevList.includes(holidayDateInput)) {
+                      setScheduleModal({
+                        ...scheduleModal,
+                        holidays: [...prevList, holidayDateInput].sort(),
+                      })
+                    }
+                    setHolidayDateInput('')
+                  }}
+                >
+                  Agregar
+                </button>
+              </div>
+
+              {(scheduleModal.holidays || []).length > 0 && (
+                <div className="chip-box" style={{ marginTop: 8 }}>
+                  {(scheduleModal.holidays || []).map((hDate) => (
+                    <button
+                      key={hDate}
+                      type="button"
+                      className="chip-option active"
+                      style={{ padding: '4px 9px', fontSize: 11 }}
+                      onClick={() =>
+                        setScheduleModal({
+                          ...scheduleModal,
+                          holidays: (scheduleModal.holidays || []).filter((x) => x !== hDate),
+                        })
+                      }
+                      title="Quitar festivo"
+                    >
+                      {hDate} ×
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <label className="label">Horario en días festivos</label>
+              <div className="chip-box">
+                <button
+                  type="button"
+                  className={`chip-option ${!scheduleModal.holidayWorks ? 'active' : ''}`}
+                  onClick={() => setScheduleModal({ ...scheduleModal, holidayWorks: false })}
+                >
+                  Día libre (no se trabaja)
+                </button>
+                <button
+                  type="button"
+                  className={`chip-option ${scheduleModal.holidayWorks ? 'active' : ''}`}
+                  onClick={() => setScheduleModal({ ...scheduleModal, holidayWorks: true })}
+                >
+                  Horario reducido
+                </button>
+              </div>
+
+              {scheduleModal.holidayWorks && (
+                <div className="grid-2">
+                  <div>
+                    <label className="label">Inicio festivo</label>
+                    <select
+                      className="select"
+                      value={scheduleModal.holidayStartHour ?? 9}
+                      onChange={(e) => setScheduleModal({ ...scheduleModal, holidayStartHour: Number(e.target.value) })}
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={h}>
+                          {formatHourLabel(h, scheduleModal.militaryTime)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Cierre festivo</label>
+                    <select
+                      className="select"
+                      value={scheduleModal.holidayEndHour ?? 13}
+                      onChange={(e) => setScheduleModal({ ...scheduleModal, holidayEndHour: Number(e.target.value) })}
+                    >
+                      {Array.from({ length: 24 }, (_, i) => i + 1).map((h) => (
+                        <option key={h} value={h}>
+                          {formatHourLabel(h, scheduleModal.militaryTime)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="row-between" style={{ marginTop: 16 }}>

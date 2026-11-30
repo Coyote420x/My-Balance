@@ -331,6 +331,30 @@ export function applyThemeToDocument(themeConfig) {
   const useDark =
     cfg.mode === 'dark' || (cfg.mode === 'auto' && prefersDark)
 
+  const setLightSemantic = () => {
+    root.style.setProperty('--success-soft', '#ecfdf5')
+    root.style.setProperty('--success-text', '#065f46')
+    root.style.setProperty('--warning-soft', '#fffbeb')
+    root.style.setProperty('--warning-text', '#92400e')
+    root.style.setProperty('--danger-soft', '#fef2f2')
+    root.style.setProperty('--danger-text', '#991b1b')
+    root.style.setProperty('--fab-surface', 'rgba(255, 255, 255, 0.95)')
+    root.style.setProperty('--fab-icon', '#4b5563')
+    root.style.setProperty('--fab-inset', 'rgba(255, 255, 255, 0.85)')
+  }
+
+  const setDarkSemantic = () => {
+    root.style.setProperty('--success-soft', 'rgba(16, 185, 129, 0.16)')
+    root.style.setProperty('--success-text', '#34d399')
+    root.style.setProperty('--warning-soft', 'rgba(245, 158, 11, 0.16)')
+    root.style.setProperty('--warning-text', '#fbbf24')
+    root.style.setProperty('--danger-soft', 'rgba(239, 68, 68, 0.16)')
+    root.style.setProperty('--danger-text', '#f87171')
+    root.style.setProperty('--fab-surface', 'rgba(20, 26, 44, 0.94)')
+    root.style.setProperty('--fab-icon', '#cbd5e1')
+    root.style.setProperty('--fab-inset', 'rgba(255, 255, 255, 0.08)')
+  }
+
   if (cfg.customEnabled) {
     const bgDark = isColorDark(cfg.color1)
     const cardDark = isColorDark(cfg.color2)
@@ -338,7 +362,8 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--card', cfg.color2)
     root.style.setProperty('--primary', cfg.color3)
     root.style.setProperty('--primary-hover', cfg.color3)
-    root.style.setProperty('--primary-soft', '#eef0ff')
+    root.style.setProperty('--primary-rgb', hexToRgbString(cfg.color3))
+    root.style.setProperty('--primary-soft', `rgba(${hexToRgbString(cfg.color3)}, 0.14)`)
     root.style.setProperty('--text', cardDark ? '#f3f4f6' : '#111827')
     root.style.setProperty('--muted', cardDark ? '#9ca3af' : '#6b7280')
     root.style.setProperty('--border', cardDark || bgDark ? '#2d3348' : '#e5e7eb')
@@ -346,6 +371,8 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--surface-sub', cardDark ? '#181c2e' : '#f9fafb')
     root.style.setProperty('--sidebar', '#111528')
     root.style.setProperty('--sidebar-hover', '#1d2340')
+    if (cardDark || bgDark) setDarkSemantic()
+    else setLightSemantic()
     return
   }
 
@@ -358,6 +385,7 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--card', activePreset.card)
     root.style.setProperty('--primary', activePreset.primary)
     root.style.setProperty('--primary-hover', activePreset.primaryHover)
+    root.style.setProperty('--primary-rgb', hexToRgbString(activePreset.primary))
     root.style.setProperty('--primary-soft', activePreset.primarySoft)
     root.style.setProperty('--text', activePreset.text)
     root.style.setProperty('--muted', activePreset.muted)
@@ -366,27 +394,31 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--surface-sub', activePreset.surfaceSub)
     root.style.setProperty('--sidebar', activePreset.sidebar)
     root.style.setProperty('--sidebar-hover', activePreset.sidebarHover)
+    setLightSemantic()
     return
   }
 
   if (useDark) {
-    root.style.setProperty('--bg', '#0d101d')
-    root.style.setProperty('--card', '#161b2e')
-    root.style.setProperty('--primary', '#7072f5')
-    root.style.setProperty('--primary-hover', '#5b5ce6')
-    root.style.setProperty('--primary-soft', 'rgba(112, 114, 245, 0.16)')
-    root.style.setProperty('--text', '#f3f4f6')
-    root.style.setProperty('--muted', '#9ca3af')
-    root.style.setProperty('--border', '#262d47')
-    root.style.setProperty('--topbar-bg', 'rgba(13, 16, 29, 0.92)')
-    root.style.setProperty('--surface-sub', '#1e243c')
-    root.style.setProperty('--sidebar', '#0b0e19')
-    root.style.setProperty('--sidebar-hover', '#171d33')
+    root.style.setProperty('--bg', '#0b0f1a')
+    root.style.setProperty('--card', '#131929')
+    root.style.setProperty('--primary', '#7c83ff')
+    root.style.setProperty('--primary-hover', '#676ef2')
+    root.style.setProperty('--primary-rgb', '124, 131, 255')
+    root.style.setProperty('--primary-soft', 'rgba(124, 131, 255, 0.16)')
+    root.style.setProperty('--text', '#f3f6fc')
+    root.style.setProperty('--muted', '#94a3b8')
+    root.style.setProperty('--border', '#25304a')
+    root.style.setProperty('--topbar-bg', 'rgba(11, 15, 26, 0.92)')
+    root.style.setProperty('--surface-sub', '#1a2236')
+    root.style.setProperty('--sidebar', '#090c15')
+    root.style.setProperty('--sidebar-hover', '#171f33')
+    setDarkSemantic()
   } else {
     root.style.setProperty('--bg', '#f5f6fa')
     root.style.setProperty('--card', '#ffffff')
     root.style.setProperty('--primary', '#5b5ce6')
     root.style.setProperty('--primary-hover', '#4a4bd4')
+    root.style.setProperty('--primary-rgb', '91, 92, 230')
     root.style.setProperty('--primary-soft', '#eef0ff')
     root.style.setProperty('--text', '#111827')
     root.style.setProperty('--muted', '#6b7280')
@@ -395,5 +427,6 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--surface-sub', '#f9fafb')
     root.style.setProperty('--sidebar', '#111528')
     root.style.setProperty('--sidebar-hover', '#1d2340')
+    setLightSemantic()
   }
 }

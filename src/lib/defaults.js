@@ -25,6 +25,11 @@ export const DEFAULT_WORK_SCHEDULE = {
   breakStartHour: 12,
   breakEndHour: 14,
   endHour: 24,
+  workDays: [1, 2, 3, 4, 5, 6], // 0=Dom, 1=Lun ... 6=Sáb
+  holidays: [], // ['YYYY-MM-DD']
+  holidayWorks: false, // false = libre, true = horario reducido en festivos
+  holidayStartHour: 9,
+  holidayEndHour: 13,
 }
 
 export const INITIAL_STATE = {

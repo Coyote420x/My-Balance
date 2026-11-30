@@ -168,16 +168,17 @@ export default function SettingsView({
                   type="button"
                   className={`preset-theme-card ${isSelected ? 'active' : ''}`}
                   style={{
-                    background: preset.bg,
-                    borderColor: isSelected ? preset.primary : preset.border,
-                    color: preset.text,
+                    borderColor: isSelected ? preset.primary : 'transparent',
                   }}
                   onClick={() => updateTheme({ presetId: preset.id, customEnabled: false })}
                 >
-                  <div className="preset-swatches" aria-hidden="true">
-                    <span className="preset-dot" style={{ background: preset.primary }} />
-                    <span className="preset-dot" style={{ background: preset.sidebar }} />
-                    <span className="preset-dot" style={{ background: preset.surfaceSub, border: `1px solid ${preset.border}` }} />
+                  <div className="preset-diagonal-box" aria-hidden="true">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">
+                      <rect x="0" y="0" width="100" height="100" fill="#ffffff" />
+                      <polygon points="0,0 61,0 37,100 0,100" fill={preset.primary} />
+                      <polygon points="64.5,0 84.5,0 60.5,100 40.5,100" fill={preset.sidebar} />
+                      <polygon points="88,0 100,0 100,100 64,100" fill={preset.primarySoft} />
+                    </svg>
                   </div>
                   <span className="preset-theme-name">{preset.name}</span>
                 </button>

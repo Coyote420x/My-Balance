@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { DEFAULT_WORK_SCHEDULE } from '../lib/defaults'
 import { vibrateSoft } from '../lib/haptics'
+import { getDayScheduleType } from '../lib/scheduler'
 
 const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 const MONTH_NAMES = [
@@ -20,6 +22,7 @@ function isoToDateKey(iso) {
 export default function CalendarNotes({
   notesMap = {},
   activeOrders = [],
+  workSchedule = DEFAULT_WORK_SCHEDULE,
   onAddNote,
   onDeleteNote,
 }) {
@@ -120,12 +123,13 @@ export default function CalendarNotes({
           const hasMore = dayOrders.length > 4
           const isSelected = selectedKey === key
           const isToday = todayKey === key
+          const dayType = getDayScheduleType(new Date(viewYear, viewMonth, day), workSchedule)
 
           return (
             <button
               key={key}
               type="button"
-              className={`cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''} ${shownColors.length > 0 ? 'has-orders' : ''}`}
+              className={`cal-day cal-type-${dayType} ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''} ${shownColors.length > 0 ? 'has-orders' : ''}`}
               onClick={() => {
                 vibrateSoft(6)
                 setSelectedKey(key)
@@ -144,6 +148,21 @@ export default function CalendarNotes({
             </button>
           )
         })}
+      </div>
+
+      <div className="cal-legend">
+        <span className="cal-legend-item">
+          <span className="cal-legend-swatch work" />
+          Laboral
+        </span>
+        <span className="cal-legend-item">
+          <span className="cal-legend-swatch off" />
+          Día libre
+        </span>
+        <span className="cal-legend-item">
+          <span className="cal-legend-swatch holiday" />
+          Festivo
+        </span>
       </div>
 
       <div className="receipt-divider" />

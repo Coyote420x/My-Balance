@@ -186,13 +186,19 @@ export default function App() {
   }
 
   if (!session.user.user_metadata?.phone_number && !session.user.phone) {
-    return <CompleteProfileStep user={session.user} onSaved={(u) => setSession({ ...session, user: u })} />
+    return (
+      <CompleteProfileStep
+        user={session.user}
+        onSaved={(u) => setSession({ ...session, user: u })}
+        onCancel={handleSignOut}
+      />
+    )
   }
 
   return <Dashboard user={session.user} onSignOut={handleSignOut} />
 }
 
-function CompleteProfileStep({ user, onSaved }) {
+function CompleteProfileStep({ user, onSaved, onCancel }) {
   const [username, setUsername] = useState(user.user_metadata?.username || '')
   const [countryCode, setCountryCode] = useState('+57')
   const [phoneDigits, setPhoneDigits] = useState('')
@@ -267,6 +273,15 @@ function CompleteProfileStep({ user, onSaved }) {
           />
           <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={saving} type="submit">
             {saving ? 'Guardando...' : 'Guardar y entrar'}
+          </button>
+          <button
+            className="btn btn-outline"
+            style={{ width: '100%', marginTop: 8 }}
+            disabled={saving}
+            type="button"
+            onClick={onCancel}
+          >
+            Cancelar
           </button>
         </form>
       </div>

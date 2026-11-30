@@ -28,7 +28,7 @@ import {
   syncStateToCloud,
 } from './lib/storage'
 import { supabase } from './lib/supabase'
-import { applyThemeToDocument } from './lib/theme'
+import { applyThemeToDocument, DEFAULT_THEME } from './lib/theme'
 import { checkCredentialsAvailability, logUserRegistration, normalizeUsername } from './lib/userLog'
 
 gsap.registerPlugin(useGSAP)

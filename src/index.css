@@ -1876,6 +1876,14 @@ body {
   padding: 16px;
 }
 
+.exec-fs-overlay.exec-fs-chart-overlay {
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow: hidden;
+  padding: 0;
+}
+
 .exec-fs-vertical-stage {
   width: 100%;
   max-width: 640px;
@@ -1885,14 +1893,18 @@ body {
 }
 
 .exec-fs-landscape-stage {
-  width: 100%;
-  height: 100%;
+  width: min(94vw, 1100px);
+  height: 90vh;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  will-change: transform, opacity;
+  transform-origin: center center;
 }
 
 .exec-fs-chart-body {
@@ -1905,13 +1917,8 @@ body {
 
 @media (max-width: 767px) and (orientation: portrait) {
   .exec-fs-landscape-stage {
-    position: fixed;
-    top: 50%;
-    left: 50%;
     width: 94vh;
     height: 94vw;
-    transform: translate(-50%, -50%) rotate(90deg);
-    transform-origin: center center;
   }
 }
 

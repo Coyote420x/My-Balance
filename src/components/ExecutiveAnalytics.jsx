@@ -14,28 +14,39 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
   const [range, setRange] = useState('week') // 'week' | 'month' | 'year'
   const [fullscreenMode, setFullscreenMode] = useState(null) // null | 'chart' | 'products' | 'clients'
   const chartSvgRef = useRef(null)
+  const chartTriggerRef = useRef(null)
+  const chartOriginRectRef = useRef(null)
   const linePathRef = useRef(null)
   const areaPathRef = useRef(null)
   const fsOverlayRef = useRef(null)
   const fsStageRef = useRef(null)
   const closingFsRef = useRef(false)
 
+  const getChartTransformMetrics = () => {
+    const vw = window.innerWidth || 390
+    const vh = window.innerHeight || 844
+    const isPortrait = vh > vw
+    const finalW = isPortrait ? vh * 0.94 : Math.min(vw * 0.94, 1100)
+    const finalH = isPortrait ? vw * 0.94 : vh * 0.9
+    const rect = chartOriginRectRef.current
+    if (!rect || !rect.width || !rect.height) {
+      return { isPortrait, dx: 0, dy: 0, startScale: 0.55 }
+    }
+    const dx = rect.left + rect.width / 2 - vw / 2
+    const dy = rect.top + rect.height / 2 - vh / 2
+    const startScale = Math.max(0.28, Math.min(0.85, rect.width / finalW, rect.height / finalH))
+    return { isPortrait, dx, dy, startScale }
+  }
+
   const openFullscreen = (mode) => {
     closingFsRef.current = false
-    setFullscreenMode(mode)
-    if (mode === 'chart' && typeof screen !== 'undefined' && screen.orientation?.lock) {
-      screen.orientation.lock('landscape').catch(() => {})
+    if (mode === 'chart' && chartTriggerRef.current) {
+      chartOriginRectRef.current = chartTriggerRef.current.getBoundingClientRect()
     }
+    setFullscreenMode(mode)
   }
 
   const finishCloseFullscreen = () => {
-    if (fullscreenMode === 'chart' && typeof screen !== 'undefined' && screen.orientation?.unlock) {
-      try {
-        screen.orientation.unlock()
-      } catch {
-        // ignore
-      }
-    }
     closingFsRef.current = false
     setFullscreenMode(null)
   }
@@ -44,18 +55,50 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
     if (closingFsRef.current) return
     closingFsRef.current = true
     if (fsStageRef.current && fsOverlayRef.current) {
-      const tl = gsap.timeline({ onComplete: finishCloseFullscreen })
-      tl.to(fsStageRef.current, {
-        scale: 0.86,
-        opacity: 0,
-        y: 16,
-        duration: 0.24,
-        ease: 'power2.in',
-      }).to(
-        fsOverlayRef.current,
-        { opacity: 0, duration: 0.2, ease: 'power2.in' },
-        '-=0.16'
-      )
+      if (fullscreenMode === 'chart') {
+        const { isPortrait, dx, dy, startScale } = getChartTransformMetrics()
+        const tl = gsap.timeline({ onComplete: finishCloseFullscreen })
+        tl.to(fsStageRef.current, {
+          scale: Math.max(0.24, startScale * 0.84),
+          duration: 0.16,
+          ease: 'power2.in',
+          force3D: true,
+        })
+          .to(fsStageRef.current, {
+            rotation: 0,
+            duration: isPortrait ? 0.18 : 0.01,
+            ease: 'power2.inOut',
+            force3D: true,
+          })
+          .to(fsStageRef.current, {
+            x: dx,
+            y: dy,
+            scale: startScale,
+            opacity: 0,
+            duration: 0.16,
+            ease: 'power2.in',
+            force3D: true,
+          })
+          .to(
+            fsOverlayRef.current,
+            { opacity: 0, duration: 0.18, ease: 'power2.in' },
+            '-=0.14'
+          )
+      } else {
+        const tl = gsap.timeline({ onComplete: finishCloseFullscreen })
+        tl.to(fsStageRef.current, {
+          scale: 0.88,
+          opacity: 0,
+          y: 16,
+          duration: 0.22,
+          ease: 'power2.in',
+          force3D: true,
+        }).to(
+          fsOverlayRef.current,
+          { opacity: 0, duration: 0.18, ease: 'power2.in' },
+          '-=0.14'
+        )
+      }
     } else {
       finishCloseFullscreen()
     }
@@ -64,16 +107,65 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
   useGSAP(
     () => {
       if (!fullscreenMode || !fsOverlayRef.current || !fsStageRef.current) return
-      gsap.fromTo(
-        fsOverlayRef.current,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.24, ease: 'power2.out' }
-      )
-      gsap.fromTo(
-        fsStageRef.current,
-        { scale: 0.86, opacity: 0, y: 18 },
-        { scale: 1, opacity: 1, y: 0, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
-      )
+
+      if (fullscreenMode === 'chart') {
+        const { isPortrait, dx, dy, startScale } = getChartTransformMetrics()
+        const stage = fsStageRef.current
+        const overlay = fsOverlayRef.current
+
+        gsap.set(overlay, { opacity: 0 })
+        gsap.set(stage, {
+          x: dx,
+          y: dy,
+          scale: startScale,
+          rotation: 0,
+          opacity: 1,
+          transformOrigin: '50% 50%',
+          force3D: true,
+        })
+
+        const tl = gsap.timeline()
+        // 1. Fondo en blur mientras la gráfica parte desde su posición y tamaño original
+        tl.to(overlay, { opacity: 1, duration: 0.18, ease: 'power2.out' }, 0)
+          // 2. Se centra y se recoge ligeramente sobre su eje
+          .to(
+            stage,
+            {
+              x: 0,
+              y: 0,
+              scale: Math.max(0.24, startScale * 0.84),
+              duration: 0.16,
+              ease: 'power2.out',
+              force3D: true,
+            },
+            0.03
+          )
+          // 3. Giro limpio de 90° en su centro
+          .to(stage, {
+            rotation: isPortrait ? 90 : 0,
+            duration: isPortrait ? 0.2 : 0.01,
+            ease: 'power2.inOut',
+            force3D: true,
+          })
+          // 4. Expansión fluida desde el centro hasta ocupar toda la pantalla
+          .to(stage, {
+            scale: 1,
+            duration: 0.2,
+            ease: 'power3.out',
+            force3D: true,
+          })
+      } else {
+        gsap.fromTo(
+          fsOverlayRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.22, ease: 'power2.out' }
+        )
+        gsap.fromTo(
+          fsStageRef.current,
+          { scale: 0.88, opacity: 0, y: 18, force3D: true },
+          { scale: 1, opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', force3D: true }
+        )
+      }
     },
     { dependencies: [fullscreenMode] }
   )
@@ -299,6 +391,7 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
 
       {/* Gráfica ejecutiva de línea con área sombreada (toca para expandir a pantalla completa horizontal) */}
       <button
+        ref={chartTriggerRef}
         type="button"
         className="exec-chart-wrap exec-chart-btn"
         onClick={() => openFullscreen('chart')}
@@ -479,8 +572,8 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
 
       {/* Pantalla completa horizontal para la Gráfica */}
       {fullscreenMode === 'chart' && (
-        <div ref={fsOverlayRef} className="exec-fs-overlay">
-          <div ref={fsStageRef} className="exec-fs-landscape-stage">
+        <div ref={fsOverlayRef} className="exec-fs-overlay exec-fs-chart-overlay" onClick={closeFullscreen}>
+          <div ref={fsStageRef} className="exec-fs-landscape-stage" onClick={(e) => e.stopPropagation()}>
             <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Rendimiento Financiero</h3>

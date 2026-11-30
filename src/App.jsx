@@ -1,15 +1,19 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import AppLockScreen from './components/AppLockScreen'
 import AuthScreen from './components/AuthScreen'
 import BalanceExportModal from './components/BalanceExportModal'
 import CalendarNotes from './components/CalendarNotes'
+import DurationPicker, { formatDurationHours } from './components/DurationPicker'
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
 import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
 import SettingsView from './components/SettingsView'
+import StepperInput from './components/StepperInput'
+import { getAppLockConfig } from './lib/appLock'
 import { PRESET_AVATARS } from './lib/avatars'
 import { DEFAULT_WORK_SCHEDULE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
@@ -101,6 +105,7 @@ function Icon({ name, size = 18 }) {
 export default function App() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const [appUnlocked, setAppUnlocked] = useState(false)
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -195,7 +200,21 @@ export default function App() {
     )
   }
 
-  return <Dashboard user={session.user} onSignOut={handleSignOut} />
+  const lockCfg = getAppLockConfig(session.user.id)
+  if (!appUnlocked && (lockCfg.pinEnabled || lockCfg.biometricEnabled)) {
+    return (
+      <AppLockScreen
+        config={lockCfg}
+        onUnlock={() => setAppUnlocked(true)}
+        onSignOut={() => {
+          setAppUnlocked(false)
+          handleSignOut()
+        }}
+      />
+    )
+  }
+
+  return <Dashboard user={session.user} onSignOut={() => { setAppUnlocked(false); handleSignOut() }} />
 }
 
 function CompleteProfileStep({ user, onSaved, onCancel }) {
@@ -332,6 +351,10 @@ function Dashboard({ user, onSignOut }) {
   const [showBalanceModal, setShowBalanceModal] = useState(false)
   const [orderToDelete, setOrderToDelete] = useState(null)
   const [itemToDelete, setItemToDelete] = useState(null) // { type: 'material' | 'product', item }
+  const [deliverWarnOrder, setDeliverWarnOrder] = useState(null)
+  const [priorityToastId, setPriorityToastId] = useState(null)
+  const [priorityModalOrder, setPriorityModalOrder] = useState(null)
+  const [priorityModalDate, setPriorityModalDate] = useState('')
 
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
@@ -420,6 +443,9 @@ function Dashboard({ user, onSignOut }) {
   const [deposit, setDeposit] = useState('')
   const [depositMode, setDepositMode] = useState('inversion') // 'inversion' | 'otro'
   const [orderQty, setOrderQty] = useState('1')
+  const [orderPriority, setOrderPriority] = useState(false)
+  const [orderMaxDate, setOrderMaxDate] = useState('')
+  const [showNewPriorityAnim, setShowNewPriorityAnim] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState('transferencia')
   const [notes, setNotes] = useState('')
 
@@ -642,6 +668,8 @@ function Dashboard({ user, onSignOut }) {
       paidAmount: paid,
       status: 'pendiente',
       queueIndex: maxQueue + 1,
+      priority: Boolean(orderPriority),
+      maxDeliveryDate: orderPriority ? orderMaxDate : '',
       manualStartAt: null,
       notes: notes.trim(),
       createdAt: new Date().toISOString(),
@@ -659,6 +687,8 @@ function Dashboard({ user, onSignOut }) {
     setDeposit('')
     setDepositMode('inversion')
     setOrderQty('1')
+    setOrderPriority(false)
+    setOrderMaxDate('')
     setNotes('')
     setShowNewOrder(false)
     notify('Pedido agendado en cola')
@@ -715,8 +745,15 @@ function Dashboard({ user, onSignOut }) {
     notify('Pago restante registrado')
   }
 
-  const handleMarkDelivered = (orderId) => {
+  const handleMarkDelivered = (orderId, forceSkipCheck = false) => {
     vibrateSoft(10)
+    const target = state.orders.find((o) => o.id === orderId)
+    if (!target) return
+    const pending = Math.max(0, Number(target.totalPrice || 0) - Number(target.paidAmount || 0))
+    if (!forceSkipCheck && pending > 0) {
+      setDeliverWarnOrder(target)
+      return
+    }
     const nowIso = new Date().toISOString()
     const updated = state.orders.map((o) =>
       o.id === orderId ? { ...o, status: 'entregado', deliveredAt: nowIso } : o
@@ -727,6 +764,25 @@ function Dashboard({ user, onSignOut }) {
       pendingSync: true,
     }))
     notify('Pedido marcado como entregado')
+  }
+
+  const handleToggleOrderPriority = (order, nextPriority, maxDate = '') => {
+    vibrateSoft(10)
+    const updated = state.orders.map((o) =>
+      o.id === order.id
+        ? { ...o, priority: nextPriority, maxDeliveryDate: nextPriority ? maxDate : '' }
+        : o
+    )
+    setState((prev) => ({
+      ...prev,
+      orders: recalculateQueue(updated, prev.products, prev.workSchedule),
+      pendingSync: true,
+    }))
+    if (nextPriority) {
+      setPriorityToastId(order.id)
+      setTimeout(() => setPriorityToastId(null), 2200)
+    }
+    notify(nextPriority ? 'Pedido marcado como prioritario' : 'Prioridad retirada')
   }
 
   const handleConfirmDeleteOrder = () => {
@@ -1165,10 +1221,24 @@ function Dashboard({ user, onSignOut }) {
                     <strong style={{ fontSize: 14 }}>
                       {order.clientName} — {order.productName}{order.quantity > 1 ? ` ×${order.quantity}` : ''}
                     </strong>
-                    <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                      {order.totalDurationHours || (product ? product.durationHours * (order.quantity || 1) : '')}
-                      {(order.totalDurationHours || product) ? 'h prod. · ' : ''}
-                      {formatDateTime(order.startAt, isMilitary)} → {formatDateTime(order.endAt, isMilitary)}
+                    <div className="muted" style={{ fontSize: 12, marginTop: 3, lineHeight: 1.45 }}>
+                      <div>
+                        <strong>Duración:</strong>{' '}
+                        {formatDurationHours(
+                          order.totalDurationHours || (product ? product.durationHours * (order.quantity || 1) : 5)
+                        )}
+                      </div>
+                      <div>
+                        <strong>Fecha de inicio:</strong> {formatDateTime(order.startAt, isMilitary)}
+                      </div>
+                      <div>
+                        <strong>Fecha de entrega:</strong> {formatDateTime(order.endAt, isMilitary)}
+                      </div>
+                      {order.priority && order.maxDeliveryDate && (
+                        <div style={{ color: 'var(--primary)', fontWeight: 700 }}>
+                          Entrega máxima: {order.maxDeliveryDate}
+                        </div>
+                      )}
                     </div>
                     {order.notes && (
                       <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -1176,7 +1246,28 @@ function Dashboard({ user, onSignOut }) {
                       </div>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, position: 'relative' }}>
+                    {priorityToastId === order.id && (
+                      <span className="priority-slide-pill">Pedido prioritario</span>
+                    )}
+                    <button
+                      type="button"
+                      className={`priority-icon-btn ${order.priority ? 'active' : ''}`}
+                      title={order.priority ? 'Quitar prioridad' : 'Marcar como prioritario'}
+                      aria-label={order.priority ? 'Quitar prioridad' : 'Marcar como prioritario'}
+                      onClick={() => {
+                        if (order.priority) {
+                          handleToggleOrderPriority(order, false, '')
+                        } else {
+                          setPriorityModalOrder(order)
+                          setPriorityModalDate(order.maxDeliveryDate || '')
+                        }
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill={order.priority ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                      </svg>
+                    </button>
                     <span className={`badge ${idx === 0 ? 'badge-success' : 'badge-primary'}`}>
                       {idx === 0 ? 'En proceso' : `Tras ${prevName}`}
                     </span>
@@ -1506,9 +1597,11 @@ function Dashboard({ user, onSignOut }) {
                     return (
                       <>
                         <label className="label">Cantidad</label>
-                        <NumericInput
+                        <StepperInput
                           value={orderQty}
                           onChange={setOrderQty}
+                          min={1}
+                          max={9999}
                         />
                         {selProd && (
                           <div
@@ -1526,7 +1619,7 @@ function Dashboard({ user, onSignOut }) {
                           >
                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                               <span>Total: <strong>{formatCOP(estTotal)}</strong></span>
-                              <span>Tiempo: <strong>{estHours}h laborales</strong></span>
+                              <span>Tiempo: <strong>{formatDurationHours(estHours)} laborales</strong></span>
                             </div>
                             {priceMode === 'wholesale' && (
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1602,6 +1695,45 @@ function Dashboard({ user, onSignOut }) {
                     ))}
                   </div>
 
+                  <div className="row-between" style={{ marginTop: 12 }}>
+                    <span className="label" style={{ marginTop: 0 }}>Prioridad del pedido</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative' }}>
+                      {showNewPriorityAnim && (
+                        <span className="priority-slide-pill">Pedido prioritario</span>
+                      )}
+                      <button
+                        type="button"
+                        className={`priority-icon-btn ${orderPriority ? 'active' : ''}`}
+                        title="Pedido prioritario"
+                        aria-label="Pedido prioritario"
+                        onClick={() => {
+                          const next = !orderPriority
+                          setOrderPriority(next)
+                          if (next) {
+                            setShowNewPriorityAnim(true)
+                            setTimeout(() => setShowNewPriorityAnim(false), 2200)
+                          }
+                        }}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill={orderPriority ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  {orderPriority && (
+                    <div style={{ marginTop: 6 }}>
+                      <label className="label" style={{ marginTop: 0 }}>Fecha máxima de entrega</label>
+                      <input
+                        type="date"
+                        className="input"
+                        value={orderMaxDate}
+                        onChange={(e) => setOrderMaxDate(e.target.value)}
+                      />
+                    </div>
+                  )}
+
                   <label className="label">Notas (opcional)</label>
                   <input
                     className="input"
@@ -1662,6 +1794,16 @@ function Dashboard({ user, onSignOut }) {
                 notesMap={state.calendarNotes || {}}
                 activeOrders={activeOrders}
                 workSchedule={workSchedule}
+                onChangeCountry={(countryCode) => {
+                  const nextSched = { ...workSchedule, holidayCountry: countryCode }
+                  setState((prev) => ({
+                    ...prev,
+                    workSchedule: nextSched,
+                    orders: recalculateQueue(prev.orders, prev.products, nextSched),
+                    pendingSync: true,
+                  }))
+                  notify('Festivos del país actualizados')
+                }}
                 onAddNote={(dateKey, text) => {
                   setState((prev) => {
                     const prevList = prev.calendarNotes?.[dateKey] || []
@@ -2585,10 +2727,8 @@ function Dashboard({ user, onSignOut }) {
               </div>
             </div>
 
-            <label className="label">Horas productivas (opcional)</label>
-            <NumericInput
-              suffix="h"
-              useThousands={false}
+            <label className="label">Horas productivas (horas y minutos)</label>
+            <DurationPicker
               value={productModal.durationHours}
               onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
             />
@@ -2629,10 +2769,11 @@ function Dashboard({ user, onSignOut }) {
                 <div className="grid-2" style={{ marginTop: 6 }}>
                   <div>
                     <label className="label" style={{ marginTop: 0 }}>Cantidad mínima</label>
-                    <NumericInput
-                      useThousands={false}
-                      value={productModal.wholesaleMinQty || ''}
+                    <StepperInput
+                      value={productModal.wholesaleMinQty || '0'}
                       onChange={(v) => setProductModal({ ...productModal, wholesaleMinQty: v })}
+                      min={0}
+                      max={9999}
                     />
                   </div>
                   <div>
@@ -2933,6 +3074,101 @@ function Dashboard({ user, onSignOut }) {
                 }}
               >
                 Sí, eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {deliverWarnOrder && (
+        <div className="modal-backdrop" onClick={() => setDeliverWarnOrder(null)}>
+          <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="card-title" style={{ marginBottom: 6 }}>Saldo pendiente por cobrar</h3>
+            <p className="muted" style={{ margin: '0 0 10px', lineHeight: 1.45 }}>
+              El pedido de <strong>{deliverWarnOrder.clientName}</strong> aún tiene un saldo pendiente de{' '}
+              <strong>{formatCOP(Math.max(0, deliverWarnOrder.totalPrice - deliverWarnOrder.paidAmount))}</strong>.
+            </p>
+            <div
+              style={{
+                background: 'var(--warning-soft)',
+                color: 'var(--warning-text)',
+                borderRadius: 10,
+                padding: '10px 12px',
+                fontSize: 12,
+                lineHeight: 1.45,
+              }}
+            >
+              Si lo marcas como entregado sin cobrar el restante, ese dinero no se sumará a tus finanzas. ¿Cómo deseas continuar?
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const o = deliverWarnOrder
+                  setDeliverWarnOrder(null)
+                  handleCompletePayment(o, 'transferencia')
+                  handleMarkDelivered(o.id, true)
+                }}
+              >
+                Cobrar restante y entregar
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ color: 'var(--danger-text)', borderColor: 'rgba(239, 68, 68, 0.3)' }}
+                onClick={() => {
+                  const id = deliverWarnOrder.id
+                  setDeliverWarnOrder(null)
+                  handleMarkDelivered(id, true)
+                }}
+              >
+                Entregar sin cobrar
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setDeliverWarnOrder(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {priorityModalOrder && (
+        <div className="modal-backdrop" onClick={() => setPriorityModalOrder(null)}>
+          <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="card-title" style={{ marginBottom: 4 }}>Pedido prioritario</h3>
+            <div className="card-sub" style={{ marginBottom: 12 }}>
+              Define la fecha máxima de entrega para <strong>{priorityModalOrder.clientName}</strong>
+            </div>
+            <label className="label" style={{ marginTop: 0 }}>Fecha máxima de entrega (opcional)</label>
+            <input
+              type="date"
+              className="input"
+              value={priorityModalDate}
+              onChange={(e) => setPriorityModalDate(e.target.value)}
+            />
+            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => setPriorityModalOrder(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  handleToggleOrderPriority(priorityModalOrder, true, priorityModalDate)
+                  setPriorityModalOrder(null)
+                }}
+              >
+                Activar prioridad
               </button>
             </div>
           </div>

@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react'
+import {
+  getAppLockConfig,
+  isBiometricSupported,
+  registerBiometricLock,
+  saveAppLockConfig,
+} from '../lib/appLock'
 import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_THEME, hexToRgbString, PREMIUM_THEMES, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
@@ -194,7 +200,15 @@ export default function SettingsView({
   const [confirmPwd, setConfirmPwd] = useState('')
   const [showPwd, setShowPwd] = useState(false)
   const [savingPwd, setSavingPwd] = useState(false)
+  const [lockCfg, setLockCfg] = useState(() => getAppLockConfig(user?.id))
+  const [pinDraft, setPinDraft] = useState('')
+  const [showPinSetup, setShowPinSetup] = useState(false)
   const meta = user?.user_metadata || {}
+
+  const updateLock = (next) => {
+    setLockCfg(next)
+    saveAppLockConfig(user?.id, next)
+  }
 
   const updateTheme = (patch) => {
     onChangeTheme({ ...cfg, ...patch })
@@ -501,6 +515,102 @@ export default function SettingsView({
           <div><strong>Usuario:</strong> {meta.username ? `@${meta.username}` : '-'}</div>
           <div><strong>Correo:</strong> {user?.email || '-'}</div>
           <div><strong>Teléfono:</strong> {meta.phone_number || user?.phone || '-'}</div>
+        </div>
+
+        {/* Bloqueo con Clave de 4 dígitos y Huella táctil */}
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <div className="row-between">
+            <div>
+              <strong style={{ fontSize: 13 }}>Clave de acceso (4 dígitos)</strong>
+              <div className="muted" style={{ fontSize: 11 }}>
+                Pide una clave de 4 dígitos cada vez que entres a tu cuenta
+              </div>
+            </div>
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={Boolean(lockCfg.pinEnabled)}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    setPinDraft('')
+                    setShowPinSetup(true)
+                  } else {
+                    updateLock({ ...lockCfg, pinEnabled: false, pin: '' })
+                    setShowPinSetup(false)
+                    notify('Clave de acceso desactivada')
+                  }
+                }}
+              />
+              <span className="switch-slider" />
+            </label>
+          </div>
+
+          {showPinSetup && (
+            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
+              <label className="label" style={{ marginTop: 0 }}>Nueva clave de 4 dígitos</label>
+              <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <input
+                  className="input"
+                  style={{ marginTop: 0, flex: 1, letterSpacing: 6, textAlign: 'center', fontWeight: 800 }}
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={pinDraft}
+                  onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    if (pinDraft.length !== 4) {
+                      notify('La clave debe tener exactamente 4 dígitos')
+                      return
+                    }
+                    updateLock({ ...lockCfg, pinEnabled: true, pin: pinDraft })
+                    setShowPinSetup(false)
+                    setPinDraft('')
+                    notify('Clave de acceso activada')
+                  }}
+                >
+                  Guardar
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="row-between" style={{ marginTop: 12 }}>
+            <div>
+              <strong style={{ fontSize: 13 }}>Huella táctil / Biométrico</strong>
+              <div className="muted" style={{ fontSize: 11 }}>
+                Vincula la huella de tu celular para desbloquear My Balance
+              </div>
+            </div>
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={Boolean(lockCfg.biometricEnabled)}
+                onChange={async (e) => {
+                  if (e.target.checked) {
+                    if (!isBiometricSupported()) {
+                      notify('Tu navegador o dispositivo no soporta huella táctil web')
+                      return
+                    }
+                    try {
+                      const credId = await registerBiometricLock(user?.id, user?.email)
+                      updateLock({ ...lockCfg, biometricEnabled: true, credentialId: credId })
+                      notify('Huella táctil vinculada correctamente')
+                    } catch {
+                      notify('No se pudo vincular la huella en este dispositivo')
+                    }
+                  } else {
+                    updateLock({ ...lockCfg, biometricEnabled: false, credentialId: '' })
+                    notify('Huella táctil desvinculada')
+                  }
+                }}
+              />
+              <span className="switch-slider" />
+            </label>
+          </div>
         </div>
 
         <form onSubmit={handleChangePassword} style={{ marginTop: 12 }}>

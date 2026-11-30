@@ -26,7 +26,8 @@ export const DEFAULT_WORK_SCHEDULE = {
   breakEndHour: 14,
   endHour: 24,
   workDays: [1, 2, 3, 4, 5, 6], // 0=Dom, 1=Lun ... 6=Sáb
-  holidays: [], // ['YYYY-MM-DD']
+  holidayCountry: 'CO', // País para festivos automáticos
+  holidays: [], // ['YYYY-MM-DD'] festivos adicionales manuales
   holidayWorks: false, // false = libre, true = horario reducido en festivos
   holidayStartHour: 9,
   holidayEndHour: 13,

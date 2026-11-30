@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { DEFAULT_WORK_SCHEDULE } from '../lib/defaults'
 import { vibrateSoft } from '../lib/haptics'
-import { getDayScheduleType } from '../lib/scheduler'
+import { HOLIDAY_COUNTRIES } from '../lib/holidays'
+import { getDayScheduleType, getHolidayName } from '../lib/scheduler'
 
 const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 const MONTH_NAMES = [
@@ -23,9 +24,14 @@ export default function CalendarNotes({
   notesMap = {},
   activeOrders = [],
   workSchedule = DEFAULT_WORK_SCHEDULE,
+  onChangeCountry,
   onAddNote,
   onDeleteNote,
 }) {
+  const [showCountryPicker, setShowCountryPicker] = useState(false)
+  const currentCountryCode = workSchedule?.holidayCountry || 'CO'
+  const currentCountryName =
+    HOLIDAY_COUNTRIES.find((c) => c.code === currentCountryCode)?.name || 'Sin país'
   const today = useMemo(() => new Date(), [])
   const [viewYear, setViewYear] = useState(today.getFullYear())
   const [viewMonth, setViewMonth] = useState(today.getMonth())
@@ -63,6 +69,10 @@ export default function CalendarNotes({
 
   const selectedNotes = notesMap[selectedKey] || []
   const selectedDayOrders = getOrdersForDay(selectedKey)
+  const selectedHolidayName = useMemo(() => {
+    const [y, m, d] = selectedKey.split('-').map(Number)
+    return getHolidayName(new Date(y, m - 1, d), workSchedule)
+  }, [selectedKey, workSchedule])
 
   const changeMonth = (delta) => {
     vibrateSoft(8)
@@ -89,16 +99,26 @@ export default function CalendarNotes({
 
   return (
     <div className="card">
-      <div className="row-between" style={{ marginBottom: 10 }}>
+      <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h3 className="card-title">Calendario y Anotaciones</h3>
-          <div className="card-sub">Refleja tus pedidos del Gantt y tus citas por día</div>
+          <div className="card-sub">Festivos de {currentCountryName}, pedidos y notas</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {onChangeCountry && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setShowCountryPicker((s) => !s)}
+              title="Seleccionar país para festivos"
+            >
+              {currentCountryCode === 'NONE' ? 'País' : currentCountryName}
+            </button>
+          )}
           <button type="button" className="btn btn-outline btn-sm" onClick={() => changeMonth(-1)}>
             ‹
           </button>
-          <strong style={{ fontSize: 13, minWidth: 112, textAlign: 'center' }}>
+          <strong style={{ fontSize: 13, minWidth: 104, textAlign: 'center' }}>
             {MONTH_NAMES[viewMonth]} {viewYear}
           </strong>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => changeMonth(1)}>
@@ -106,6 +126,25 @@ export default function CalendarNotes({
           </button>
         </div>
       </div>
+
+      {showCountryPicker && onChangeCountry && (
+        <div className="chip-box" style={{ marginBottom: 10, marginTop: 0 }}>
+          {HOLIDAY_COUNTRIES.map((c) => (
+            <button
+              key={c.code}
+              type="button"
+              className={`chip-option ${currentCountryCode === c.code ? 'active' : ''}`}
+              style={{ padding: '5px 10px', fontSize: 11 }}
+              onClick={() => {
+                onChangeCountry(c.code)
+                setShowCountryPicker(false)
+              }}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="cal-weekdays">
         {WEEKDAYS.map((w) => (
@@ -143,6 +182,7 @@ export default function CalendarNotes({
                 </div>
               )}
               {hasMore && <span className="cal-plus-badge">+</span>}
+              {isToday && <span className="cal-today-tag">Hoy</span>}
               <span className="cal-day-num">{day}</span>
               {hasNotes && <span className="cal-dot" />}
             </button>
@@ -166,6 +206,15 @@ export default function CalendarNotes({
       </div>
 
       <div className="receipt-divider" />
+
+      {selectedHolidayName && (
+        <div
+          className="badge badge-warning"
+          style={{ marginBottom: 10, padding: '6px 10px', fontSize: 12, display: 'inline-block' }}
+        >
+          Festivo: {selectedHolidayName}
+        </div>
+      )}
 
       {selectedDayOrders.length > 0 && (
         <div style={{ marginBottom: 12 }}>

@@ -1,4 +1,5 @@
 import { DEFAULT_WORK_SCHEDULE } from './defaults'
+import { getCountryHolidaysMap } from './holidays'
 
 export function toLocalDateKey(dateInput) {
   const d = new Date(dateInput)
@@ -8,12 +9,23 @@ export function toLocalDateKey(dateInput) {
   return `${y}-${m}-${day}`
 }
 
+export function getHolidayName(dateInput, schedule = DEFAULT_WORK_SCHEDULE) {
+  const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
+  const d = new Date(dateInput)
+  const key = toLocalDateKey(d)
+  const manual = Array.isArray(cfg.holidays) ? cfg.holidays : []
+  if (manual.includes(key)) return 'Festivo personalizado'
+  if (cfg.holidayCountry && cfg.holidayCountry !== 'NONE') {
+    const map = getCountryHolidaysMap(cfg.holidayCountry, d.getFullYear())
+    if (map[key]) return map[key]
+  }
+  return null
+}
+
 export function getDayScheduleType(dateInput, schedule = DEFAULT_WORK_SCHEDULE) {
   const cfg = { ...DEFAULT_WORK_SCHEDULE, ...(schedule || {}) }
   const workDays = Array.isArray(cfg.workDays) && cfg.workDays.length > 0 ? cfg.workDays : [1, 2, 3, 4, 5, 6]
-  const holidays = Array.isArray(cfg.holidays) ? cfg.holidays : []
-  const key = toLocalDateKey(dateInput)
-  if (holidays.includes(key)) return 'holiday'
+  if (getHolidayName(dateInput, cfg)) return 'holiday'
   const dow = new Date(dateInput).getDay()
   if (!workDays.includes(dow)) return 'off'
   return 'work'
@@ -60,11 +72,11 @@ export function snapToWorkTime(dateInput, schedule = DEFAULT_WORK_SCHEDULE) {
     const minutes = d.getHours() * 60 + d.getMinutes()
 
     if (minutes < startMins) {
-      d.setHours(win.startHour, 0, 0, 0)
+      d.setHours(Math.floor(startMins / 60), startMins % 60, 0, 0)
       return d
     }
     if (bEndMins > bStartMins && bStartMins > startMins && bEndMins < endMins && minutes >= bStartMins && minutes < bEndMins) {
-      d.setHours(win.breakEndHour, 0, 0, 0)
+      d.setHours(Math.floor(bEndMins / 60), bEndMins % 60, 0, 0)
       return d
     }
     if (minutes >= endMins) {
@@ -113,7 +125,7 @@ export function addWorkHours(startInput, hoursNeeded, schedule = DEFAULT_WORK_SC
     } else {
       remainingMinutes -= availableInBlock
       if (hasBreak && blockEndMins === bStartMins) {
-        current.setHours(win.breakEndHour, 0, 0, 0)
+        current.setHours(Math.floor(bEndMins / 60), bEndMins % 60, 0, 0)
       } else {
         current.setDate(current.getDate() + 1)
         current.setHours(0, 0, 0, 0)
@@ -127,7 +139,10 @@ export function addWorkHours(startInput, hoursNeeded, schedule = DEFAULT_WORK_SC
 export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SCHEDULE) {
   const active = orders
     .filter((o) => o.status !== 'entregado')
-    .sort((a, b) => a.queueIndex - b.queueIndex)
+    .sort((a, b) => {
+      if (Boolean(a.priority) !== Boolean(b.priority)) return a.priority ? -1 : 1
+      return (a.queueIndex || 0) - (b.queueIndex || 0)
+    })
 
   const delivered = orders.filter((o) => o.status === 'entregado')
 
@@ -163,14 +178,17 @@ export function recalculateQueue(orders, productsMap, schedule = DEFAULT_WORK_SC
 }
 
 export function formatHourLabel(hour24, military = true) {
-  const h = Number(hour24)
-  if (h === 0 || h === 24) return military ? '00:00' : '0:00 a. m.'
+  const totalMins = Math.round(Number(hour24) * 60)
+  const h = Math.floor(totalMins / 60)
+  const m = totalMins % 60
+  const mm = String(m).padStart(2, '0')
+  if (h === 0 || h === 24) return military ? `00:${mm}` : `0:${mm} a. m.`
   if (military) {
-    return `${String(h).padStart(2, '0')}:00`
+    return `${String(h).padStart(2, '0')}:${mm}`
   }
-  if (h === 12) return '12:00 p. m.'
-  if (h < 12) return `${h}:00 a. m.`
-  return `${h - 12}:00 p. m.`
+  if (h === 12) return `12:${mm} p. m.`
+  if (h < 12) return `${h}:${mm} a. m.`
+  return `${h - 12}:${mm} p. m.`
 }
 
 export function formatDateTime(isoString, military = true) {

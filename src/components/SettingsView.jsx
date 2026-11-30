@@ -9,6 +9,7 @@ import {
 import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_THEME, hexToRgbString, PREMIUM_THEMES, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
+import { suctionClose } from '../lib/modalSuction'
 import ColorPickerModal from './ColorPickerModal'
 
 const CUSTOM_COLOR_GROUPS = [
@@ -888,7 +889,7 @@ export default function SettingsView({
       </div>
 
       {showResetConfirm && (
-        <div className="modal-backdrop" onClick={() => setShowResetConfirm(false)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowResetConfirm(false))}>
           <div className="receipt-card" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
             <h3 className="card-title" style={{ color: 'var(--danger-text)' }}>
               ¿Estás seguro de restablecer tu cuenta?
@@ -901,7 +902,7 @@ export default function SettingsView({
                 type="button"
                 className="btn btn-outline"
                 style={{ flex: 1 }}
-                onClick={() => setShowResetConfirm(false)}
+                onClick={(e) => suctionClose(e, () => setShowResetConfirm(false))}
               >
                 Cancelar
               </button>

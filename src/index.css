@@ -932,8 +932,8 @@ body {
   position: fixed;
   right: 18px;
   bottom: calc(18px + env(safe-area-inset-bottom));
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: 1.5px solid rgba(var(--primary-rgb), 0.25);
   background: var(--fab-surface);
@@ -1229,19 +1229,19 @@ body {
   }
 }
 
-/* Floating Quote button above New Order FAB */
+/* Floating Quote button above New Order FAB — perfectamente alineado 52x52 */
 .fab-quote-wrap {
   position: fixed;
   right: 18px;
-  bottom: calc(146px + env(safe-area-inset-bottom));
+  bottom: calc(142px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   z-index: 59;
 }
 
 .fab-quote-btn {
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: 1.5px solid rgba(var(--primary-rgb), 0.22);
   background: var(--primary);
@@ -1253,11 +1253,11 @@ body {
   cursor: pointer;
 }
 
-/* Floating New Order button above Home FAB */
+/* Floating New Order button above Home FAB — perfectamente alineado 52x52 */
 .fab-new-order-wrap {
   position: fixed;
   right: 18px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  bottom: calc(80px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   z-index: 59;
@@ -1265,7 +1265,7 @@ body {
 
 .fab-new-order-label {
   position: absolute;
-  right: 58px;
+  right: 60px;
   background: var(--primary);
   color: #ffffff;
   font-size: 12px;
@@ -1279,8 +1279,8 @@ body {
 }
 
 .fab-new-order-btn {
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: 1.5px solid rgba(var(--primary-rgb), 0.22);
   background: var(--primary);

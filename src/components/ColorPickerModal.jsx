@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { vibrateSoft } from '../lib/haptics'
+import { suctionClose } from '../lib/modalSuction'
 import { hexToHsb, hexToRgbObj, hsbToHex, rgbObjToHex } from '../lib/theme'
 
 export default function ColorPickerModal({ title, hexValue, onChangeHex, onClose }) {
@@ -75,7 +76,7 @@ export default function ColorPickerModal({ title, hexValue, onChangeHex, onClose
   const pureHueHex = hsbToHex({ h: hsb.h, s: 100, b: 100 })
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
       <div className="receipt-card" style={{ maxWidth: 370 }} onClick={(e) => e.stopPropagation()}>
         <div className="row-between" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -87,7 +88,7 @@ export default function ColorPickerModal({ title, hexValue, onChangeHex, onClose
               </div>
             </div>
           </div>
-          <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
+          <button type="button" className="btn btn-outline btn-sm" onClick={(e) => suctionClose(e, onClose)}>
             Listo
           </button>
         </div>

@@ -16,15 +16,19 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
   const chartSvgRef = useRef(null)
   const linePathRef = useRef(null)
   const areaPathRef = useRef(null)
+  const fsOverlayRef = useRef(null)
+  const fsStageRef = useRef(null)
+  const closingFsRef = useRef(false)
 
   const openFullscreen = (mode) => {
+    closingFsRef.current = false
     setFullscreenMode(mode)
     if (mode === 'chart' && typeof screen !== 'undefined' && screen.orientation?.lock) {
       screen.orientation.lock('landscape').catch(() => {})
     }
   }
 
-  const closeFullscreen = () => {
+  const finishCloseFullscreen = () => {
     if (fullscreenMode === 'chart' && typeof screen !== 'undefined' && screen.orientation?.unlock) {
       try {
         screen.orientation.unlock()
@@ -32,8 +36,47 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
         // ignore
       }
     }
+    closingFsRef.current = false
     setFullscreenMode(null)
   }
+
+  const closeFullscreen = () => {
+    if (closingFsRef.current) return
+    closingFsRef.current = true
+    if (fsStageRef.current && fsOverlayRef.current) {
+      const tl = gsap.timeline({ onComplete: finishCloseFullscreen })
+      tl.to(fsStageRef.current, {
+        scale: 0.86,
+        opacity: 0,
+        y: 16,
+        duration: 0.24,
+        ease: 'power2.in',
+      }).to(
+        fsOverlayRef.current,
+        { opacity: 0, duration: 0.2, ease: 'power2.in' },
+        '-=0.16'
+      )
+    } else {
+      finishCloseFullscreen()
+    }
+  }
+
+  useGSAP(
+    () => {
+      if (!fullscreenMode || !fsOverlayRef.current || !fsStageRef.current) return
+      gsap.fromTo(
+        fsOverlayRef.current,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.24, ease: 'power2.out' }
+      )
+      gsap.fromTo(
+        fsStageRef.current,
+        { scale: 0.86, opacity: 0, y: 18 },
+        { scale: 1, opacity: 1, y: 0, duration: 0.34, ease: 'power3.out', clearProps: 'transform' }
+      )
+    },
+    { dependencies: [fullscreenMode] }
+  )
 
   useEffect(() => {
     return () => {
@@ -436,8 +479,8 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
 
       {/* Pantalla completa horizontal para la Gráfica */}
       {fullscreenMode === 'chart' && (
-        <div className="exec-fs-overlay">
-          <div className="exec-fs-landscape-stage">
+        <div ref={fsOverlayRef} className="exec-fs-overlay">
+          <div ref={fsStageRef} className="exec-fs-landscape-stage">
             <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Rendimiento Financiero</h3>
@@ -509,8 +552,8 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
 
       {/* Pantalla completa vertical para Productos más vendidos */}
       {fullscreenMode === 'products' && (
-        <div className="exec-fs-overlay">
-          <div className="exec-fs-vertical-stage">
+        <div ref={fsOverlayRef} className="exec-fs-overlay">
+          <div ref={fsStageRef} className="exec-fs-vertical-stage">
             <div className="row-between" style={{ marginBottom: 14 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Productos más vendidos</h3>
@@ -545,8 +588,8 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
 
       {/* Pantalla completa vertical para Mejores clientes */}
       {fullscreenMode === 'clients' && (
-        <div className="exec-fs-overlay">
-          <div className="exec-fs-vertical-stage">
+        <div ref={fsOverlayRef} className="exec-fs-overlay">
+          <div ref={fsStageRef} className="exec-fs-vertical-stage">
             <div className="row-between" style={{ marginBottom: 14 }}>
               <div>
                 <h3 className="card-title" style={{ margin: 0 }}>Mejores clientes</h3>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { vibrateSoft } from '../lib/haptics'
+import { suctionClose } from '../lib/modalSuction'
 import { formatCOP } from '../lib/storage'
 
 export default function BalanceExportModal({
@@ -287,7 +288,7 @@ export default function BalanceExportModal({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
       <div
         className="receipt-card"
         style={{ maxWidth: 460, maxHeight: '90vh', overflowY: 'auto' }}
@@ -401,7 +402,7 @@ export default function BalanceExportModal({
           <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleShareReport}>
             Compartir
           </button>
-          <button type="button" className="btn btn-outline" onClick={onClose}>
+          <button type="button" className="btn btn-outline" onClick={(e) => suctionClose(e, onClose)}>
             Cerrar
           </button>
         </div>

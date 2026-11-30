@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { suctionClose } from '../lib/modalSuction'
 import { formatCOP } from '../lib/storage'
 import { formatDurationHours } from './DurationPicker'
 import StepperInput from './StepperInput'
@@ -86,7 +87,7 @@ export default function QuoteModal({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
       <div
         className="receipt-card"
         style={{ maxWidth: 440, maxHeight: '88vh', overflowY: 'auto' }}
@@ -190,7 +191,7 @@ export default function QuoteModal({
               <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleShareQuote}>
                 Compartir
               </button>
-              <button type="button" className="btn btn-outline" onClick={onClose}>
+              <button type="button" className="btn btn-outline" onClick={(e) => suctionClose(e, onClose)}>
                 Cerrar
               </button>
             </div>

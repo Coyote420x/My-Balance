@@ -17,11 +17,14 @@ export default function MobileFloatingNav({
   const rootRef = useRef(null)
   const pillRef = useRef(null)
   const homeBtnRef = useRef(null)
+  const newOrderWrapRef = useRef(null)
+  const quoteWrapRef = useRef(null)
   const newOrderLabelRef = useRef(null)
   const quoteLabelRef = useRef(null)
   const itemRefs = useRef({})
   const labelRefs = useRef({})
   const iconWrapRefs = useRef({})
+  const hasMountedNavRef = useRef(false)
 
   // Animación inicial al abrir la app: "Cotización" y "Nuevo pedido" salen desde sus íconos hacia la izquierda y regresan
   useGSAP(() => {
@@ -66,15 +69,20 @@ export default function MobileFloatingNav({
     { id: 'perfil', label: 'Perfil', isAvatar: true },
   ]
 
-  // GSAP open/close animation for the vertical capsule, icons, and outside labels
+  // GSAP open/close animation for the vertical capsule, icons, outside labels, and sequenced FAB pop-in
   useGSAP(
     () => {
       if (!pillRef.current) return
       const iconEls = allItems.map((it) => iconWrapRefs.current[it.id]).filter(Boolean)
       const labelEls = allItems.map((it) => labelRefs.current[it.id]).filter(Boolean)
+      const actionWraps = [newOrderWrapRef.current, quoteWrapRef.current].filter(Boolean)
 
       if (isOpen) {
-        gsap.killTweensOf([pillRef.current, ...iconEls, ...labelEls])
+        hasMountedNavRef.current = true
+        gsap.killTweensOf([pillRef.current, ...iconEls, ...labelEls, ...actionWraps])
+        if (actionWraps.length > 0) {
+          gsap.set(actionWraps, { scale: 0, opacity: 0, visibility: 'hidden', pointerEvents: 'none' })
+        }
         gsap.set(pillRef.current, { display: 'flex' })
         gsap.fromTo(
           pillRef.current,
@@ -95,7 +103,26 @@ export default function MobileFloatingNav({
           gsap.to(homeBtnRef.current, { scale: 0.94, duration: 0.2, ease: 'power2.out' })
         }
       } else {
-        gsap.killTweensOf([pillRef.current, ...iconEls, ...labelEls])
+        gsap.killTweensOf([pillRef.current, ...iconEls, ...labelEls, ...actionWraps])
+        const revealActionFabs = () => {
+          if (actionWraps.length === 0) return
+          gsap.set(actionWraps, { visibility: 'visible', pointerEvents: 'auto' })
+          gsap.fromTo(
+            actionWraps,
+            { scale: 0.15, opacity: 0, transformOrigin: 'center center' },
+            { scale: 1, opacity: 1, duration: 0.22, stagger: 0.045, ease: 'back.out(2)' }
+          )
+        }
+
+        if (!hasMountedNavRef.current) {
+          hasMountedNavRef.current = true
+          gsap.set(pillRef.current, { display: 'none' })
+          if (actionWraps.length > 0) {
+            gsap.set(actionWraps, { scale: 1, opacity: 1, visibility: 'visible', pointerEvents: 'auto' })
+          }
+          return
+        }
+
         gsap.to(labelEls, { x: 12, opacity: 0, duration: 0.14, ease: 'power2.in' })
         gsap.to(pillRef.current, {
           scaleY: 0.4,
@@ -106,6 +133,8 @@ export default function MobileFloatingNav({
           ease: 'power2.in',
           onComplete: () => {
             if (pillRef.current) gsap.set(pillRef.current, { display: 'none' })
+            // Aparecen Cotización y Nuevo pedido SOLO DESPUÉS de que la barra de la casita cerró por completo
+            revealActionFabs()
           },
         })
         if (homeBtnRef.current) {
@@ -304,16 +333,11 @@ export default function MobileFloatingNav({
         </div>
       </div>
 
-      {/* Botón circular de Cotización arriba de Nuevo Pedido */}
+      {/* Botón circular de Cotización arriba de Nuevo Pedido (ícono distinto: etiqueta de precio $) */}
       {onOpenQuote && (
         <div
+          ref={quoteWrapRef}
           className="fab-quote-wrap"
-          style={{
-            opacity: isOpen ? 0 : 1,
-            visibility: isOpen ? 'hidden' : 'visible',
-            pointerEvents: isOpen ? 'none' : 'auto',
-            transition: 'opacity 0.15s ease',
-          }}
         >
           <span ref={quoteLabelRef} className="fab-new-order-label">
             Cotización
@@ -334,31 +358,20 @@ export default function MobileFloatingNav({
             aria-label="Cotización rápida"
             title="Cotización rápida"
           >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="2" width="16" height="20" rx="2" />
-              <line x1="8" y1="6" x2="16" y2="6" />
-              <circle cx="8.5" cy="11" r="1" fill="#ffffff" />
-              <circle cx="12" cy="11" r="1" fill="#ffffff" />
-              <circle cx="15.5" cy="11" r="1" fill="#ffffff" />
-              <circle cx="8.5" cy="15" r="1" fill="#ffffff" />
-              <circle cx="12" cy="15" r="1" fill="#ffffff" />
-              <circle cx="15.5" cy="15" r="1" fill="#ffffff" />
-              <line x1="8" y1="19" x2="16" y2="19" />
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+              <circle cx="7" cy="7" r="1.4" fill="#ffffff" />
+              <path d="M12.5 11.5c-.8-.6-2.1-.5-2.5.3-.4.8.3 1.4 1.2 1.7.9.3 1.6.9 1.2 1.7-.4.8-1.7.9-2.5.3" />
             </svg>
           </button>
         </div>
       )}
 
-      {/* Botón circular de Nuevo Pedido arriba de la casita (invisible y desactivado mientras la barra esté abierta) */}
+      {/* Botón circular de Nuevo Pedido arriba de la casita (aparece después de cerrar la casita) */}
       {onNewOrder && (
         <div
+          ref={newOrderWrapRef}
           className="fab-new-order-wrap"
-          style={{
-            opacity: isOpen ? 0 : 1,
-            visibility: isOpen ? 'hidden' : 'visible',
-            pointerEvents: isOpen ? 'none' : 'auto',
-            transition: 'opacity 0.15s ease',
-          }}
         >
           <span ref={newOrderLabelRef} className="fab-new-order-label">
             Nuevo pedido

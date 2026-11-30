@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { suctionClose } from '../lib/modalSuction'
 
 function readSavedPerms(userId) {
   try {
@@ -129,7 +130,7 @@ export default function PermissionsModal({ userId, onClose, notify }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
       <div className="receipt-card" style={{ maxWidth: 410 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ textAlign: 'center', marginBottom: 12 }}>
           <img src="/logo.png" alt="My Balance" style={{ width: 48, height: 48, borderRadius: 12, marginBottom: 8 }} />
@@ -207,7 +208,7 @@ export default function PermissionsModal({ userId, onClose, notify }) {
           type="button"
           className="btn btn-primary"
           style={{ width: '100%', marginTop: 14 }}
-          onClick={onClose}
+          onClick={(e) => suctionClose(e, onClose)}
         >
           Listo
         </button>

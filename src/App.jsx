@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { useLenis } from 'lenis/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AnimatedCounter from './components/AnimatedCounter'
+import AppFarewellSplash from './components/AppFarewellSplash'
 import AppIntroSplash from './components/AppIntroSplash'
 import AppLoadingOverlay from './components/AppLoadingOverlay'
 import AppLockScreen from './components/AppLockScreen'
@@ -24,6 +25,7 @@ import { getAppLockConfig } from './lib/appLock'
 import { PRESET_AVATARS } from './lib/avatars'
 import { DEFAULT_WORK_SCHEDULE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
+import { suctionClose } from './lib/modalSuction'
 import { checkTodayDeliveryAlerts, sendSystemNotification } from './lib/notifications'
 import { getOfflineSession, setOfflineSession, syncPendingOfflineAccounts } from './lib/offlineAuth'
 import { generateReceiptBlob } from './lib/receiptImage'
@@ -115,6 +117,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true)
   const [appUnlocked, setAppUnlocked] = useState(false)
   const [introDone, setIntroDone] = useState(false)
+  const [farewellName, setFarewellName] = useState(null)
   const [mustResetPwd, setMustResetPwd] = useState(() => {
     try {
       return localStorage.getItem('mybalance_must_reset_pwd') === '1'
@@ -191,15 +194,38 @@ export default function App() {
     }
   }, [])
 
-  const handleSignOut = async () => {
-    vibrateSoft(10)
+  const performSignOut = async () => {
     setOfflineSession(null)
     setSession(null)
+    setAppUnlocked(false)
     try {
       await supabase.auth.signOut()
     } catch {
       // ignore
     }
+  }
+
+  const handleSignOut = (withFarewell = false) => {
+    vibrateSoft(10)
+    if (withFarewell && session?.user) {
+      const m = session.user.user_metadata || {}
+      const name = m.first_name || m.full_name || m.name || m.username || ''
+      setFarewellName(name || 'usuario')
+      return
+    }
+    performSignOut()
+  }
+
+  if (farewellName !== null) {
+    return (
+      <AppFarewellSplash
+        displayName={farewellName === 'usuario' ? '' : farewellName}
+        onComplete={() => {
+          setFarewellName(null)
+          performSignOut()
+        }}
+      />
+    )
   }
 
   if (!introDone) {
@@ -259,7 +285,7 @@ export default function App() {
     )
   }
 
-  return <Dashboard user={session.user} onSignOut={() => { setAppUnlocked(false); handleSignOut() }} />
+  return <Dashboard user={session.user} onSignOut={() => handleSignOut(true)} />
 }
 
 function ForceResetPasswordStep({ user, onDone, onCancel }) {
@@ -2803,7 +2829,7 @@ function Dashboard({ user, onSignOut }) {
       )}
 
       {showHelpModal && (
-        <div className="modal-backdrop" onClick={() => setShowHelpModal(false)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowHelpModal(false))}>
           <div
             className="receipt-card"
             style={{ maxWidth: 440, maxHeight: '86vh', overflowY: 'auto' }}
@@ -2839,7 +2865,7 @@ function Dashboard({ user, onSignOut }) {
               type="button"
               className="btn btn-primary"
               style={{ width: '100%', marginTop: 14 }}
-              onClick={() => setShowHelpModal(false)}
+              onClick={(e) => suctionClose(e, () => setShowHelpModal(false))}
             >
               Entendido
             </button>
@@ -2875,7 +2901,7 @@ function Dashboard({ user, onSignOut }) {
 
       {/* Modal Editar Horario de Trabajo (Cronograma) */}
       {scheduleModal && (
-        <div className="modal-backdrop" onClick={() => setScheduleModal(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setScheduleModal(null))}>
           <form
             className="receipt-card"
             style={{ maxWidth: 420, maxHeight: '86vh', overflowY: 'auto' }}
@@ -3102,7 +3128,7 @@ function Dashboard({ user, onSignOut }) {
             </div>
 
             <div className="row-between" style={{ marginTop: 16 }}>
-              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setScheduleModal(null)}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, () => setScheduleModal(null))}>
                 Cancelar
               </button>
               <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
@@ -3115,7 +3141,7 @@ function Dashboard({ user, onSignOut }) {
 
       {/* Modal de Caja: Inversión Disponible o Ganancias Netas */}
       {activeBoxModal && (
-        <div className="modal-backdrop" onClick={() => setActiveBoxModal(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setActiveBoxModal(null))}>
           <div className="receipt-card" style={{ maxWidth: 410 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ textAlign: 'center' }}>
               <div className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
@@ -3149,7 +3175,7 @@ function Dashboard({ user, onSignOut }) {
                 <strong>{100 - Math.min(100, Math.max(0, Number(boxPctInput) || 0))}%</strong>.
               </div>
               <div className="row-between" style={{ marginTop: 12 }}>
-                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setActiveBoxModal(null)}>
+                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, () => setActiveBoxModal(null))}>
                   Cancelar
                 </button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
@@ -3183,7 +3209,7 @@ function Dashboard({ user, onSignOut }) {
 
       {/* Modal Agregar / Editar Insumo (Inventario) */}
       {materialModal && (
-        <div className="modal-backdrop" onClick={() => setMaterialModal(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setMaterialModal(null))}>
           <form
             className="receipt-card"
             style={{ maxWidth: 420, maxHeight: '90vh', overflowY: 'auto' }}
@@ -3251,7 +3277,7 @@ function Dashboard({ user, onSignOut }) {
             />
 
             <div className="row-between" style={{ marginTop: 14 }}>
-              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setMaterialModal(null)}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, () => setMaterialModal(null))}>
                 Cancelar
               </button>
               <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
@@ -3264,7 +3290,7 @@ function Dashboard({ user, onSignOut }) {
 
       {/* Modal Reponer cantidad espontánea (+) */}
       {customRestockMat && (
-        <div className="modal-backdrop" onClick={() => setCustomRestockMat(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setCustomRestockMat(null))}>
           <form
             className="receipt-card"
             style={{ maxWidth: 340 }}
@@ -3283,7 +3309,7 @@ function Dashboard({ user, onSignOut }) {
               required
             />
             <div className="row-between" style={{ marginTop: 14 }}>
-              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setCustomRestockMat(null)}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, () => setCustomRestockMat(null))}>
                 Cancelar
               </button>
               <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
@@ -3296,7 +3322,7 @@ function Dashboard({ user, onSignOut }) {
 
       {/* Modal Agregar / Editar Producto */}
       {productModal && (
-        <div className="modal-backdrop" onClick={() => setProductModal(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setProductModal(null))}>
           <form
             className="receipt-card"
             style={{ maxWidth: 430, maxHeight: '90vh', overflowY: 'auto' }}
@@ -3503,7 +3529,7 @@ function Dashboard({ user, onSignOut }) {
             )}
 
             <div className="row-between" style={{ marginTop: 16 }}>
-              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setProductModal(null)}>
+              <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, () => setProductModal(null))}>
                 Cancelar
               </button>
               <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
@@ -3518,7 +3544,7 @@ function Dashboard({ user, onSignOut }) {
 
       {/* Comprobante Bancario */}
       {selectedTx && (
-        <div className="modal-backdrop" onClick={() => setSelectedTx(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setSelectedTx(null))}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
             <div className={`receipt-badge ${selectedTx.type === 'ingreso' ? 'in' : 'out'}`}>
               {selectedTx.type === 'ingreso' ? '✓' : '↑'}
@@ -3619,7 +3645,7 @@ function Dashboard({ user, onSignOut }) {
               >
                 Compartir
               </button>
-              <button className="btn btn-outline" onClick={() => setSelectedTx(null)}>
+              <button className="btn btn-outline" onClick={(e) => suctionClose(e, () => setSelectedTx(null))}>
                 Cerrar
               </button>
             </div>
@@ -3627,7 +3653,7 @@ function Dashboard({ user, onSignOut }) {
         </div>
       )}
       {orderToDelete && (
-        <div className="modal-backdrop" onClick={() => setOrderToDelete(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setOrderToDelete(null))}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="card-title" style={{ marginBottom: 6 }}>Eliminar pedido</h3>
             <p className="muted" style={{ margin: '0 0 10px', lineHeight: 1.45 }}>
@@ -3650,7 +3676,7 @@ function Dashboard({ user, onSignOut }) {
                 type="button"
                 className="btn btn-outline"
                 style={{ flex: 1 }}
-                onClick={() => setOrderToDelete(null)}
+                onClick={(e) => suctionClose(e, () => setOrderToDelete(null))}
               >
                 Cancelar
               </button>
@@ -3668,7 +3694,7 @@ function Dashboard({ user, onSignOut }) {
       )}
 
       {itemToDelete && (
-        <div className="modal-backdrop" onClick={() => setItemToDelete(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setItemToDelete(null))}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="card-title" style={{ marginBottom: 6 }}>
               {itemToDelete.type === 'material' ? 'Eliminar insumo' : 'Eliminar producto'}
@@ -3696,7 +3722,7 @@ function Dashboard({ user, onSignOut }) {
                 type="button"
                 className="btn btn-outline"
                 style={{ flex: 1 }}
-                onClick={() => setItemToDelete(null)}
+                onClick={(e) => suctionClose(e, () => setItemToDelete(null))}
               >
                 Cancelar
               </button>
@@ -3720,7 +3746,7 @@ function Dashboard({ user, onSignOut }) {
         </div>
       )}
       {deliverWarnOrder && (
-        <div className="modal-backdrop" onClick={() => setDeliverWarnOrder(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setDeliverWarnOrder(null))}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="card-title" style={{ marginBottom: 6 }}>Saldo pendiente por cobrar</h3>
             <p className="muted" style={{ margin: '0 0 10px', lineHeight: 1.45 }}>
@@ -3767,7 +3793,7 @@ function Dashboard({ user, onSignOut }) {
               <button
                 type="button"
                 className="btn btn-outline"
-                onClick={() => setDeliverWarnOrder(null)}
+                onClick={(e) => suctionClose(e, () => setDeliverWarnOrder(null))}
               >
                 Cancelar
               </button>
@@ -3777,7 +3803,7 @@ function Dashboard({ user, onSignOut }) {
       )}
 
       {priorityModalOrder && (
-        <div className="modal-backdrop" onClick={() => setPriorityModalOrder(null)}>
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setPriorityModalOrder(null))}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
             <h3 className="card-title" style={{ marginBottom: 4 }}>Pedido prioritario</h3>
             <div className="card-sub" style={{ marginBottom: 12 }}>
@@ -3795,7 +3821,7 @@ function Dashboard({ user, onSignOut }) {
                 type="button"
                 className="btn btn-outline"
                 style={{ flex: 1 }}
-                onClick={() => setPriorityModalOrder(null)}
+                onClick={(e) => suctionClose(e, () => setPriorityModalOrder(null))}
               >
                 Cancelar
               </button>

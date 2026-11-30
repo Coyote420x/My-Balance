@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatCOP } from '../lib/storage'
 
 function formatShortMoney(val) {
@@ -11,6 +13,9 @@ function formatShortMoney(val) {
 export default function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
   const [range, setRange] = useState('week') // 'week' | 'month' | 'year'
   const [fullscreenMode, setFullscreenMode] = useState(null) // null | 'chart' | 'products' | 'clients'
+  const chartSvgRef = useRef(null)
+  const linePathRef = useRef(null)
+  const areaPathRef = useRef(null)
 
   const openFullscreen = (mode) => {
     setFullscreenMode(mode)
@@ -182,6 +187,37 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
 
   const maxProdRev = Math.max(1, ...topProducts.map((p) => p.revenue))
 
+  useGSAP(
+    () => {
+      if (linePathRef.current) {
+        const len = linePathRef.current.getTotalLength?.() || 600
+        gsap.fromTo(
+          linePathRef.current,
+          { strokeDasharray: len, strokeDashoffset: len },
+          { strokeDashoffset: 0, duration: 0.75, ease: 'power3.out' }
+        )
+      }
+      if (areaPathRef.current) {
+        gsap.fromTo(
+          areaPathRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.6, delay: 0.12, ease: 'power2.out' }
+        )
+      }
+      if (chartSvgRef.current) {
+        const pts = chartSvgRef.current.querySelectorAll('.exec-data-pt')
+        if (pts.length > 0) {
+          gsap.fromTo(
+            pts,
+            { scale: 0.3, opacity: 0, transformOrigin: 'center center' },
+            { scale: 1, opacity: 1, duration: 0.34, stagger: 0.035, delay: 0.14, ease: 'back.out(2)' }
+          )
+        }
+      }
+    },
+    { dependencies: [range, totalPeriod, fullscreenMode] }
+  )
+
   return (
     <div className="card">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
@@ -225,7 +261,7 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
         onClick={() => openFullscreen('chart')}
         title="Toca para ver en pantalla completa horizontal"
       >
-        <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" role="img" aria-label="Gráfica de rendimiento financiero">
+        <svg ref={chartSvgRef} viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" role="img" aria-label="Gráfica de rendimiento financiero">
           <defs>
             <linearGradient id="execAreaGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.34" />
@@ -259,11 +295,12 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
           ))}
 
           {/* Área degradada bajo la curva */}
-          {areaPath && <path d={areaPath} fill="url(#execAreaGrad)" />}
+          {areaPath && <path ref={areaPathRef} d={areaPath} fill="url(#execAreaGrad)" />}
 
           {/* Línea principal */}
           {linePath && (
             <path
+              ref={linePathRef}
               d={linePath}
               fill="none"
               stroke="var(--primary)"
@@ -278,7 +315,7 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
             const isPeak = idx === peakPoint.idx && p.value > 0
             const showLabel = range !== 'year' || idx % 2 === 0 || isPeak
             return (
-              <g key={p.label}>
+              <g key={p.label} className="exec-data-pt">
                 <circle
                   cx={p.x}
                   cy={p.y}

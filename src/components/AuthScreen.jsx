@@ -11,6 +11,7 @@ import {
   logUserRegistration,
   normalizeUsername,
 } from '../lib/userLog'
+import AppLoadingOverlay from './AppLoadingOverlay'
 import PhoneInput, { validatePhone } from './PhoneInput'
 
 const MONTHS = [
@@ -442,8 +443,20 @@ export default function AuthScreen({ onOfflineAuth }) {
     setLoading(false)
   }
 
+  const loadingMessage =
+    mode === 'register'
+      ? 'Creando tu cuenta empresarial...'
+      : mode === 'forgot'
+      ? forgotStep === 'verify'
+        ? 'Verificando código de 6 dígitos...'
+        : forgotStep === 'reset'
+        ? 'Actualizando tu contraseña...'
+        : 'Enviando código de recuperación...'
+      : 'Iniciando sesión en My Balance...'
+
   return (
     <div className="auth-wrap">
+      <AppLoadingOverlay visible={loading} message={loadingMessage} />
       <div className="auth-card">
         <div className="auth-header">
           <img src="/logo.png" alt="My Balance" className="auth-logo" />

@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import gsap from 'gsap'
+import { useEffect, useRef, useState } from 'react'
 import { verifyBiometricLock } from '../lib/appLock'
 import { vibrateSoft } from '../lib/haptics'
+import ScreenEdgeFlash from './ScreenEdgeFlash'
 
 export default function AppLockScreen({ config, onUnlock, onSignOut }) {
   const [entered, setEntered] = useState('')
   const [error, setError] = useState('')
   const [checkingBio, setCheckingBio] = useState(false)
+  const [flashEvent, setFlashEvent] = useState(null)
+  const dotsWrapRef = useRef(null)
 
   const handleBiometric = async () => {
     if (!config.biometricEnabled || !config.credentialId || checkingBio) return
@@ -42,6 +46,14 @@ export default function AppLockScreen({ config, onUnlock, onSignOut }) {
       } else {
         vibrateSoft(25)
         setError('Clave incorrecta')
+        setFlashEvent({ id: Date.now(), color: 'red' })
+        if (dotsWrapRef.current) {
+          gsap.fromTo(
+            dotsWrapRef.current,
+            { x: -12 },
+            { x: 0, duration: 0.44, ease: 'elastic.out(1.2, 0.22)' }
+          )
+        }
         setTimeout(() => setEntered(''), 350)
       }
     }
@@ -49,6 +61,7 @@ export default function AppLockScreen({ config, onUnlock, onSignOut }) {
 
   return (
     <div className="auth-wrap">
+      <ScreenEdgeFlash flashEvent={flashEvent} />
       <div className="auth-card" style={{ textAlign: 'center', maxWidth: 360 }}>
         <img src="/logo.png" alt="My Balance" className="auth-logo" />
         <h2 className="auth-title" style={{ fontSize: 19 }}>Acceso protegido</h2>
@@ -58,7 +71,7 @@ export default function AppLockScreen({ config, onUnlock, onSignOut }) {
 
         {config.pinEnabled && (
           <>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 14, margin: '20px 0 10px' }}>
+            <div ref={dotsWrapRef} style={{ display: 'flex', justifyContent: 'center', gap: 14, margin: '20px 0 10px' }}>
               {[0, 1, 2, 3].map((i) => (
                 <span
                   key={i}

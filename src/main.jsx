@@ -2,12 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import SmoothScrollProvider from './components/SmoothScrollProvider.jsx'
 import { initButtonHaptics } from './lib/haptics'
 
 initButtonHaptics()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <SmoothScrollProvider>
+      <App />
+    </SmoothScrollProvider>
   </StrictMode>,
 )

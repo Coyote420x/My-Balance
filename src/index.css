@@ -1232,24 +1232,24 @@ body {
 /* Floating Quote button above New Order FAB */
 .fab-quote-wrap {
   position: fixed;
-  right: 21px;
-  bottom: calc(144px + env(safe-area-inset-bottom));
+  right: 18px;
+  bottom: calc(146px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   z-index: 59;
 }
 
 .fab-quote-btn {
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  border: 1.5px solid rgba(var(--primary-rgb), 0.25);
-  background: var(--fab-surface);
-  color: var(--primary);
+  border: 1.5px solid rgba(var(--primary-rgb), 0.22);
+  background: var(--primary);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.14);
+  box-shadow: 0 10px 24px rgba(var(--primary-rgb), 0.36);
   cursor: pointer;
 }
 
@@ -1945,4 +1945,136 @@ body {
   padding: 12px 14px;
   margin-bottom: 14px;
   box-shadow: 0 6px 18px rgba(239, 68, 68, 0.16);
+}
+
+/* Smooth Theme Transitions on Core Surfaces */
+body,
+.card,
+.kpi-card,
+.sidebar,
+.topbar {
+  transition: background-color 0.26s ease, color 0.26s ease, border-color 0.26s ease;
+}
+
+/* Smooth Modal Pop Entrance */
+@keyframes modalCardPop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.receipt-card {
+  animation: modalCardPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* App Intro Splash (GSAP + MB Vector Logo + BlurText) */
+.app-intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: radial-gradient(circle at 50% 38%, #1a2442 0%, #0d1222 65%, #080b15 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.app-intro-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.app-intro-title {
+  margin-top: 18px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: #ffffff;
+}
+
+.app-intro-accent-bar {
+  width: 68px;
+  height: 3.5px;
+  border-radius: 999px;
+  margin-top: 10px;
+  background: linear-gradient(90deg, #10b981 0%, #5b5ce6 100%);
+}
+
+.app-intro-sub {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+/* Reusable Processing / Loading Screen Overlay */
+.app-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  background: rgba(11, 15, 26, 0.72);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.app-loading-card {
+  background: var(--card, #ffffff);
+  color: var(--text, #111827);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 22px;
+  padding: 26px 28px;
+  min-width: 250px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.32);
+}
+
+.app-loading-title {
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text, #111827);
+}
+
+.app-loading-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-sub, #f1f5f9);
+  margin-top: 14px;
+  overflow: hidden;
+  position: relative;
+}
+
+.app-loading-bar {
+  width: 65%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, var(--primary, #5b5ce6));
+}
+
+/* Screen Edge Flash Frame (Red Alert / Green Completion) */
+.screen-edge-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border: 3px solid transparent;
+  border-radius: 0;
+  opacity: 0;
 }

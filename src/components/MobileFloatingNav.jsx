@@ -18,25 +18,28 @@ export default function MobileFloatingNav({
   const pillRef = useRef(null)
   const homeBtnRef = useRef(null)
   const newOrderLabelRef = useRef(null)
+  const quoteLabelRef = useRef(null)
   const itemRefs = useRef({})
   const labelRefs = useRef({})
   const iconWrapRefs = useRef({})
 
-  // Animación inicial al abrir la app: "Nuevo pedido" sale desde el ícono hacia la izquierda y regresa
+  // Animación inicial al abrir la app: "Cotización" y "Nuevo pedido" salen desde sus íconos hacia la izquierda y regresan
   useGSAP(() => {
-    if (!newOrderLabelRef.current) return
+    const labels = [quoteLabelRef.current, newOrderLabelRef.current].filter(Boolean)
+    if (labels.length === 0) return
     const tl = gsap.timeline({ delay: 0.45 })
     tl.fromTo(
-      newOrderLabelRef.current,
+      labels,
       { x: 34, opacity: 0, scaleX: 0.35, transformOrigin: 'right center' },
-      { x: 0, opacity: 1, scaleX: 1, duration: 0.55, ease: 'power3.out' }
+      { x: 0, opacity: 1, scaleX: 1, duration: 0.55, stagger: 0.08, ease: 'power3.out' }
     )
-      .to(newOrderLabelRef.current, { duration: 2.2 })
-      .to(newOrderLabelRef.current, {
+      .to(labels, { duration: 2.3 })
+      .to(labels, {
         x: 34,
         opacity: 0,
         scaleX: 0.35,
         duration: 0.45,
+        stagger: 0.06,
         ease: 'power2.in',
       })
   }, [])
@@ -312,6 +315,9 @@ export default function MobileFloatingNav({
             transition: 'opacity 0.15s ease',
           }}
         >
+          <span ref={quoteLabelRef} className="fab-new-order-label">
+            Cotización
+          </span>
           <button
             type="button"
             className="fab-quote-btn"
@@ -328,15 +334,15 @@ export default function MobileFloatingNav({
             aria-label="Cotización rápida"
             title="Cotización rápida"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="2" width="16" height="20" rx="2" />
               <line x1="8" y1="6" x2="16" y2="6" />
-              <line x1="8" y1="11" x2="8.01" y2="11" />
-              <line x1="12" y1="11" x2="12.01" y2="11" />
-              <line x1="16" y1="11" x2="16.01" y2="11" />
-              <line x1="8" y1="15" x2="8.01" y2="15" />
-              <line x1="12" y1="15" x2="12.01" y2="15" />
-              <line x1="16" y1="15" x2="16.01" y2="15" />
+              <circle cx="8.5" cy="11" r="1" fill="#ffffff" />
+              <circle cx="12" cy="11" r="1" fill="#ffffff" />
+              <circle cx="15.5" cy="11" r="1" fill="#ffffff" />
+              <circle cx="8.5" cy="15" r="1" fill="#ffffff" />
+              <circle cx="12" cy="15" r="1" fill="#ffffff" />
+              <circle cx="15.5" cy="15" r="1" fill="#ffffff" />
               <line x1="8" y1="19" x2="16" y2="19" />
             </svg>
           </button>

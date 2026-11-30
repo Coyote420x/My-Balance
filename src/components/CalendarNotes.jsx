@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
+import { useMemo, useRef, useState } from 'react'
 import { DEFAULT_WORK_SCHEDULE } from '../lib/defaults'
 import { vibrateSoft } from '../lib/haptics'
 import { HOLIDAY_COUNTRIES } from '../lib/holidays'
@@ -29,6 +31,8 @@ export default function CalendarNotes({
   onDeleteNote,
 }) {
   const [showCountryPicker, setShowCountryPicker] = useState(false)
+  const gridRef = useRef(null)
+  const slideDirRef = useRef(1)
   const currentCountryCode = workSchedule?.holidayCountry || 'CO'
   const currentCountryName =
     HOLIDAY_COUNTRIES.find((c) => c.code === currentCountryCode)?.name || 'Sin país'
@@ -81,6 +85,7 @@ export default function CalendarNotes({
 
   const changeMonth = (delta) => {
     vibrateSoft(8)
+    slideDirRef.current = delta >= 0 ? 1 : -1
     let m = viewMonth + delta
     let y = viewYear
     if (m < 0) {
@@ -93,6 +98,18 @@ export default function CalendarNotes({
     setViewMonth(m)
     setViewYear(y)
   }
+
+  useGSAP(
+    () => {
+      if (!gridRef.current) return
+      gsap.fromTo(
+        gridRef.current,
+        { x: slideDirRef.current * 22, opacity: 0.25 },
+        { x: 0, opacity: 1, duration: 0.28, ease: 'power3.out' }
+      )
+    },
+    { dependencies: [viewMonth, viewYear] }
+  )
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -157,7 +174,7 @@ export default function CalendarNotes({
         ))}
       </div>
 
-      <div className="cal-grid">
+      <div className="cal-grid" ref={gridRef}>
         {daysGrid.map((day, idx) => {
           if (!day) return <div key={`empty_${idx}`} />
           const key = toDateKey(viewYear, viewMonth, day)

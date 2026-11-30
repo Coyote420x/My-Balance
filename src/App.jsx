@@ -1,6 +1,10 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
+import { useLenis } from 'lenis/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import AnimatedCounter from './components/AnimatedCounter'
+import AppIntroSplash from './components/AppIntroSplash'
+import AppLoadingOverlay from './components/AppLoadingOverlay'
 import AppLockScreen from './components/AppLockScreen'
 import AuthScreen from './components/AuthScreen'
 import BalanceExportModal from './components/BalanceExportModal'
@@ -13,6 +17,7 @@ import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
 import QuoteModal from './components/QuoteModal'
+import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import SettingsView from './components/SettingsView'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
@@ -109,6 +114,7 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [appUnlocked, setAppUnlocked] = useState(false)
+  const [introDone, setIntroDone] = useState(false)
   const [mustResetPwd, setMustResetPwd] = useState(() => {
     try {
       return localStorage.getItem('mybalance_must_reset_pwd') === '1'
@@ -196,15 +202,12 @@ export default function App() {
     }
   }
 
+  if (!introDone) {
+    return <AppIntroSplash onComplete={() => setIntroDone(true)} />
+  }
+
   if (authLoading) {
-    return (
-      <div className="auth-wrap">
-        <div className="auth-card" style={{ textAlign: 'center', padding: 36 }}>
-          <img src="/logo.png" alt="My Balance" className="auth-logo" />
-          <div className="muted">Cargando My Balance...</div>
-        </div>
-      </div>
-    )
+    return <AppLoadingOverlay visible={true} message="Iniciando My Balance..." />
   }
 
   if (!session?.user) {
@@ -290,6 +293,7 @@ function ForceResetPasswordStep({ user, onDone, onCancel }) {
 
   return (
     <div className="auth-wrap">
+      <AppLoadingOverlay visible={saving} message="Actualizando tu contraseña..." />
       <div className="auth-card">
         <div className="auth-header">
           <img src="/logo.png" alt="My Balance" className="auth-logo" />
@@ -464,12 +468,36 @@ function Dashboard({ user, onSignOut }) {
   const [selectedTx, setSelectedTx] = useState(null)
   const [toast, setToast] = useState('')
   const [stockAlertBanner, setStockAlertBanner] = useState('')
+  const [flashEvent, setFlashEvent] = useState(null)
   const stockAlertTimerRef = useRef(null)
+  const toastTimerRef = useRef(null)
+  const stockBannerElRef = useRef(null)
+  const toastBannerElRef = useRef(null)
+  const newOrderFormRef = useRef(null)
+  const lenis = useLenis()
+
+  const triggerEdgeFlash = (color) => {
+    setFlashEvent({ id: Date.now() + Math.random(), color })
+  }
 
   const triggerStockBanner = (text) => {
     setStockAlertBanner(text)
+    triggerEdgeFlash('red')
     if (stockAlertTimerRef.current) clearTimeout(stockAlertTimerRef.current)
-    stockAlertTimerRef.current = setTimeout(() => setStockAlertBanner(''), 4000)
+    stockAlertTimerRef.current = setTimeout(() => {
+      if (stockBannerElRef.current) {
+        gsap.to(stockBannerElRef.current, {
+          y: -38,
+          opacity: 0,
+          scale: 0.96,
+          duration: 0.3,
+          ease: 'power2.in',
+          onComplete: () => setStockAlertBanner(''),
+        })
+      } else {
+        setStockAlertBanner('')
+      }
+    }, 3700)
   }
 
   // Modal de Caja (Inversión Disponible / Ganancias Netas) en Panel
@@ -605,8 +633,92 @@ function Dashboard({ user, onSignOut }) {
 
   const notify = (msg) => {
     setToast(msg)
-    setTimeout(() => setToast(''), 4000)
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = setTimeout(() => {
+      if (toastBannerElRef.current) {
+        gsap.to(toastBannerElRef.current, {
+          y: -34,
+          opacity: 0,
+          scale: 0.96,
+          duration: 0.28,
+          ease: 'power2.in',
+          onComplete: () => setToast(''),
+        })
+      } else {
+        setToast('')
+      }
+    }, 3720)
   }
+
+  // Animación GSAP de entrada desde arriba para el banner rojo de stock bajo
+  useGSAP(
+    () => {
+      if (!stockAlertBanner || !stockBannerElRef.current) return
+      gsap.fromTo(
+        stockBannerElRef.current,
+        { y: -46, opacity: 0, scale: 0.95 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.38, ease: 'back.out(1.6)' }
+      )
+    },
+    { dependencies: [stockAlertBanner] }
+  )
+
+  // Animación GSAP de entrada desde arriba para los avisos/toasts (4 segundos)
+  useGSAP(
+    () => {
+      if (!toast || !toastBannerElRef.current) return
+      gsap.fromTo(
+        toastBannerElRef.current,
+        { y: -42, opacity: 0, scale: 0.95 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.36, ease: 'back.out(1.6)' }
+      )
+    },
+    { dependencies: [toast] }
+  )
+
+  // Animación GSAP sofisticada y relajante al cambiar de sección (tab)
+  useGSAP(
+    () => {
+      if (!mainRef.current) return
+      const children = Array.from(mainRef.current.children).filter(
+        (el) => !el.classList.contains('stock-alert-banner') && !el.classList.contains('toast-banner-top')
+      )
+      if (children.length === 0) return
+      gsap.fromTo(
+        children,
+        {
+          opacity: 0,
+          y: 18,
+          scale: 0.985,
+          filter: 'blur(7px)',
+        },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          filter: 'blur(0px)',
+          duration: 0.46,
+          stagger: 0.05,
+          ease: 'power3.out',
+          clearProps: 'filter,transform',
+        }
+      )
+    },
+    { dependencies: [tab] }
+  )
+
+  // Animación GSAP suave al desplegar el formulario de Agendar Nuevo Pedido
+  useGSAP(
+    () => {
+      if (!showNewOrder || !newOrderFormRef.current) return
+      gsap.fromTo(
+        newOrderFormRef.current,
+        { opacity: 0, y: -18, scale: 0.97, filter: 'blur(5px)' },
+        { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.38, ease: 'power3.out', clearProps: 'filter,transform' }
+      )
+    },
+    { dependencies: [showNewOrder] }
+  )
 
   useEffect(() => {
     fetchCloudState(user.id).then((cloud) => {
@@ -941,6 +1053,7 @@ function Dashboard({ user, onSignOut }) {
       triggerStockBanner(msg)
       sendSystemNotification(user.id, 'Alerta de inventario bajo', msg, 'low_stock')
     } else {
+      triggerEdgeFlash('green')
       notify('Pedido agendado en cola')
     }
   }
@@ -993,6 +1106,7 @@ function Dashboard({ user, onSignOut }) {
       transactions: [newTx, ...prev.transactions],
       pendingSync: true,
     }))
+    triggerEdgeFlash('green')
     notify('Pago restante registrado')
   }
 
@@ -1014,6 +1128,7 @@ function Dashboard({ user, onSignOut }) {
       orders: recalculateQueue(updated, prev.products, prev.workSchedule),
       pendingSync: true,
     }))
+    triggerEdgeFlash('green')
     notify('Pedido marcado como entregado')
   }
 
@@ -1068,6 +1183,7 @@ function Dashboard({ user, onSignOut }) {
       }
     })
     setOrderToDelete(null)
+    triggerEdgeFlash('red')
     notify('Pedido y registros asociados eliminados')
   }
 
@@ -1726,6 +1842,7 @@ function Dashboard({ user, onSignOut }) {
 
   return (
     <div className="layout">
+      <ScreenEdgeFlash flashEvent={flashEvent} />
       <aside className="sidebar">
         <div className="brand">
           <img
@@ -1832,7 +1949,7 @@ function Dashboard({ user, onSignOut }) {
 
         <main className="container" ref={mainRef}>
           {stockAlertBanner && (
-            <div className="stock-alert-banner" role="alert">
+            <div ref={stockBannerElRef} className="stock-alert-banner" role="alert">
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
                   <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -1865,13 +1982,13 @@ function Dashboard({ user, onSignOut }) {
           )}
 
           {toast && (
-            <div className="card" style={{ background: '#111528', color: '#fff', padding: '10px 14px' }}>
+            <div ref={toastBannerElRef} className="card toast-banner-top" style={{ background: '#111528', color: '#fff', padding: '10px 14px' }}>
               {toast}
             </div>
           )}
 
           {showNewOrder && (
-            <form className="card" onSubmit={handleCreateOrder} style={{ borderColor: 'var(--primary)' }}>
+            <form ref={newOrderFormRef} className="card" onSubmit={handleCreateOrder} style={{ borderColor: 'var(--primary)' }}>
               <h3 className="card-title">Agendar Nuevo Pedido</h3>
               {productsList.length === 0 ? (
                 <div className="muted" style={{ padding: '12px 0' }}>
@@ -2203,7 +2320,9 @@ function Dashboard({ user, onSignOut }) {
                     <span>Inversión Disponible</span>
                     <span className="badge badge-primary">Capital</span>
                   </div>
-                  <div className="kpi-val">{formatCOP(totalInversion)}</div>
+                  <div className="kpi-val">
+                    <AnimatedCounter value={totalInversion} formatter={formatCOP} />
+                  </div>
                 </div>
                 <div className="kpi-card">
                   <div className="kpi-top">
@@ -2211,7 +2330,7 @@ function Dashboard({ user, onSignOut }) {
                     <span className="badge badge-success">Utilidad</span>
                   </div>
                   <div className="kpi-val" style={{ color: 'var(--success-text)' }}>
-                    {formatCOP(totalGanancia)}
+                    <AnimatedCounter value={totalGanancia} formatter={formatCOP} />
                   </div>
                 </div>
                 <div className="kpi-card">
@@ -2219,7 +2338,9 @@ function Dashboard({ user, onSignOut }) {
                     <span>Por Cobrar</span>
                     <span className="badge badge-warning">Pendiente</span>
                   </div>
-                  <div className="kpi-val">{formatCOP(totalPorCobrar)}</div>
+                  <div className="kpi-val">
+                    <AnimatedCounter value={totalPorCobrar} formatter={formatCOP} />
+                  </div>
                 </div>
                 <div className="kpi-card">
                   <div className="kpi-top">
@@ -2344,7 +2465,9 @@ function Dashboard({ user, onSignOut }) {
                   <div className="kpi-top">
                     <span>Inversión Disponible</span>
                   </div>
-                  <div className="kpi-val">{formatCOP(totalInversion)}</div>
+                  <div className="kpi-val">
+                    <AnimatedCounter value={totalInversion} formatter={formatCOP} />
+                  </div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                     Transferencia: {formatCOP(balances.inversionTransferencia)} · Efectivo: {formatCOP(balances.inversionEfectivo)}
                   </div>
@@ -2353,7 +2476,9 @@ function Dashboard({ user, onSignOut }) {
                   <div className="kpi-top">
                     <span>Ganancias Netas</span>
                   </div>
-                  <div className="kpi-val" style={{ color: 'var(--success-text)' }}>{formatCOP(totalGanancia)}</div>
+                  <div className="kpi-val" style={{ color: 'var(--success-text)' }}>
+                    <AnimatedCounter value={totalGanancia} formatter={formatCOP} />
+                  </div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                     Transferencia: {formatCOP(balances.gananciaTransferencia)} · Efectivo: {formatCOP(balances.gananciaEfectivo)}
                   </div>
@@ -2657,7 +2782,10 @@ function Dashboard({ user, onSignOut }) {
           if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
           setShowNewOrder((prev) => {
             const next = !prev
-            if (next) window.scrollTo({ top: 0, behavior: 'smooth' })
+            if (next) {
+              if (lenis) lenis.scrollTo(0, { duration: 0.75 })
+              else window.scrollTo({ top: 0 })
+            }
             return next
           })
         }}

@@ -3059,7 +3059,8 @@ function Dashboard({ user, onSignOut }) {
                 style={{ flex: 1 }}
                 onClick={async () => {
                   vibrateSoft(10)
-                  const blob = await generateReceiptBlob(selectedTx)
+                  const companyTitle = user.user_metadata?.company_name || 'My Balance'
+                  const blob = await generateReceiptBlob(selectedTx, companyTitle)
                   if (!blob) return
                   const url = URL.createObjectURL(blob)
                   const a = document.createElement('a')
@@ -3077,14 +3078,15 @@ function Dashboard({ user, onSignOut }) {
                 style={{ flex: 1 }}
                 onClick={async () => {
                   vibrateSoft(10)
-                  const blob = await generateReceiptBlob(selectedTx)
+                  const companyTitle = user.user_metadata?.company_name || 'My Balance'
+                  const blob = await generateReceiptBlob(selectedTx, companyTitle)
                   if (!blob) return
                   const file = new File([blob], `comprobante-mybalance.png`, { type: 'image/png' })
                   if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     try {
                       await navigator.share({
                         files: [file],
-                        title: 'Comprobante My Balance',
+                        title: `Comprobante ${user.user_metadata?.company_name || 'My Balance'}`,
                       })
                     } catch {
                       // cancelado

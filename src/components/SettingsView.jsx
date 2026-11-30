@@ -205,12 +205,79 @@ export default function SettingsView({
   const [savingPwd, setSavingPwd] = useState(false)
   const [lockCfg, setLockCfg] = useState(() => getAppLockConfig(user?.id))
   const [pinDraft, setPinDraft] = useState('')
-  const [showPinSetup, setShowPinSetup] = useState(false)
+  const [lockAuthPwd, setLockAuthPwd] = useState('')
+  const [pendingLockAction, setPendingLockAction] = useState(null) // 'enable_pin' | 'disable_pin' | 'enable_bio' | 'disable_bio' | null
+  const [verifyingLock, setVerifyingLock] = useState(false)
   const meta = user?.user_metadata || {}
 
   const updateLock = (next) => {
     setLockCfg(next)
     saveAppLockConfig(user?.id, next)
+  }
+
+  const verifyAccountPassword = async (pwd) => {
+    if (!pwd) {
+      notify('Ingresa tu contraseña actual para confirmar')
+      return false
+    }
+    if (!user?.isOffline && navigator.onLine && user?.email) {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: pwd,
+      })
+      if (error) {
+        notify('Contraseña incorrecta')
+        return false
+      }
+    }
+    return true
+  }
+
+  const handleConfirmLockAction = async (e) => {
+    e.preventDefault()
+    if (!pendingLockAction) return
+    setVerifyingLock(true)
+    const ok = await verifyAccountPassword(lockAuthPwd)
+    if (!ok) {
+      setVerifyingLock(false)
+      return
+    }
+
+    if (pendingLockAction === 'enable_pin') {
+      if (pinDraft.length !== 4) {
+        notify('La clave debe tener exactamente 4 dígitos')
+        setVerifyingLock(false)
+        return
+      }
+      updateLock({ ...lockCfg, pinEnabled: true, pin: pinDraft })
+      notify('Clave de acceso activada')
+    } else if (pendingLockAction === 'disable_pin') {
+      updateLock({ ...lockCfg, pinEnabled: false, pin: '' })
+      notify('Clave de acceso desactivada')
+    } else if (pendingLockAction === 'enable_bio') {
+      if (!isBiometricSupported()) {
+        notify('Tu navegador o dispositivo no soporta huella táctil web')
+        setVerifyingLock(false)
+        return
+      }
+      try {
+        const credId = await registerBiometricLock(user?.id, user?.email)
+        updateLock({ ...lockCfg, biometricEnabled: true, credentialId: credId })
+        notify('Huella táctil vinculada correctamente')
+      } catch {
+        notify('No se pudo vincular la huella en este dispositivo')
+        setVerifyingLock(false)
+        return
+      }
+    } else if (pendingLockAction === 'disable_bio') {
+      updateLock({ ...lockCfg, biometricEnabled: false, credentialId: '' })
+      notify('Huella táctil desvinculada')
+    }
+
+    setPendingLockAction(null)
+    setLockAuthPwd('')
+    setPinDraft('')
+    setVerifyingLock(false)
   }
 
   const updateTheme = (patch) => {
@@ -586,52 +653,14 @@ export default function SettingsView({
                 type="checkbox"
                 checked={Boolean(lockCfg.pinEnabled)}
                 onChange={(e) => {
-                  if (e.target.checked) {
-                    setPinDraft('')
-                    setShowPinSetup(true)
-                  } else {
-                    updateLock({ ...lockCfg, pinEnabled: false, pin: '' })
-                    setShowPinSetup(false)
-                    notify('Clave de acceso desactivada')
-                  }
+                  setLockAuthPwd('')
+                  setPinDraft('')
+                  setPendingLockAction(e.target.checked ? 'enable_pin' : 'disable_pin')
                 }}
               />
               <span className="switch-slider" />
             </label>
           </div>
-
-          {showPinSetup && (
-            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
-              <label className="label" style={{ marginTop: 0 }}>Nueva clave de 4 dígitos</label>
-              <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                <input
-                  className="input"
-                  style={{ marginTop: 0, flex: 1, letterSpacing: 6, textAlign: 'center', fontWeight: 800 }}
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={pinDraft}
-                  onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => {
-                    if (pinDraft.length !== 4) {
-                      notify('La clave debe tener exactamente 4 dígitos')
-                      return
-                    }
-                    updateLock({ ...lockCfg, pinEnabled: true, pin: pinDraft })
-                    setShowPinSetup(false)
-                    setPinDraft('')
-                    notify('Clave de acceso activada')
-                  }}
-                >
-                  Guardar
-                </button>
-              </div>
-            </div>
-          )}
 
           <div className="row-between" style={{ marginTop: 12 }}>
             <div>
@@ -644,28 +673,85 @@ export default function SettingsView({
               <input
                 type="checkbox"
                 checked={Boolean(lockCfg.biometricEnabled)}
-                onChange={async (e) => {
-                  if (e.target.checked) {
-                    if (!isBiometricSupported()) {
-                      notify('Tu navegador o dispositivo no soporta huella táctil web')
-                      return
-                    }
-                    try {
-                      const credId = await registerBiometricLock(user?.id, user?.email)
-                      updateLock({ ...lockCfg, biometricEnabled: true, credentialId: credId })
-                      notify('Huella táctil vinculada correctamente')
-                    } catch {
-                      notify('No se pudo vincular la huella en este dispositivo')
-                    }
-                  } else {
-                    updateLock({ ...lockCfg, biometricEnabled: false, credentialId: '' })
-                    notify('Huella táctil desvinculada')
-                  }
+                onChange={(e) => {
+                  setLockAuthPwd('')
+                  setPendingLockAction(e.target.checked ? 'enable_bio' : 'disable_bio')
                 }}
               />
               <span className="switch-slider" />
             </label>
           </div>
+
+          {pendingLockAction && (
+            <form
+              onSubmit={handleConfirmLockAction}
+              style={{
+                marginTop: 12,
+                padding: 12,
+                borderRadius: 12,
+                background: 'var(--surface-sub)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
+                {pendingLockAction === 'enable_pin'
+                  ? 'Activar clave de 4 dígitos'
+                  : pendingLockAction === 'disable_pin'
+                  ? 'Desactivar clave de 4 dígitos'
+                  : pendingLockAction === 'enable_bio'
+                  ? 'Vincular huella táctil'
+                  : 'Desvincular huella táctil'}
+              </strong>
+
+              <label className="label" style={{ marginTop: 0 }}>Confirma tu contraseña actual</label>
+              <input
+                className="input"
+                type={showPwd ? 'text' : 'password'}
+                value={lockAuthPwd}
+                onChange={(e) => setLockAuthPwd(e.target.value)}
+                required
+              />
+
+              {pendingLockAction === 'enable_pin' && (
+                <>
+                  <label className="label">Nueva clave de 4 dígitos</label>
+                  <input
+                    className="input"
+                    style={{ letterSpacing: 6, textAlign: 'center', fontWeight: 800 }}
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={pinDraft}
+                    onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    required
+                  />
+                </>
+              )}
+
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    setPendingLockAction(null)
+                    setLockAuthPwd('')
+                    setPinDraft('')
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  style={{ flex: 1 }}
+                  disabled={verifyingLock}
+                >
+                  {verifyingLock ? 'Verificando...' : 'Confirmar'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
 
         <form onSubmit={handleChangePassword} style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>

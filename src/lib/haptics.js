@@ -1,11 +1,33 @@
+let lastVibrateAt = 0
+
 export function vibrateSoft(durationMs = 8) {
   try {
+    const now = Date.now()
+    if (now - lastVibrateAt < 50) return
+    lastVibrateAt = now
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate(durationMs)
     }
   } catch {
     // Ignorar en dispositivos que no soportan vibración web
   }
+}
+
+export function initButtonHaptics() {
+  if (typeof window === 'undefined' || window.__myBalanceHapticsBound) return
+  window.__myBalanceHapticsBound = true
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      const target = e.target
+      if (!target || typeof target.closest !== 'function') return
+      const btn = target.closest('button, [role="button"]')
+      if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') {
+        vibrateSoft(8)
+      }
+    },
+    { passive: true, capture: true }
+  )
 }
 
 export function generateCustomReference(productName = 'MOV') {

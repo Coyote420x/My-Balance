@@ -402,6 +402,7 @@ function Dashboard({ user, onSignOut }) {
   const [clientName, setClientName] = useState('')
   const [productId, setProductId] = useState('')
   const [deposit, setDeposit] = useState('')
+  const [orderQty, setOrderQty] = useState('1')
   const [paymentMethod, setPaymentMethod] = useState('transferencia')
   const [notes, setNotes] = useState('')
 
@@ -527,9 +528,10 @@ function Dashboard({ user, onSignOut }) {
       return
     }
 
-    const total = Number(product.price)
+    const qty = Math.max(1, Math.floor(Number(orderQty) || 1))
+    const total = Number(product.price) * qty
     const paid = Math.min(total, Math.max(0, Number(deposit) || 0))
-    const invTarget = Number(product.investmentCost) || 0
+    const invTarget = (Number(product.investmentCost) || 0) * qty
     const orderId = `ord_${Date.now()}`
 
     const newTxs = []
@@ -546,18 +548,21 @@ function Dashboard({ user, onSignOut }) {
         method: paymentMethod,
         amount: paid,
         clientName: clientName.trim(),
-        productName: product.name,
-        title: `Abono · ${product.name} — ${clientName.trim()}`,
-        desc: `Abono · ${product.name} — ${clientName.trim()}`,
+        productName: qty > 1 ? `${product.name} ×${qty}` : product.name,
+        title: `Abono · ${qty > 1 ? `${product.name} ×${qty}` : product.name} — ${clientName.trim()}`,
+        desc: `Abono · ${qty > 1 ? `${product.name} ×${qty}` : product.name} — ${clientName.trim()}`,
       })
     }
 
     const updatedMaterials = { ...state.materials }
-    for (const [matId, qty] of Object.entries(product.recipe || {})) {
+    const recipeUsed = {}
+    for (const [matId, matQty] of Object.entries(product.recipe || {})) {
+      const consumed = Number(matQty) * qty
+      recipeUsed[matId] = consumed
       if (updatedMaterials[matId]) {
         updatedMaterials[matId] = {
           ...updatedMaterials[matId],
-          stock: Math.max(0, Number(updatedMaterials[matId].stock) - Number(qty)),
+          stock: Math.max(0, Number(updatedMaterials[matId].stock) - consumed),
         }
       }
     }
@@ -568,7 +573,8 @@ function Dashboard({ user, onSignOut }) {
       clientName: clientName.trim(),
       productId: product.id,
       productName: product.name,
-      recipeUsed: { ...(product.recipe || {}) },
+      quantity: qty,
+      recipeUsed,
       totalPrice: total,
       investmentCost: invTarget,
       paidAmount: paid,
@@ -589,6 +595,7 @@ function Dashboard({ user, onSignOut }) {
 
     setClientName('')
     setDeposit('')
+    setOrderQty('1')
     setNotes('')
     setShowNewOrder(false)
     notify('Pedido agendado en cola')
@@ -1026,9 +1033,9 @@ function Dashboard({ user, onSignOut }) {
                   const widthPx = Math.max(26, ((eMs - sMs) / timelineTotalMs) * trackWidth)
                   return (
                     <div className="gantt-grid-row" key={order.id}>
-                      <div className="gantt-sticky-col gantt-order-label" title={`${order.clientName} — ${order.productName}`}>
+                      <div className="gantt-sticky-col gantt-order-label" title={`${order.clientName} — ${order.productName}${order.quantity > 1 ? ` ×${order.quantity}` : ''}`}>
                         <strong>{order.clientName}</strong>
-                        <span>{order.productName}</span>
+                        <span>{order.productName}{order.quantity > 1 ? ` ×${order.quantity}` : ''}</span>
                       </div>
                       <div
                         className="gantt-grid-track"
@@ -1070,10 +1077,12 @@ function Dashboard({ user, onSignOut }) {
                 <div className="row-between" style={{ alignItems: 'flex-start' }}>
                   <div>
                     <strong style={{ fontSize: 14 }}>
-                      {order.clientName} — {order.productName}
+                      {order.clientName} — {order.productName}{order.quantity > 1 ? ` ×${order.quantity}` : ''}
                     </strong>
                     <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                      {product ? `${product.durationHours}h prod.` : ''} · {formatDateTime(order.startAt, isMilitary)} → {formatDateTime(order.endAt, isMilitary)}
+                      {order.totalDurationHours || (product ? product.durationHours * (order.quantity || 1) : '')}
+                      {(order.totalDurationHours || product) ? 'h prod. · ' : ''}
+                      {formatDateTime(order.startAt, isMilitary)} → {formatDateTime(order.endAt, isMilitary)}
                     </div>
                     {order.notes && (
                       <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -1402,6 +1411,40 @@ function Dashboard({ user, onSignOut }) {
                     })}
                   </div>
 
+                  {(() => {
+                    const selProd = state.products[productId || productsList[0]?.id]
+                    const qtyNum = Math.max(1, Math.floor(Number(orderQty) || 1))
+                    const estTotal = selProd ? Number(selProd.price) * qtyNum : 0
+                    const estHours = selProd ? (Number(selProd.durationHours) || 5) * qtyNum : 0
+                    return (
+                      <>
+                        <label className="label">Cantidad</label>
+                        <NumericInput
+                          value={orderQty}
+                          onChange={setOrderQty}
+                        />
+                        {selProd && (
+                          <div
+                            style={{
+                              marginTop: 8,
+                              padding: '8px 11px',
+                              borderRadius: 10,
+                              background: 'var(--surface-sub)',
+                              border: '1px solid var(--border)',
+                              fontSize: 12,
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                            }}
+                          >
+                            <span>Total: <strong>{formatCOP(estTotal)}</strong></span>
+                            <span>Tiempo: <strong>{estHours}h laborales</strong></span>
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()}
+
                   <label className="label">Abono recibido</label>
                   <NumericInput
                     prefix="$"
@@ -1559,7 +1602,7 @@ function Dashboard({ user, onSignOut }) {
                 deliveredOrders.map((o) => (
                   <div key={o.id} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
                     <div>
-                      <div><strong>{o.clientName}</strong> — {o.productName}</div>
+                      <div><strong>{o.clientName}</strong> — {o.productName}{o.quantity > 1 ? ` ×${o.quantity}` : ''}</div>
                       <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
                         Entregado: {formatDateTime(o.deliveredAt || o.createdAt, isMilitary)} · {formatCOP(o.totalPrice)}
                       </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { formatCOP } from '../lib/storage'
 
 function formatShortMoney(val) {
@@ -10,6 +10,37 @@ function formatShortMoney(val) {
 
 export default function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
   const [range, setRange] = useState('week') // 'week' | 'month' | 'year'
+  const [fullscreenMode, setFullscreenMode] = useState(null) // null | 'chart' | 'products' | 'clients'
+
+  const openFullscreen = (mode) => {
+    setFullscreenMode(mode)
+    if (mode === 'chart' && typeof screen !== 'undefined' && screen.orientation?.lock) {
+      screen.orientation.lock('landscape').catch(() => {})
+    }
+  }
+
+  const closeFullscreen = () => {
+    if (fullscreenMode === 'chart' && typeof screen !== 'undefined' && screen.orientation?.unlock) {
+      try {
+        screen.orientation.unlock()
+      } catch {
+        // ignore
+      }
+    }
+    setFullscreenMode(null)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (typeof screen !== 'undefined' && screen.orientation?.unlock) {
+        try {
+          screen.orientation.unlock()
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, [])
 
   const series = useMemo(() => {
     const now = new Date()
@@ -80,8 +111,8 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
     return Math.round(((secondHalf - firstHalf) / firstHalf) * 100)
   }, [series])
 
-  // Top productos más vendidos
-  const topProducts = useMemo(() => {
+  // Top productos más vendidos (lista completa + top 4)
+  const allTopProducts = useMemo(() => {
     const map = {}
     for (const o of orders) {
       const items = Array.isArray(o.items) && o.items.length > 0
@@ -94,11 +125,12 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
         map[name].revenue += Number(it.subtotal) || 0
       }
     }
-    return Object.values(map).sort((a, b) => b.revenue - a.revenue).slice(0, 4)
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue)
   }, [orders])
+  const topProducts = allTopProducts.slice(0, 4)
 
-  // Mejores clientes recurrentes
-  const topClients = useMemo(() => {
+  // Mejores clientes recurrentes (lista completa + top 4)
+  const allTopClients = useMemo(() => {
     const map = {}
     for (const o of orders) {
       const rawName = String(o.clientName || '').trim()
@@ -117,8 +149,9 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
       map[key].totalSpent += Number(o.totalPrice) || 0
       if (!map[key].phone && o.clientPhone) map[key].phone = o.clientPhone
     }
-    return Object.values(map).sort((a, b) => b.totalSpent - a.totalSpent).slice(0, 4)
+    return Object.values(map).sort((a, b) => b.totalSpent - a.totalSpent)
   }, [orders, clients])
+  const topClients = allTopClients.slice(0, 4)
 
   // Coordenadas SVG de la gráfica ejecutiva (estilo línea + área degradada)
   const chartW = 540
@@ -185,8 +218,13 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
         </div>
       </div>
 
-      {/* Gráfica ejecutiva de línea con área sombreada */}
-      <div className="exec-chart-wrap">
+      {/* Gráfica ejecutiva de línea con área sombreada (toca para expandir a pantalla completa horizontal) */}
+      <button
+        type="button"
+        className="exec-chart-wrap exec-chart-btn"
+        onClick={() => openFullscreen('chart')}
+        title="Toca para ver en pantalla completa horizontal"
+      >
         <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" role="img" aria-label="Gráfica de rendimiento financiero">
           <defs>
             <linearGradient id="execAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -277,13 +315,23 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
             )
           })}
         </svg>
-      </div>
+        <div className="muted" style={{ fontSize: 10, textAlign: 'right', padding: '0 6px 2px' }}>
+          Toca la gráfica para ver en pantalla completa
+        </div>
+      </button>
 
-      {/* Top Productos + Mejores Clientes */}
+      {/* Top Productos + Mejores Clientes (ambos tocables para ver en pantalla completa vertical) */}
       {(topProducts.length > 0 || topClients.length > 0) && (
         <div className="grid-2" style={{ marginTop: 14, gap: 12 }}>
-          <div className="color-row" style={{ marginBottom: 0 }}>
-            <strong style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>Productos más vendidos</strong>
+          <div
+            className="color-row kpi-card clickable"
+            style={{ marginBottom: 0, cursor: 'pointer' }}
+            onClick={() => openFullscreen('products')}
+          >
+            <div className="row-between" style={{ marginBottom: 8 }}>
+              <strong style={{ fontSize: 12 }}>Productos más vendidos</strong>
+              <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+            </div>
             {topProducts.length === 0 ? (
               <div className="muted" style={{ fontSize: 11 }}>Sin ventas registradas aún.</div>
             ) : (
@@ -306,8 +354,15 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
             )}
           </div>
 
-          <div className="color-row" style={{ marginBottom: 0 }}>
-            <strong style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>Mejores clientes</strong>
+          <div
+            className="color-row kpi-card clickable"
+            style={{ marginBottom: 0, cursor: 'pointer' }}
+            onClick={() => openFullscreen('clients')}
+          >
+            <div className="row-between" style={{ marginBottom: 8 }}>
+              <strong style={{ fontSize: 12 }}>Mejores clientes</strong>
+              <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+            </div>
             {topClients.length === 0 ? (
               <div className="muted" style={{ fontSize: 11 }}>Sin clientes registrados aún.</div>
             ) : (
@@ -326,11 +381,166 @@ export default function ExecutiveAnalytics({ transactions = [], orders = [], cli
                         href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hola ${c.name}, gracias por tu confianza.`)}`}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
                         className="btn btn-outline btn-sm"
                         style={{ padding: '3px 7px', fontSize: 10, textDecoration: 'none', color: 'var(--success-text)' }}
                         title="Escribir por WhatsApp"
                       >
                         WA
+                      </a>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Pantalla completa horizontal para la Gráfica */}
+      {fullscreenMode === 'chart' && (
+        <div className="exec-fs-overlay">
+          <div className="exec-fs-landscape-stage">
+            <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <h3 className="card-title" style={{ margin: 0 }}>Rendimiento Financiero</h3>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Total período: <strong>{formatCOP(totalPeriod)}</strong>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {[
+                  { id: 'week', label: 'Semanal' },
+                  { id: 'month', label: 'Mensual' },
+                  { id: 'year', label: 'Anual' },
+                ].map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className={`chip-option ${range === r.id ? 'active' : ''}`}
+                    style={{ padding: '5px 10px', fontSize: 11 }}
+                    onClick={() => setRange(r.id)}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+                <button type="button" className="btn btn-primary btn-sm" onClick={closeFullscreen}>
+                  Salir
+                </button>
+              </div>
+            </div>
+
+            <div className="exec-fs-chart-body">
+              <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <linearGradient id="execAreaGradFs" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.38" />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+                {yTicks.map((tk, i) => (
+                  <g key={i}>
+                    <line x1={padL} y1={tk.y} x2={chartW - padR} y2={tk.y} stroke="var(--border)" strokeWidth="1" strokeDasharray={i === 0 ? '' : '3 3'} />
+                    <text x={padL - 8} y={tk.y + 4} textAnchor="end" fontSize="11" fill="var(--muted)" fontWeight="700">
+                      {formatShortMoney(tk.val)}
+                    </text>
+                  </g>
+                ))}
+                {areaPath && <path d={areaPath} fill="url(#execAreaGradFs)" />}
+                {linePath && <path d={linePath} fill="none" stroke="var(--primary)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+                {points.map((p, idx) => {
+                  const isPeak = idx === peakPoint.idx && p.value > 0
+                  return (
+                    <g key={p.label}>
+                      <circle cx={p.x} cy={p.y} r={isPeak ? 6.5 : 4.5} fill="var(--card)" stroke="var(--primary)" strokeWidth="3" />
+                      {p.value > 0 && (
+                        <text x={p.x} y={p.y - 12} textAnchor="middle" fontSize="11.5" fontWeight="800" fill={isPeak ? 'var(--primary)' : 'var(--text)'}>
+                          {formatShortMoney(p.value)}
+                        </text>
+                      )}
+                      <text x={p.x} y={chartH - 10} textAnchor="middle" fontSize="10.5" fill="var(--muted)" fontWeight="700">
+                        {p.label}
+                      </text>
+                    </g>
+                  )
+                })}
+              </svg>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pantalla completa vertical para Productos más vendidos */}
+      {fullscreenMode === 'products' && (
+        <div className="exec-fs-overlay">
+          <div className="exec-fs-vertical-stage">
+            <div className="row-between" style={{ marginBottom: 14 }}>
+              <div>
+                <h3 className="card-title" style={{ margin: 0 }}>Productos más vendidos</h3>
+                <div className="card-sub">Ranking completo por ingresos generados</div>
+              </div>
+              <button type="button" className="btn btn-primary btn-sm" onClick={closeFullscreen}>
+                Salir
+              </button>
+            </div>
+            {allTopProducts.length === 0 ? (
+              <div className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>Sin ventas registradas aún.</div>
+            ) : (
+              allTopProducts.map((p, i) => {
+                const pct = Math.max(8, Math.round((p.revenue / maxProdRev) * 100))
+                return (
+                  <div key={p.name} className="color-row" style={{ marginBottom: 10 }}>
+                    <div className="row-between">
+                      <strong style={{ fontSize: 14 }}>#{i + 1} · {p.name}</strong>
+                      <strong style={{ fontSize: 14, color: 'var(--primary)' }}>{formatCOP(p.revenue)}</strong>
+                    </div>
+                    <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{p.qty} unidades vendidas</div>
+                    <div className="progress-track" style={{ height: 7, marginTop: 8 }}>
+                      <div className="progress-fill" style={{ width: `${pct}%`, background: 'var(--primary-gradient, var(--primary))' }} />
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Pantalla completa vertical para Mejores clientes */}
+      {fullscreenMode === 'clients' && (
+        <div className="exec-fs-overlay">
+          <div className="exec-fs-vertical-stage">
+            <div className="row-between" style={{ marginBottom: 14 }}>
+              <div>
+                <h3 className="card-title" style={{ margin: 0 }}>Mejores clientes</h3>
+                <div className="card-sub">Clientes recurrentes ordenados por total comprado</div>
+              </div>
+              <button type="button" className="btn btn-primary btn-sm" onClick={closeFullscreen}>
+                Salir
+              </button>
+            </div>
+            {allTopClients.length === 0 ? (
+              <div className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>Sin clientes registrados aún.</div>
+            ) : (
+              allTopClients.map((c, i) => {
+                const cleanDigits = String(c.phone || '').replace(/\D/g, '')
+                return (
+                  <div key={c.name} className="color-row row-between" style={{ marginBottom: 10 }}>
+                    <div>
+                      <strong style={{ fontSize: 14 }}>#{i + 1} · {c.name}</strong>
+                      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                        {c.ordersCount} {c.ordersCount === 1 ? 'pedido' : 'pedidos'} · Total: <strong>{formatCOP(c.totalSpent)}</strong>
+                      </div>
+                    </div>
+                    {cleanDigits.length >= 7 && (
+                      <a
+                        href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hola ${c.name}, gracias por tu confianza.`)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-outline btn-sm"
+                        style={{ textDecoration: 'none', color: 'var(--success-text)' }}
+                      >
+                        WhatsApp
                       </a>
                     )}
                   </div>

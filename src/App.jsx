@@ -569,7 +569,9 @@ function Dashboard({ user, onSignOut }) {
 
   // Form nuevo pedido
   const [clientName, setClientName] = useState('')
+  const [clientCountryCode, setClientCountryCode] = useState('+57')
   const [clientPhone, setClientPhone] = useState('')
+  const [showHelpModal, setShowHelpModal] = useState(false)
   const [productId, setProductId] = useState('')
   const [orderCart, setOrderCart] = useState([]) // [{ productId, quantity }]
   const [deposit, setDeposit] = useState('')
@@ -867,7 +869,8 @@ function Dashboard({ user, onSignOut }) {
     }
 
     const cleanName = clientName.trim()
-    const cleanPhone = clientPhone.trim()
+    const rawDigits = String(clientPhone || '').replace(/\D/g, '')
+    const cleanPhone = rawDigits ? `${clientCountryCode}${rawDigits}` : ''
     const clientKey = cleanName.toLowerCase()
     const maxQueue = state.orders.reduce((m, o) => Math.max(m, o.queueIndex || 0), 0)
     const newOrder = {
@@ -1784,6 +1787,19 @@ function Dashboard({ user, onSignOut }) {
                 {state.pendingSync ? 'En teléfono' : 'Sincronizado'}
               </span>
               <button
+                type="button"
+                className="help-icon-btn"
+                title="Ayuda y guía rápida"
+                aria-label="Ayuda y guía rápida"
+                onClick={() => setShowHelpModal(true)}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </button>
+              <button
                 className="btn btn-primary desktop-only"
                 onClick={() => {
                   vibrateSoft(10)
@@ -1798,6 +1814,36 @@ function Dashboard({ user, onSignOut }) {
         </header>
 
         <main className="container" ref={mainRef}>
+          {lowMaterials.length > 0 && (
+            <div className="stock-alert-banner" role="alert">
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ fontSize: 13, display: 'block' }}>
+                    Alerta de inventario bajo ({lowMaterials.length})
+                  </strong>
+                  <div style={{ fontSize: 12, marginTop: 2, opacity: 0.92 }}>
+                    {lowMaterials.map((m) => `${m.name} (${m.stock} ${m.unit})`).join(' · ')}
+                  </div>
+                </div>
+                {tab !== 'inventario' && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ background: 'var(--danger)', color: '#ffffff', border: 'none', flexShrink: 0 }}
+                    onClick={() => navigateTo('inventario')}
+                  >
+                    Ver
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {toast && (
             <div className="card" style={{ background: '#111528', color: '#fff', padding: '10px 14px' }}>
               {toast}
@@ -1847,12 +1893,12 @@ function Dashboard({ user, onSignOut }) {
                   })()}
 
                   <label className="label">WhatsApp del cliente (opcional)</label>
-                  <input
-                    className="input"
-                    type="tel"
-                    inputMode="tel"
-                    value={clientPhone}
-                    onChange={(e) => setClientPhone(e.target.value)}
+                  <PhoneInput
+                    countryCode={clientCountryCode}
+                    onCountryChange={setClientCountryCode}
+                    digits={clientPhone}
+                    onDigitsChange={setClientPhone}
+                    required={false}
                   />
 
                   <label className="label">Producto</label>
@@ -2166,12 +2212,6 @@ function Dashboard({ user, onSignOut }) {
 
               {renderOrderTimeline()}
 
-              <ExecutiveAnalytics
-                transactions={state.transactions}
-                orders={state.orders}
-                clients={state.clients || {}}
-              />
-
               <CalendarNotes
                 notesMap={state.calendarNotes || {}}
                 activeOrders={activeOrders}
@@ -2213,6 +2253,12 @@ function Dashboard({ user, onSignOut }) {
                     }
                   })
                 }}
+              />
+
+              <ExecutiveAnalytics
+                transactions={state.transactions}
+                orders={state.orders}
+                clients={state.clients || {}}
               />
             </>
           )}
@@ -2596,6 +2642,51 @@ function Dashboard({ user, onSignOut }) {
           })
         }}
       />
+
+      {showHelpModal && (
+        <div className="modal-backdrop" onClick={() => setShowHelpModal(false)}>
+          <div
+            className="receipt-card"
+            style={{ maxWidth: 440, maxHeight: '86vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="card-title" style={{ marginBottom: 4 }}>Guía rápida de My Balance</h3>
+            <div className="card-sub" style={{ marginBottom: 12 }}>
+              Todo lo que necesitas saber para sacarle el máximo provecho
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5, lineHeight: 1.5 }}>
+              <div className="color-row" style={{ marginBottom: 0 }}>
+                <strong>1. Inventario e Insumos</strong>
+                <div className="muted">Crea tus insumos primero. Cada vez que agendes un pedido se descontarán automáticamente y recibirás una alerta roja cuando bajen del 30%.</div>
+              </div>
+              <div className="color-row" style={{ marginBottom: 0 }}>
+                <strong>2. Productos y Recetas</strong>
+                <div className="muted">Define precio, inversión, horas con minutos exactos (15/30/45m), descuentos e insumos. Puedes duplicar un producto con 1 toque para crear variantes.</div>
+              </div>
+              <div className="color-row" style={{ marginBottom: 0 }}>
+                <strong>3. Agendar Pedidos y Cronograma</strong>
+                <div className="muted">Puedes incluir varios productos en un solo pedido, marcarlo como prioritario o elegir fecha de inicio opcional. El sistema salta automáticamente días libres y festivos de tu país.</div>
+              </div>
+              <div className="color-row" style={{ marginBottom: 0 }}>
+                <strong>4. Finanzas Reales y Comprobantes</strong>
+                <div className="muted">El dinero recibido cubre primero tu inversión y el resto pasa a Ganancias Netas. Toca cualquier movimiento para descargar o compartir el comprobante con el nombre de tu empresa.</div>
+              </div>
+              <div className="color-row" style={{ marginBottom: 0 }}>
+                <strong>5. Temas, Complementos y Seguridad</strong>
+                <div className="muted">En Configuración puedes elegir temas Básicos, Premium o Custom, activar el complemento Al por mayor y proteger tu cuenta con clave de 4 dígitos o huella táctil.</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: '100%', marginTop: 14 }}
+              onClick={() => setShowHelpModal(false)}
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
 
       {showBalanceModal && (
         <BalanceExportModal

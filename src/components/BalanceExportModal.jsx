@@ -137,10 +137,81 @@ export default function BalanceExportModal({
 
   const maxBar = Math.max(1, stats.ingresos, stats.egresos, Math.max(0, stats.ganancia), Math.max(0, stats.inversion))
 
+  // Serie de evolución de ingresos (Rendimiento Financiero) para el período seleccionado
+  const trendSeries = useMemo(() => {
+    const buckets = []
+    if (period === 'week') {
+      const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(end.getFullYear(), end.getMonth(), end.getDate() - i)
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        buckets.push({ key, label: `${dayNames[d.getDay()]} ${d.getDate()}`, value: 0 })
+      }
+      for (const tx of transactions) {
+        if (tx.type !== 'ingreso') continue
+        const d = new Date(tx.date)
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        const b = buckets.find((x) => x.key === key)
+        if (b) b.value += Number(tx.amount) || 0
+      }
+    } else if (period === 'month') {
+      const daysInMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate()
+      const ranges = [
+        { label: 'Sem 1', start: 1, end: 7 },
+        { label: 'Sem 2', start: 8, end: 14 },
+        { label: 'Sem 3', start: 15, end: 21 },
+        { label: 'Sem 4', start: 22, end: daysInMonth },
+      ]
+      for (const r of ranges) buckets.push({ ...r, value: 0 })
+      for (const tx of transactions) {
+        if (tx.type !== 'ingreso') continue
+        const d = new Date(tx.date)
+        if (d.getFullYear() !== end.getFullYear() || d.getMonth() !== end.getMonth()) continue
+        const day = d.getDate()
+        const b = buckets.find((x) => day >= x.start && day <= x.end)
+        if (b) b.value += Number(tx.amount) || 0
+      }
+    } else if (period === 'year') {
+      const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+      for (let m = 0; m < 12; m++) buckets.push({ month: m, label: months[m], value: 0 })
+      for (const tx of transactions) {
+        if (tx.type !== 'ingreso') continue
+        const d = new Date(tx.date)
+        if (d.getFullYear() !== end.getFullYear()) continue
+        const b = buckets[d.getMonth()]
+        if (b) b.value += Number(tx.amount) || 0
+      }
+    } else {
+      const spanMs = Math.max(86400000, end.getTime() - start.getTime())
+      const steps = 6
+      const stepMs = spanMs / steps
+      for (let i = 0; i < steps; i++) {
+        const sMs = start.getTime() + i * stepMs
+        const eMs = i === steps - 1 ? end.getTime() + 1 : start.getTime() + (i + 1) * stepMs
+        const d = new Date(sMs)
+        buckets.push({
+          sMs,
+          eMs,
+          label: `${d.getDate()}/${d.getMonth() + 1}`,
+          value: 0,
+        })
+      }
+      for (const tx of transactions) {
+        if (tx.type !== 'ingreso') continue
+        const t = new Date(tx.date).getTime()
+        const b = buckets.find((x) => t >= x.sMs && t < x.eMs)
+        if (b) b.value += Number(tx.amount) || 0
+      }
+    }
+    return buckets
+  }, [transactions, period, start, end])
+
+  const maxTrend = Math.max(1, ...trendSeries.map((b) => b.value))
+
   const buildReportBlob = () =>
     new Promise((resolve) => {
       const w = 1080
-      const h = 1520
+      const h = 1920
       const canvas = document.createElement('canvas')
       canvas.width = w
       canvas.height = h
@@ -331,8 +402,79 @@ export default function BalanceExportModal({
         ry += 58
       })
 
-      // 6. Tarjeta de Gráfica Comparativa con barras redondeadas y valores
-      const chartCardY = 984
+      // 6. Tarjeta de Rendimiento Financiero (Gráfica de evolución en línea)
+      const lineCardY = 984
+      drawCard(56, lineCardY, w - 112, 376, 24, '#ffffff')
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#0f172a'
+      ctx.font = `800 22px ${font}`
+      ctx.fillText('Rendimiento financiero (evolución)', 90, lineCardY + 48)
+
+      const lpLeft = 104
+      const lpRight = w - 104
+      const lpTop = lineCardY + 86
+      const lpH = 216
+      const lpW = lpRight - lpLeft
+
+      for (let g = 0; g <= 3; g++) {
+        const gy = lpTop + (lpH / 3) * g
+        ctx.beginPath()
+        ctx.moveTo(lpLeft, gy)
+        ctx.lineTo(lpRight, gy)
+        ctx.strokeStyle = g === 3 ? '#cbd5e1' : '#e2e8f0'
+        ctx.lineWidth = g === 3 ? 2 : 1.2
+        ctx.stroke()
+      }
+
+      const tPts = trendSeries.map((b, i) => ({
+        x: lpLeft + (trendSeries.length <= 1 ? lpW / 2 : (i / (trendSeries.length - 1)) * lpW),
+        y: lpTop + lpH - (b.value / maxTrend) * (lpH - 24),
+        label: b.label,
+        value: b.value,
+      }))
+
+      if (tPts.length > 1) {
+        const areaGrad = ctx.createLinearGradient(0, lpTop, 0, lpTop + lpH)
+        areaGrad.addColorStop(0, 'rgba(91, 92, 230, 0.32)')
+        areaGrad.addColorStop(1, 'rgba(91, 92, 230, 0.02)')
+        ctx.beginPath()
+        ctx.moveTo(tPts[0].x, lpTop + lpH)
+        tPts.forEach((p) => ctx.lineTo(p.x, p.y))
+        ctx.lineTo(tPts[tPts.length - 1].x, lpTop + lpH)
+        ctx.closePath()
+        ctx.fillStyle = areaGrad
+        ctx.fill()
+
+        ctx.beginPath()
+        ctx.moveTo(tPts[0].x, tPts[0].y)
+        tPts.forEach((p) => ctx.lineTo(p.x, p.y))
+        ctx.strokeStyle = '#5b5ce6'
+        ctx.lineWidth = 4.5
+        ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
+        ctx.stroke()
+      }
+
+      tPts.forEach((p, idx) => {
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2)
+        ctx.fillStyle = '#ffffff'
+        ctx.fill()
+        ctx.strokeStyle = '#5b5ce6'
+        ctx.lineWidth = 3.5
+        ctx.stroke()
+
+        const showLbl = trendSeries.length <= 8 || idx % 2 === 0
+        if (showLbl) {
+          ctx.textAlign = 'center'
+          ctx.fillStyle = '#64748b'
+          ctx.font = `600 16px ${font}`
+          ctx.fillText(p.label, p.x, lpTop + lpH + 30)
+        }
+      })
+
+      // 7. Tarjeta de Gráfica Comparativa con barras redondeadas y valores
+      const chartCardY = 1384
       drawCard(56, chartCardY, w - 112, 430, 24, '#ffffff')
       ctx.textAlign = 'left'
       ctx.fillStyle = '#0f172a'
@@ -552,6 +694,45 @@ export default function BalanceExportModal({
           <div className="row-between" style={{ marginTop: 4, fontSize: 12 }}>
             <span className="muted">Pedidos entregados: <strong>{stats.deliveredCount}</strong></span>
             <span className="muted">Total movs: <strong>{stats.txCount}</strong></span>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Rendimiento financiero</div>
+          <div style={{ background: 'var(--surface-sub)', border: '1px solid var(--border)', borderRadius: 12, padding: '8px 6px 4px' }}>
+            <svg viewBox="0 0 360 110" width="100%" height="auto" role="img" aria-label="Evolución de ingresos">
+              <defs>
+                <linearGradient id="balTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              {(() => {
+                const pts = trendSeries.map((b, i) => ({
+                  x: 18 + (trendSeries.length <= 1 ? 162 : (i / (trendSeries.length - 1)) * 324),
+                  y: 84 - (b.value / maxTrend) * 66,
+                  label: b.label,
+                }))
+                const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')
+                const areaD = pts.length > 1 ? `${lineD} L ${pts[pts.length - 1].x} 86 L ${pts[0].x} 86 Z` : ''
+                return (
+                  <>
+                    {areaD && <path d={areaD} fill="url(#balTrendGrad)" />}
+                    {lineD && <path d={lineD} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+                    {pts.map((p, idx) => (
+                      <g key={p.label}>
+                        <circle cx={p.x} cy={p.y} r="3" fill="var(--card)" stroke="var(--primary)" strokeWidth="2" />
+                        {(trendSeries.length <= 7 || idx % 2 === 0) && (
+                          <text x={p.x} y="102" textAnchor="middle" fontSize="8.5" fill="var(--muted)" fontWeight="600">
+                            {p.label}
+                          </text>
+                        )}
+                      </g>
+                    ))}
+                  </>
+                )
+              })()}
+            </svg>
           </div>
         </div>
 

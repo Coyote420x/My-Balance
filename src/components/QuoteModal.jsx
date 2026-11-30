@@ -16,6 +16,16 @@ export default function QuoteModal({
   const [selectedProdId, setSelectedProdId] = useState(productsList[0]?.id || '')
   const [qty, setQty] = useState('1')
   const [cart, setCart] = useState([])
+  const [estimatedDate, setEstimatedDate] = useState('')
+
+  const formattedEstimatedDate = estimatedDate
+    ? new Date(`${estimatedDate}T12:00:00`).toLocaleDateString('es-CO', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : ''
 
   const selProd = productsList.find((p) => p.id === (selectedProdId || productsList[0]?.id))
   const qtyNum = Math.max(1, Math.floor(Number(qty) || 1))
@@ -53,7 +63,7 @@ export default function QuoteModal({
       ),
       '',
       `Total estimado: ${formatCOP(total)}`,
-      `Tiempo de producción: ${formatDurationHours(totalHours)} laborales`,
+      formattedEstimatedDate ? `Fecha estimada de entrega: ${formattedEstimatedDate}` : null,
     ].filter((l) => l !== null)
     return lines.join('\n')
   }
@@ -173,14 +183,28 @@ export default function QuoteModal({
               </div>
             )}
 
+            <label className="label">Fecha estimada de entrega (opcional)</label>
+            <input
+              type="date"
+              className="input"
+              value={estimatedDate}
+              onChange={(e) => setEstimatedDate(e.target.value)}
+            />
+
             <div className="color-row" style={{ marginTop: 12 }}>
               <div className="row-between" style={{ fontSize: 13 }}>
                 <span className="muted">Total cotizado</span>
                 <strong style={{ fontSize: 17, color: 'var(--primary)' }}>{formatCOP(total)}</strong>
               </div>
-              <div className="row-between" style={{ fontSize: 12, marginTop: 4 }}>
-                <span className="muted">Tiempo estimado</span>
-                <strong>{formatDurationHours(totalHours)} laborales</strong>
+              {formattedEstimatedDate && (
+                <div className="row-between" style={{ fontSize: 12, marginTop: 4 }}>
+                  <span className="muted">Entrega estimada</span>
+                  <strong style={{ textTransform: 'capitalize' }}>{formattedEstimatedDate}</strong>
+                </div>
+              )}
+              <div className="row-between" style={{ fontSize: 11.5, marginTop: 4 }}>
+                <span className="muted">Referencia interna</span>
+                <span className="muted">{formatDurationHours(totalHours)} laborales</span>
               </div>
             </div>
 

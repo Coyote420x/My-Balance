@@ -102,6 +102,22 @@ export const PREMIUM_THEMES = [
 
 export const PRESET_THEMES = [
   {
+    id: 'girly',
+    name: 'Girly',
+    bg: '#f2c6d4',
+    card: '#f9dbe5',
+    surfaceSub: '#ebb2c5',
+    border: '#df97b0',
+    primary: '#b82962',
+    primaryHover: '#991f50',
+    primarySoft: '#e89cb8',
+    text: '#3d0e22',
+    muted: '#7d3452',
+    sidebar: '#4a122a',
+    sidebarHover: '#661b3b',
+    topbarBg: 'rgba(242, 198, 212, 0.94)',
+  },
+  {
     id: 'rosado',
     name: 'Rosa Pétalo',
     bg: '#fcf7f9',

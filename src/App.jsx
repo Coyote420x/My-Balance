@@ -3587,112 +3587,162 @@ function Dashboard({ user, onSignOut }) {
         </div>
       )}
 
-      {/* Comprobante Bancario */}
+      {/* Comprobante Bancario Ejecutivo */}
       {selectedTx && (
         <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setSelectedTx(null))}>
-          <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
-            <div className={`receipt-badge ${selectedTx.type === 'ingreso' ? 'in' : 'out'}`}>
-              {selectedTx.type === 'ingreso' ? '✓' : '↑'}
-            </div>
-            <div style={{ textAlign: 'center' }}>
-              <div className="muted" style={{ fontSize: 12, fontWeight: 600 }}>
-                COMPROBANTE MY BALANCE
+          <div
+            className="receipt-card"
+            style={{ padding: 0, overflow: 'hidden', maxWidth: 420 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Cabecera ejecutiva */}
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%)',
+                color: '#ffffff',
+                padding: '18px 20px 22px',
+                textAlign: 'center',
+                position: 'relative',
+              }}
+            >
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '1.2px', color: '#a5b4fc' }}>
+                MY BALANCE · COMPROBANTE OFICIAL
               </div>
-              <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4, letterSpacing: '-0.5px' }}>
-                {selectedTx.type === 'ingreso' ? '+' : '-'}{formatCOP(selectedTx.amount)}
+              <div style={{ fontSize: 17, fontWeight: 800, marginTop: 4 }}>
+                {user.user_metadata?.company_name || 'My Balance'}
               </div>
-              <span className={`badge ${selectedTx.type === 'ingreso' ? 'badge-success' : 'badge-danger'}`} style={{ marginTop: 6 }}>
-                {selectedTx.type === 'ingreso' ? 'Ingreso aprobado' : 'Egreso registrado'}
-              </span>
-            </div>
-
-            <div className="receipt-divider" />
-
-            <div className="receipt-row">
-              <span>{selectedTx.type === 'ingreso' ? 'Enviado por' : 'Pagado a / Concepto'}</span>
-              <strong>{selectedTx.clientName || selectedTx.title || selectedTx.desc}</strong>
-            </div>
-            <div className="receipt-row">
-              <span>Producto</span>
-              <strong>{selectedTx.productName || 'Movimiento general'}</strong>
-            </div>
-            <div className="receipt-row">
-              <span>Fecha y hora</span>
-              <strong>{formatDateTime(selectedTx.date, isMilitary)}</strong>
-            </div>
-            <div className="receipt-row">
-              <span>Medio</span>
-              <strong style={{ textTransform: 'capitalize' }}>
-                {selectedTx.method === 'cuenta' ? 'Transferencia' : selectedTx.method}
-              </strong>
-            </div>
-            <div className="receipt-row">
-              <span>Concepto</span>
-              <strong>{getShortTxLabel(selectedTx)}</strong>
-            </div>
-            <div className="receipt-row">
-              <span>Referencia</span>
-              <strong style={{ fontSize: 12, color: 'var(--muted)' }}>
-                {selectedTx.reference || selectedTx.id}
-              </strong>
-            </div>
-
-            <div className="receipt-divider" />
-
-            <div className="row-between" style={{ gap: 8 }}>
-              <button
-                className="btn btn-outline"
-                style={{ flex: 1 }}
-                onClick={async () => {
-                  vibrateSoft(10)
-                  const companyTitle = user.user_metadata?.company_name || 'My Balance'
-                  const blob = await generateReceiptBlob(selectedTx, companyTitle)
-                  if (!blob) return
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = `comprobante-${selectedTx.reference || selectedTx.id}.png`
-                  a.click()
-                  URL.revokeObjectURL(url)
-                  notify('Imagen descargada')
+              <div
+                style={{
+                  display: 'inline-block',
+                  marginTop: 8,
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  background: 'rgba(255, 255, 255, 0.14)',
+                  color: '#e0e7ff',
                 }}
               >
-                Descargar
-              </button>
-              <button
-                className="btn btn-primary"
-                style={{ flex: 1 }}
-                onClick={async () => {
-                  vibrateSoft(10)
-                  const companyTitle = user.user_metadata?.company_name || 'My Balance'
-                  const blob = await generateReceiptBlob(selectedTx, companyTitle)
-                  if (!blob) return
-                  const file = new File([blob], `comprobante-mybalance.png`, { type: 'image/png' })
-                  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                      await navigator.share({
-                        files: [file],
-                        title: `Comprobante ${user.user_metadata?.company_name || 'My Balance'}`,
-                      })
-                    } catch {
-                      // cancelado
-                    }
-                  } else {
+                Ref: {selectedTx.reference || selectedTx.id}
+              </div>
+            </div>
+
+            <div style={{ padding: '18px 20px 20px' }}>
+              <div style={{ textAlign: 'center', marginBottom: 14 }}>
+                <div
+                  className={`receipt-badge ${selectedTx.type === 'ingreso' ? 'in' : 'out'}`}
+                  style={{
+                    margin: '-38px auto 10px',
+                    width: 48,
+                    height: 48,
+                    fontSize: 20,
+                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.16)',
+                    border: '3px solid var(--card)',
+                  }}
+                >
+                  {selectedTx.type === 'ingreso' ? '✓' : '↑'}
+                </div>
+                <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.6px' }}>
+                  {selectedTx.type === 'ingreso' ? '+' : '-'}{formatCOP(selectedTx.amount)}
+                </div>
+                <span
+                  className={`badge ${selectedTx.type === 'ingreso' ? 'badge-success' : 'badge-danger'}`}
+                  style={{ marginTop: 6 }}
+                >
+                  {selectedTx.type === 'ingreso' ? 'Ingreso aprobado' : 'Egreso registrado'}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--surface-sub)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 14,
+                  padding: '10px 14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div className="receipt-row" style={{ padding: '2px 0' }}>
+                  <span>{selectedTx.type === 'ingreso' ? 'Enviado por' : 'Pagado a'}</span>
+                  <strong>{selectedTx.clientName || selectedTx.title || selectedTx.desc}</strong>
+                </div>
+                <div className="receipt-row" style={{ padding: '2px 0' }}>
+                  <span>Producto</span>
+                  <strong>{selectedTx.productName || 'Movimiento general'}</strong>
+                </div>
+                <div className="receipt-row" style={{ padding: '2px 0' }}>
+                  <span>Fecha y hora</span>
+                  <strong>{formatDateTime(selectedTx.date, isMilitary)}</strong>
+                </div>
+                <div className="receipt-row" style={{ padding: '2px 0' }}>
+                  <span>Medio de pago</span>
+                  <strong style={{ textTransform: 'capitalize' }}>
+                    {selectedTx.method === 'cuenta' ? 'Transferencia' : selectedTx.method}
+                  </strong>
+                </div>
+                <div className="receipt-row" style={{ padding: '2px 0' }}>
+                  <span>Concepto</span>
+                  <strong>{getShortTxLabel(selectedTx)}</strong>
+                </div>
+              </div>
+
+              <div className="row-between" style={{ gap: 8, marginTop: 16 }}>
+                <button
+                  className="btn btn-outline"
+                  style={{ flex: 1 }}
+                  onClick={async () => {
+                    vibrateSoft(10)
+                    const companyTitle = user.user_metadata?.company_name || 'My Balance'
+                    const blob = await generateReceiptBlob(selectedTx, companyTitle)
+                    if (!blob) return
                     const url = URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
                     a.download = `comprobante-${selectedTx.reference || selectedTx.id}.png`
                     a.click()
                     URL.revokeObjectURL(url)
-                    notify('Imagen descargada para compartir')
-                  }
-                }}
-              >
-                Compartir
-              </button>
-              <button className="btn btn-outline" onClick={(e) => suctionClose(e, () => setSelectedTx(null))}>
-                Cerrar
-              </button>
+                    notify('Imagen descargada')
+                  }}
+                >
+                  Descargar
+                </button>
+                <button
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                  onClick={async () => {
+                    vibrateSoft(10)
+                    const companyTitle = user.user_metadata?.company_name || 'My Balance'
+                    const blob = await generateReceiptBlob(selectedTx, companyTitle)
+                    if (!blob) return
+                    const file = new File([blob], `comprobante-mybalance.png`, { type: 'image/png' })
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                      try {
+                        await navigator.share({
+                          files: [file],
+                          title: `Comprobante ${user.user_metadata?.company_name || 'My Balance'}`,
+                        })
+                      } catch {
+                        // cancelado
+                      }
+                    } else {
+                      const url = URL.createObjectURL(blob)
+                      const a = document.createElement('a')
+                      a.href = url
+                      a.download = `comprobante-${selectedTx.reference || selectedTx.id}.png`
+                      a.click()
+                      URL.revokeObjectURL(url)
+                      notify('Imagen descargada para compartir')
+                    }
+                  }}
+                >
+                  Compartir
+                </button>
+                <button className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, () => setSelectedTx(null))}>
+                  Cerrar
+                </button>
+              </div>
             </div>
           </div>
         </div>

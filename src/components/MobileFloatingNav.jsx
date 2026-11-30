@@ -63,10 +63,10 @@ export default function MobileFloatingNav({
     setHoveredId(null)
   }
 
-  // Combine main nav items + Perfil (with avatar like in the reference image)
+  // Orden ergonómico de abajo hacia arriba (más cerca del pulgar: Panel → Producción → Finanzas → Inventario → Productos → Configuración → Perfil)
   const allItems = [
-    ...items,
     { id: 'perfil', label: 'Perfil', isAvatar: true },
+    ...[...items].reverse(),
   ]
 
   // GSAP open/close animation for the vertical capsule, icons, outside labels, and sequenced FAB pop-in

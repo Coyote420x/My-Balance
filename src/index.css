@@ -5,6 +5,7 @@
   --card: #ffffff;
   --text: #111827;
   --muted: #6b7280;
+  --money-color: #111827;
   --primary: #5b5ce6;
   --primary-hover: #4a4bd4;
   --primary-rgb: 91, 92, 230;
@@ -271,6 +272,7 @@ body {
   font-weight: 800;
   margin-top: 8px;
   letter-spacing: -0.4px;
+  color: var(--money-color, var(--text));
 }
 
 @media (min-width: 900px) {

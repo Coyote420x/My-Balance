@@ -4,14 +4,78 @@ import { supabase } from '../lib/supabase'
 import { DEFAULT_THEME, hexToRgbString, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
 import ColorPickerModal from './ColorPickerModal'
 
+const CUSTOM_COLOR_GROUPS = [
+  {
+    key: 'color1',
+    label: 'Fondo principal',
+    hint: 'Fondo general de toda la aplicación y barra superior',
+  },
+  {
+    key: 'color2',
+    label: 'Tarjetas y cuadros',
+    hint: 'Fondo de tarjetas, ventanas emergentes, casillas y menú flotante',
+  },
+  {
+    key: 'surfaceColor',
+    label: 'Superficies suaves y bordes',
+    hint: 'Cajas de opciones, encabezados de tablas y líneas divisorias',
+  },
+  {
+    key: 'color3',
+    label: 'Botones y acentos',
+    hint: 'Botones principales, opciones activas, brillos y selección del menú',
+  },
+  {
+    key: 'textColor',
+    label: 'Títulos y textos principales',
+    hint: 'Encabezados, nombres de clientes, productos y textos destacados',
+  },
+  {
+    key: 'mutedColor',
+    label: 'Subtítulos y textos secundarios',
+    hint: 'Descripciones, fechas, etiquetas e íconos inactivos',
+  },
+  {
+    key: 'moneyColor',
+    label: 'Valores de dinero y ganancias',
+    hint: 'Montos en dinero, ganancias netas, ingresos y estados positivos',
+  },
+  {
+    key: 'alertColor',
+    label: 'Egresos, eliminar y alertas',
+    hint: 'Salidas de dinero, botones de eliminar, stock bajo y advertencias',
+  },
+  {
+    key: 'sidebarColor',
+    label: 'Barra lateral (PC)',
+    hint: 'Fondo del menú lateral izquierdo en computador',
+  },
+]
+
 function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
   const [rgbInput, setRgbInput] = useState(hexToRgbString(hexValue))
   const [hexInput, setHexInput] = useState(hexValue)
+  const [copiedField, setCopiedField] = useState(null)
 
   useEffect(() => {
     setHexInput(hexValue)
     setRgbInput(hexToRgbString(hexValue))
   }, [hexValue])
+
+  const handleCopy = async (field, text) => {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setCopiedField(field)
+    setTimeout(() => setCopiedField(null), 1400)
+  }
 
   const handleHexText = (val) => {
     setHexInput(val)
@@ -49,19 +113,63 @@ function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
       <div className="grid-2">
         <div>
           <label className="label" style={{ marginTop: 0 }}>HEX</label>
-          <input
-            className="input"
-            value={hexInput}
-            onChange={(e) => handleHexText(e.target.value)}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4 }}>
+            <input
+              className="input"
+              style={{ marginTop: 0, flex: 1, minWidth: 0 }}
+              value={hexInput}
+              onChange={(e) => handleHexText(e.target.value)}
+            />
+            <button
+              type="button"
+              className="icon-pencil-btn"
+              style={{ width: 34, height: 34, flexShrink: 0, color: copiedField === 'hex' ? 'var(--success-text)' : undefined }}
+              title="Copiar HEX"
+              aria-label="Copiar HEX"
+              onClick={() => handleCopy('hex', String(hexInput || '').toUpperCase())}
+            >
+              {copiedField === 'hex' ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
         <div>
           <label className="label" style={{ marginTop: 0 }}>RGB</label>
-          <input
-            className="input"
-            value={rgbInput}
-            onChange={(e) => handleRgbText(e.target.value)}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4 }}>
+            <input
+              className="input"
+              style={{ marginTop: 0, flex: 1, minWidth: 0 }}
+              value={rgbInput}
+              onChange={(e) => handleRgbText(e.target.value)}
+            />
+            <button
+              type="button"
+              className="icon-pencil-btn"
+              style={{ width: 34, height: 34, flexShrink: 0, color: copiedField === 'rgb' ? 'var(--success-text)' : undefined }}
+              title="Copiar RGB"
+              aria-label="Copiar RGB"
+              onClick={() => handleCopy('rgb', rgbInput)}
+            >
+              {copiedField === 'rgb' ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -204,32 +312,21 @@ export default function SettingsView({
 
         {cfg.customEnabled && (
           <div style={{ marginTop: 12 }}>
-            <ColorRow
-              label="Color 1 · Base / Fondo"
-              hint="Fondo general de la aplicación"
-              hexValue={cfg.color1}
-              onChangeHex={(v) => updateTheme({ color1: v })}
-              onOpenPicker={() => setActiveColorKey('color1')}
-            />
-            <ColorRow
-              label="Color 2 · Tarjetas y cuadros"
-              hint="Fondo de las tarjetas y paneles"
-              hexValue={cfg.color2}
-              onChangeHex={(v) => updateTheme({ color2: v })}
-              onOpenPicker={() => setActiveColorKey('color2')}
-            />
-            <ColorRow
-              label="Color 3 · Barras y botones"
-              hint="Color de botones, barras de progreso y acentos"
-              hexValue={cfg.color3}
-              onChangeHex={(v) => updateTheme({ color3: v })}
-              onOpenPicker={() => setActiveColorKey('color3')}
-            />
+            {CUSTOM_COLOR_GROUPS.map((group) => (
+              <ColorRow
+                key={group.key}
+                label={group.label}
+                hint={group.hint}
+                hexValue={cfg[group.key] || DEFAULT_THEME[group.key]}
+                onChangeHex={(v) => updateTheme({ [group.key]: v })}
+                onOpenPicker={() => setActiveColorKey(group.key)}
+              />
+            ))}
             <button
               type="button"
               className="btn btn-outline btn-sm"
               style={{ marginTop: 6 }}
-              onClick={() => updateTheme(DEFAULT_THEME)}
+              onClick={() => updateTheme({ ...DEFAULT_THEME, customEnabled: true })}
             >
               Restaurar colores por defecto
             </button>
@@ -238,14 +335,8 @@ export default function SettingsView({
 
         {activeColorKey && (
           <ColorPickerModal
-            title={
-              activeColorKey === 'color1'
-                ? 'Color 1 · Base / Fondo'
-                : activeColorKey === 'color2'
-                ? 'Color 2 · Tarjetas'
-                : 'Color 3 · Barras y botones'
-            }
-            hexValue={cfg[activeColorKey]}
+            title={CUSTOM_COLOR_GROUPS.find((g) => g.key === activeColorKey)?.label || 'Elegir color'}
+            hexValue={cfg[activeColorKey] || DEFAULT_THEME[activeColorKey]}
             onChangeHex={(v) => updateTheme({ [activeColorKey]: v })}
             onClose={() => setActiveColorKey(null)}
           />

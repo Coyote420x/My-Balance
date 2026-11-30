@@ -2,9 +2,15 @@ export const DEFAULT_THEME = {
   mode: 'light', // 'light' | 'dark' | 'auto'
   presetId: null, // null | one of PRESET_THEMES ids
   customEnabled: false,
-  color1: '#f5f6fa', // Color base / fondo
+  color1: '#f5f6fa', // Fondo principal
   color2: '#ffffff', // Tarjetas y cuadros
-  color3: '#5b5ce6', // Barras y botones
+  surfaceColor: '#f1f3f8', // Superficies suaves y bordes
+  color3: '#5b5ce6', // Color principal y botones
+  textColor: '#111827', // Títulos y textos principales
+  mutedColor: '#6b7280', // Subtítulos y textos secundarios
+  moneyColor: '#065f46', // Valores de dinero y ganancias
+  alertColor: '#dc2626', // Egresos, eliminar y alertas
+  sidebarColor: '#111528', // Barra lateral (PC)
 }
 
 export const PRESET_THEMES = [
@@ -358,21 +364,41 @@ export function applyThemeToDocument(themeConfig) {
   if (cfg.customEnabled) {
     const bgDark = isColorDark(cfg.color1)
     const cardDark = isColorDark(cfg.color2)
+    const primaryRgb = hexToRgbString(cfg.color3)
+    const moneyRgb = hexToRgbString(cfg.moneyColor || '#065f46')
+    const alertRgb = hexToRgbString(cfg.alertColor || '#dc2626')
+    const surfaceHex = cfg.surfaceColor || (cardDark ? '#181c2e' : '#f1f3f8')
+    const textHex = cfg.textColor || (cardDark ? '#f3f4f6' : '#111827')
+    const mutedHex = cfg.mutedColor || (cardDark ? '#9ca3af' : '#6b7280')
+    const moneyHex = cfg.moneyColor || '#065f46'
+    const alertHex = cfg.alertColor || '#dc2626'
+    const sidebarHex = cfg.sidebarColor || '#111528'
+
     root.style.setProperty('--bg', cfg.color1)
     root.style.setProperty('--card', cfg.color2)
     root.style.setProperty('--primary', cfg.color3)
     root.style.setProperty('--primary-hover', cfg.color3)
-    root.style.setProperty('--primary-rgb', hexToRgbString(cfg.color3))
-    root.style.setProperty('--primary-soft', `rgba(${hexToRgbString(cfg.color3)}, 0.14)`)
-    root.style.setProperty('--text', cardDark ? '#f3f4f6' : '#111827')
-    root.style.setProperty('--muted', cardDark ? '#9ca3af' : '#6b7280')
-    root.style.setProperty('--border', cardDark || bgDark ? '#2d3348' : '#e5e7eb')
+    root.style.setProperty('--primary-rgb', primaryRgb)
+    root.style.setProperty('--primary-soft', `rgba(${primaryRgb}, 0.14)`)
+    root.style.setProperty('--text', textHex)
+    root.style.setProperty('--muted', mutedHex)
+    root.style.setProperty('--border', surfaceHex)
     root.style.setProperty('--topbar-bg', cfg.color1)
-    root.style.setProperty('--surface-sub', cardDark ? '#181c2e' : '#f9fafb')
-    root.style.setProperty('--sidebar', '#111528')
-    root.style.setProperty('--sidebar-hover', '#1d2340')
-    if (cardDark || bgDark) setDarkSemantic()
-    else setLightSemantic()
+    root.style.setProperty('--surface-sub', surfaceHex)
+    root.style.setProperty('--sidebar', sidebarHex)
+    root.style.setProperty('--sidebar-hover', `rgba(${primaryRgb}, 0.22)`)
+    root.style.setProperty('--money-color', moneyHex)
+    root.style.setProperty('--success', moneyHex)
+    root.style.setProperty('--success-text', moneyHex)
+    root.style.setProperty('--success-soft', `rgba(${moneyRgb}, 0.14)`)
+    root.style.setProperty('--danger', alertHex)
+    root.style.setProperty('--danger-text', alertHex)
+    root.style.setProperty('--danger-soft', `rgba(${alertRgb}, 0.14)`)
+    root.style.setProperty('--warning-soft', cardDark || bgDark ? 'rgba(245, 158, 11, 0.16)' : '#fffbeb')
+    root.style.setProperty('--warning-text', cardDark || bgDark ? '#fbbf24' : '#92400e')
+    root.style.setProperty('--fab-surface', cfg.color2)
+    root.style.setProperty('--fab-icon', mutedHex)
+    root.style.setProperty('--fab-inset', cardDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.85)')
     return
   }
 
@@ -394,6 +420,9 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--surface-sub', activePreset.surfaceSub)
     root.style.setProperty('--sidebar', activePreset.sidebar)
     root.style.setProperty('--sidebar-hover', activePreset.sidebarHover)
+    root.style.setProperty('--money-color', activePreset.text)
+    root.style.setProperty('--success', '#10b981')
+    root.style.setProperty('--danger', '#ef4444')
     setLightSemantic()
     return
   }
@@ -412,6 +441,9 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--surface-sub', '#1a2236')
     root.style.setProperty('--sidebar', '#090c15')
     root.style.setProperty('--sidebar-hover', '#171f33')
+    root.style.setProperty('--money-color', '#f3f6fc')
+    root.style.setProperty('--success', '#10b981')
+    root.style.setProperty('--danger', '#ef4444')
     setDarkSemantic()
   } else {
     root.style.setProperty('--bg', '#f5f6fa')
@@ -427,6 +459,9 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--surface-sub', '#f9fafb')
     root.style.setProperty('--sidebar', '#111528')
     root.style.setProperty('--sidebar-hover', '#1d2340')
+    root.style.setProperty('--money-color', '#111827')
+    root.style.setProperty('--success', '#10b981')
+    root.style.setProperty('--danger', '#ef4444')
     setLightSemantic()
   }
 }

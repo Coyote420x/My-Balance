@@ -1494,3 +1494,56 @@ body {
   border-radius: 10px 10px 0 0;
   transition: height 0.3s ease;
 }
+
+/* Basic Preset Themes Grid */
+.preset-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .preset-theme-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.preset-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.preset-theme-card:active {
+  transform: scale(0.97);
+}
+
+.preset-theme-card.active {
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.12), 0 0 0 1px var(--primary);
+}
+
+.preset-swatches {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.preset-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.preset-theme-name {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}

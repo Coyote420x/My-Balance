@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
-import { DEFAULT_THEME, hexToRgbString, rgbStringToHex } from '../lib/theme'
+import { DEFAULT_THEME, hexToRgbString, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
 import ColorPickerModal from './ColorPickerModal'
 
 function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
@@ -134,7 +134,7 @@ export default function SettingsView({
   return (
     <>
       <div className="card">
-        <h3 className="card-title">Tema y Colores</h3>
+        <h3 className="card-title">Temas</h3>
         <div className="card-sub">Elige la apariencia de My Balance</div>
 
         <div className="theme-modes">
@@ -146,15 +146,47 @@ export default function SettingsView({
             <button
               key={m.id}
               type="button"
-              className={`btn ${!cfg.customEnabled && cfg.mode === m.id ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => updateTheme({ mode: m.id, customEnabled: false })}
+              className={`btn ${!cfg.customEnabled && !cfg.presetId && cfg.mode === m.id ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => updateTheme({ mode: m.id, presetId: null, customEnabled: false })}
             >
               {m.label}
             </button>
           ))}
         </div>
 
-        <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+          <strong style={{ fontSize: 13 }}>Temas básicos</strong>
+          <div className="muted" style={{ fontSize: 11, marginBottom: 10 }}>
+            Paletas elegantes diseñadas para adaptar la app a la identidad de tu empresa
+          </div>
+          <div className="preset-theme-grid">
+            {PRESET_THEMES.map((preset) => {
+              const isSelected = !cfg.customEnabled && cfg.presetId === preset.id
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`preset-theme-card ${isSelected ? 'active' : ''}`}
+                  style={{
+                    background: preset.bg,
+                    borderColor: isSelected ? preset.primary : preset.border,
+                    color: preset.text,
+                  }}
+                  onClick={() => updateTheme({ presetId: preset.id, customEnabled: false })}
+                >
+                  <div className="preset-swatches" aria-hidden="true">
+                    <span className="preset-dot" style={{ background: preset.primary }} />
+                    <span className="preset-dot" style={{ background: preset.sidebar }} />
+                    <span className="preset-dot" style={{ background: preset.surfaceSub, border: `1px solid ${preset.border}` }} />
+                  </div>
+                  <span className="preset-theme-name">{preset.name}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="row-between" style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div>
             <strong style={{ fontSize: 13 }}>Colores personalizados (Custom)</strong>
             <div className="muted" style={{ fontSize: 11 }}>Activa para editar fondo, tarjetas y barras</div>
@@ -163,7 +195,7 @@ export default function SettingsView({
             <input
               type="checkbox"
               checked={Boolean(cfg.customEnabled)}
-              onChange={(e) => updateTheme({ customEnabled: e.target.checked })}
+              onChange={(e) => updateTheme({ customEnabled: e.target.checked, presetId: e.target.checked ? null : cfg.presetId })}
             />
             <span className="switch-slider" />
           </label>

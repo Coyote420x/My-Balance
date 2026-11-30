@@ -1,10 +1,222 @@
 export const DEFAULT_THEME = {
   mode: 'light', // 'light' | 'dark' | 'auto'
+  presetId: null, // null | one of PRESET_THEMES ids
   customEnabled: false,
   color1: '#f5f6fa', // Color base / fondo
   color2: '#ffffff', // Tarjetas y cuadros
   color3: '#5b5ce6', // Barras y botones
 }
+
+export const PRESET_THEMES = [
+  {
+    id: 'rosado',
+    name: 'Rosa Pétalo',
+    bg: '#fcf7f9',
+    card: '#ffffff',
+    surfaceSub: '#f8eef2',
+    border: '#f0dde5',
+    primary: '#c24d78',
+    primaryHover: '#a83b64',
+    primarySoft: '#fce9f0',
+    text: '#291720',
+    muted: '#7c5e6b',
+    sidebar: '#321824',
+    sidebarHover: '#472334',
+    topbarBg: 'rgba(252, 247, 249, 0.92)',
+  },
+  {
+    id: 'rojo',
+    name: 'Rojo Carmín',
+    bg: '#fbf7f7',
+    card: '#ffffff',
+    surfaceSub: '#f7eeee',
+    border: '#eedcdc',
+    primary: '#b8323c',
+    primaryHover: '#99262f',
+    primarySoft: '#fdebec',
+    text: '#261617',
+    muted: '#7a5e60',
+    sidebar: '#2f1417',
+    sidebarHover: '#451e23',
+    topbarBg: 'rgba(251, 247, 247, 0.92)',
+  },
+  {
+    id: 'verde',
+    name: 'Verde Esmeralda',
+    bg: '#f4f9f6',
+    card: '#ffffff',
+    surfaceSub: '#eaf4ee',
+    border: '#d6e9de',
+    primary: '#1f7a5c',
+    primaryHover: '#176249',
+    primarySoft: '#e3f5ee',
+    text: '#13261f',
+    muted: '#557166',
+    sidebar: '#122a22',
+    sidebarHover: '#1c3e32',
+    topbarBg: 'rgba(244, 249, 246, 0.92)',
+  },
+  {
+    id: 'azul',
+    name: 'Azul Zafiro',
+    bg: '#f4f7fc',
+    card: '#ffffff',
+    surfaceSub: '#ebf1fa',
+    border: '#d7e3f4',
+    primary: '#2563ab',
+    primaryHover: '#1c4f8c',
+    primarySoft: '#e6f0fc',
+    text: '#131f33',
+    muted: '#576984',
+    sidebar: '#122038',
+    sidebarHover: '#1d3152',
+    topbarBg: 'rgba(244, 247, 252, 0.92)',
+  },
+  {
+    id: 'amarillo',
+    name: 'Ámbar Dorado',
+    bg: '#fcfaf2',
+    card: '#ffffff',
+    surfaceSub: '#f7f2e1',
+    border: '#ece2c4',
+    primary: '#b57f14',
+    primaryHover: '#96670c',
+    primarySoft: '#fbf3dc',
+    text: '#292111',
+    muted: '#786b4f',
+    sidebar: '#2d2412',
+    sidebarHover: '#42351b',
+    topbarBg: 'rgba(252, 250, 242, 0.92)',
+  },
+  {
+    id: 'turquesa',
+    name: 'Turquesa Marino',
+    bg: '#f2f9f9',
+    card: '#ffffff',
+    surfaceSub: '#e6f4f4',
+    border: '#cfe8e8',
+    primary: '#0f7e84',
+    primaryHover: '#0b656a',
+    primarySoft: '#dff4f5',
+    text: '#102628',
+    muted: '#527174',
+    sidebar: '#0f292c',
+    sidebarHover: '#183d42',
+    topbarBg: 'rgba(242, 249, 249, 0.92)',
+  },
+  {
+    id: 'morado',
+    name: 'Morado Amatista',
+    bg: '#f8f5fc',
+    card: '#ffffff',
+    surfaceSub: '#f1eaf9',
+    border: '#e3d7f2',
+    primary: '#6f42b5',
+    primaryHover: '#5a3299',
+    primarySoft: '#efe7fb',
+    text: '#1e162c',
+    muted: '#6b5d82',
+    sidebar: '#231738',
+    sidebarHover: '#342352',
+    topbarBg: 'rgba(248, 245, 252, 0.92)',
+  },
+  {
+    id: 'naranjado',
+    name: 'Terracota Suave',
+    bg: '#fcf7f3',
+    card: '#ffffff',
+    surfaceSub: '#f7ede6',
+    border: '#eddcd0',
+    primary: '#c95d28',
+    primaryHover: '#a84a1c',
+    primarySoft: '#fceee6',
+    text: '#2b1a12',
+    muted: '#7d6255',
+    sidebar: '#311c13',
+    sidebarHover: '#47291c',
+    topbarBg: 'rgba(252, 247, 243, 0.92)',
+  },
+  {
+    id: 'marron',
+    name: 'Café Espresso',
+    bg: '#f9f6f2',
+    card: '#ffffff',
+    surfaceSub: '#f1ebe4',
+    border: '#e3d8cc',
+    primary: '#7a5238',
+    primaryHover: '#613f29',
+    primarySoft: '#f2e8e1',
+    text: '#261c15',
+    muted: '#736256',
+    sidebar: '#2b1e16',
+    sidebarHover: '#3f2d21',
+    topbarBg: 'rgba(249, 246, 242, 0.92)',
+  },
+  {
+    id: 'beige',
+    name: 'Arena Elegante',
+    bg: '#faf7f0',
+    card: '#fffefb',
+    surfaceSub: '#f3ede0',
+    border: '#e5dcc8',
+    primary: '#9c8256',
+    primaryHover: '#806941',
+    primarySoft: '#f4eee2',
+    text: '#2b251c',
+    muted: '#776e5e',
+    sidebar: '#312a20',
+    sidebarHover: '#463d2f',
+    topbarBg: 'rgba(250, 247, 240, 0.92)',
+  },
+  {
+    id: 'lila',
+    name: 'Lila Lavanda',
+    bg: '#f9f7fd',
+    card: '#ffffff',
+    surfaceSub: '#f2eefb',
+    border: '#e4dcf5',
+    primary: '#8563c7',
+    primaryHover: '#6d4bb0',
+    primarySoft: '#f1ebfc',
+    text: '#221b30',
+    muted: '#6f6585',
+    sidebar: '#271f3b',
+    sidebarHover: '#392e54',
+    topbarBg: 'rgba(249, 247, 253, 0.92)',
+  },
+  {
+    id: 'borgona',
+    name: 'Vino Borgoña',
+    bg: '#faf5f7',
+    card: '#ffffff',
+    surfaceSub: '#f4e9ed',
+    border: '#e7d4db',
+    primary: '#822040',
+    primaryHover: '#681732',
+    primarySoft: '#f8e7ed',
+    text: '#27131a',
+    muted: '#765863',
+    sidebar: '#2e121c',
+    sidebarHover: '#441c2a',
+    topbarBg: 'rgba(250, 245, 247, 0.92)',
+  },
+  {
+    id: 'indigo',
+    name: 'Índigo Real',
+    bg: '#f4f5fb',
+    card: '#ffffff',
+    surfaceSub: '#eaedf9',
+    border: '#d7dcf2',
+    primary: '#3e46b5',
+    primaryHover: '#303799',
+    primarySoft: '#e8eafc',
+    text: '#151830',
+    muted: '#5c6182',
+    sidebar: '#161a3b',
+    sidebarHover: '#222857',
+    topbarBg: 'rgba(244, 245, 251, 0.92)',
+  },
+]
 
 export function hexToRgbObj(hex) {
   const clean = String(hex || '').replace('#', '').trim()
@@ -126,11 +338,34 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--card', cfg.color2)
     root.style.setProperty('--primary', cfg.color3)
     root.style.setProperty('--primary-hover', cfg.color3)
+    root.style.setProperty('--primary-soft', '#eef0ff')
     root.style.setProperty('--text', cardDark ? '#f3f4f6' : '#111827')
     root.style.setProperty('--muted', cardDark ? '#9ca3af' : '#6b7280')
     root.style.setProperty('--border', cardDark || bgDark ? '#2d3348' : '#e5e7eb')
     root.style.setProperty('--topbar-bg', cfg.color1)
     root.style.setProperty('--surface-sub', cardDark ? '#181c2e' : '#f9fafb')
+    root.style.setProperty('--sidebar', '#111528')
+    root.style.setProperty('--sidebar-hover', '#1d2340')
+    return
+  }
+
+  const activePreset = cfg.presetId
+    ? PRESET_THEMES.find((p) => p.id === cfg.presetId)
+    : null
+
+  if (activePreset) {
+    root.style.setProperty('--bg', activePreset.bg)
+    root.style.setProperty('--card', activePreset.card)
+    root.style.setProperty('--primary', activePreset.primary)
+    root.style.setProperty('--primary-hover', activePreset.primaryHover)
+    root.style.setProperty('--primary-soft', activePreset.primarySoft)
+    root.style.setProperty('--text', activePreset.text)
+    root.style.setProperty('--muted', activePreset.muted)
+    root.style.setProperty('--border', activePreset.border)
+    root.style.setProperty('--topbar-bg', activePreset.topbarBg)
+    root.style.setProperty('--surface-sub', activePreset.surfaceSub)
+    root.style.setProperty('--sidebar', activePreset.sidebar)
+    root.style.setProperty('--sidebar-hover', activePreset.sidebarHover)
     return
   }
 
@@ -139,20 +374,26 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--card', '#161b2e')
     root.style.setProperty('--primary', '#7072f5')
     root.style.setProperty('--primary-hover', '#5b5ce6')
+    root.style.setProperty('--primary-soft', 'rgba(112, 114, 245, 0.16)')
     root.style.setProperty('--text', '#f3f4f6')
     root.style.setProperty('--muted', '#9ca3af')
     root.style.setProperty('--border', '#262d47')
     root.style.setProperty('--topbar-bg', 'rgba(13, 16, 29, 0.92)')
     root.style.setProperty('--surface-sub', '#1e243c')
+    root.style.setProperty('--sidebar', '#0b0e19')
+    root.style.setProperty('--sidebar-hover', '#171d33')
   } else {
     root.style.setProperty('--bg', '#f5f6fa')
     root.style.setProperty('--card', '#ffffff')
     root.style.setProperty('--primary', '#5b5ce6')
     root.style.setProperty('--primary-hover', '#4a4bd4')
+    root.style.setProperty('--primary-soft', '#eef0ff')
     root.style.setProperty('--text', '#111827')
     root.style.setProperty('--muted', '#6b7280')
     root.style.setProperty('--border', '#e5e7eb')
     root.style.setProperty('--topbar-bg', 'rgba(245, 246, 250, 0.92)')
     root.style.setProperty('--surface-sub', '#f9fafb')
+    root.style.setProperty('--sidebar', '#111528')
+    root.style.setProperty('--sidebar-hover', '#1d2340')
   }
 }

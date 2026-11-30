@@ -1229,6 +1229,30 @@ body {
   }
 }
 
+/* Floating Quote button above New Order FAB */
+.fab-quote-wrap {
+  position: fixed;
+  right: 21px;
+  bottom: calc(144px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  z-index: 59;
+}
+
+.fab-quote-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(var(--primary-rgb), 0.25);
+  background: var(--fab-surface);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(17, 24, 39, 0.14);
+  cursor: pointer;
+}
+
 /* Floating New Order button above Home FAB */
 .fab-new-order-wrap {
   position: fixed;
@@ -1645,12 +1669,15 @@ body {
 [data-premium='true'] .btn-primary,
 [data-premium='true'] .chip-option.active,
 [data-premium='true'] .fab-new-order-btn,
+[data-premium='true'] .fab-quote-btn,
 [data-premium='true'] .fab-new-order-label,
 [data-premium='true'] .fab-home-btn.open,
 [data-premium='true'] .fab-outside-label.highlight,
 [data-premium='true'] .cal-day.selected:not(.has-orders),
 [data-premium='true'] .switch input:checked + .switch-slider {
   background: var(--primary-gradient);
+  background-origin: border-box;
+  background-clip: border-box;
   border-color: transparent;
 }
 

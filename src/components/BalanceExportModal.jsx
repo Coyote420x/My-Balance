@@ -242,6 +242,50 @@ export default function BalanceExportModal({
     }
   }
 
+  const handleExportExcelCsv = () => {
+    vibrateSoft(10)
+    const filteredTxs = transactions.filter((tx) => {
+      const d = new Date(tx.date)
+      return d >= start && d <= end
+    })
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const header = ['Fecha', 'Referencia', 'Tipo', 'Caja', 'Medio', 'Cliente', 'Producto', 'Concepto', 'Monto']
+    const lines = [header.map(esc).join(',')]
+    for (const tx of filteredTxs) {
+      lines.push(
+        [
+          new Date(tx.date).toLocaleString('es-CO'),
+          tx.reference || tx.id || '',
+          tx.kind || tx.type || '',
+          tx.bucket || (tx.kind === 'Abono' || tx.kind === 'Pago' ? 'Pedido' : ''),
+          tx.method || '',
+          tx.clientName || '',
+          tx.productName || '',
+          tx.desc || tx.title || '',
+          tx.type === 'egreso' ? -(Number(tx.amount) || 0) : Number(tx.amount) || 0,
+        ]
+          .map(esc)
+          .join(',')
+      )
+    }
+    lines.push('')
+    lines.push(['RESUMEN', periodLabel].map(esc).join(','))
+    lines.push(['Ingresos totales', stats.ingresos].map(esc).join(','))
+    lines.push(['Egresos totales', stats.egresos].map(esc).join(','))
+    lines.push(['Balance neto', stats.neto].map(esc).join(','))
+    lines.push(['Inversión disponible', stats.inversion].map(esc).join(','))
+    lines.push(['Ganancia neta', stats.ganancia].map(esc).join(','))
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `balance-${periodLabel.replace(/\s+/g, '-')}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    notify('Balance exportado en Excel (.csv)')
+  }
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
@@ -347,9 +391,12 @@ export default function BalanceExportModal({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={handleDownloadReport}>
-            Descargar
+            Imagen PNG
+          </button>
+          <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={handleExportExcelCsv}>
+            Excel
           </button>
           <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleShareReport}>
             Compartir

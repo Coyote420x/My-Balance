@@ -9,6 +9,7 @@ export default function MobileFloatingNav({
   onSelectTab,
   avatarSrc,
   onNewOrder,
+  onOpenQuote,
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [hoveredId, setHoveredId] = useState(null)
@@ -299,6 +300,48 @@ export default function MobileFloatingNav({
           })}
         </div>
       </div>
+
+      {/* Botón circular de Cotización arriba de Nuevo Pedido */}
+      {onOpenQuote && (
+        <div
+          className="fab-quote-wrap"
+          style={{
+            opacity: isOpen ? 0 : 1,
+            visibility: isOpen ? 'hidden' : 'visible',
+            pointerEvents: isOpen ? 'none' : 'auto',
+            transition: 'opacity 0.15s ease',
+          }}
+        >
+          <button
+            type="button"
+            className="fab-quote-btn"
+            disabled={isOpen}
+            onClick={(e) => {
+              if (isOpen || Date.now() < suppressNewOrderUntilRef.current) {
+                e.preventDefault()
+                e.stopPropagation()
+                return
+              }
+              vibrateSoft(10)
+              onOpenQuote()
+            }}
+            aria-label="Cotización rápida"
+            title="Cotización rápida"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" y1="6" x2="16" y2="6" />
+              <line x1="8" y1="11" x2="8.01" y2="11" />
+              <line x1="12" y1="11" x2="12.01" y2="11" />
+              <line x1="16" y1="11" x2="16.01" y2="11" />
+              <line x1="8" y1="15" x2="8.01" y2="15" />
+              <line x1="12" y1="15" x2="12.01" y2="15" />
+              <line x1="16" y1="15" x2="16.01" y2="15" />
+              <line x1="8" y1="19" x2="16" y2="19" />
+            </svg>
+          </button>
+        </div>
+      )}
 
       {/* Botón circular de Nuevo Pedido arriba de la casita (invisible y desactivado mientras la barra esté abierta) */}
       {onNewOrder && (

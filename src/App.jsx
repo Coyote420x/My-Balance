@@ -12,6 +12,7 @@ import NumericInput from './components/NumericInput'
 import PermissionsModal from './components/PermissionsModal'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ProfileView from './components/ProfileView'
+import QuoteModal from './components/QuoteModal'
 import SettingsView from './components/SettingsView'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
@@ -580,6 +581,7 @@ function Dashboard({ user, onSignOut }) {
   const [clientCountryCode, setClientCountryCode] = useState('+57')
   const [clientPhone, setClientPhone] = useState('')
   const [showHelpModal, setShowHelpModal] = useState(false)
+  const [showQuoteModal, setShowQuoteModal] = useState(false)
   const [productId, setProductId] = useState('')
   const [orderCart, setOrderCart] = useState([]) // [{ productId, quantity }]
   const [deposit, setDeposit] = useState('')
@@ -1808,6 +1810,13 @@ function Dashboard({ user, onSignOut }) {
                 </svg>
               </button>
               <button
+                type="button"
+                className="btn btn-outline desktop-only"
+                onClick={() => setShowQuoteModal(true)}
+              >
+                Cotizar
+              </button>
+              <button
                 className="btn btn-primary desktop-only"
                 onClick={() => {
                   vibrateSoft(10)
@@ -2652,7 +2661,18 @@ function Dashboard({ user, onSignOut }) {
             return next
           })
         }}
+        onOpenQuote={() => setShowQuoteModal(true)}
       />
+
+      {showQuoteModal && (
+        <QuoteModal
+          companyName={user.user_metadata?.company_name || 'My Balance'}
+          productsList={productsList}
+          getEffectiveUnitPrice={getEffectiveUnitPrice}
+          onClose={() => setShowQuoteModal(false)}
+          notify={notify}
+        />
+      )}
 
       {showHelpModal && (
         <div className="modal-backdrop" onClick={() => setShowHelpModal(false)}>

@@ -139,74 +139,259 @@ export default function BalanceExportModal({
 
   const buildReportBlob = () =>
     new Promise((resolve) => {
-      const w = 820
-      const h = 1140
+      const w = 1080
+      const h = 1520
       const canvas = document.createElement('canvas')
       canvas.width = w
       canvas.height = h
       const ctx = canvas.getContext('2d')
+      const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
 
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, w, h)
-
-      ctx.fillStyle = '#111528'
-      ctx.fillRect(0, 0, w, 140)
-      ctx.fillStyle = '#ffffff'
-      ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-      ctx.textAlign = 'left'
-      ctx.fillText(`Balance · ${brandTitle}`, 48, 66)
-      ctx.fillStyle = '#a5b4fc'
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-      ctx.fillText(`Período: ${periodLabel}`, 48, 104)
-
-      const rows = [
-        ['Ingresos totales', formatCOP(stats.ingresos), '#065f46'],
-        ['Egresos totales', formatCOP(stats.egresos), '#991b1b'],
-        ['Balance neto', formatCOP(stats.neto), '#111827'],
-        ['Inversión disponible', formatCOP(stats.inversion), '#5b5ce6'],
-        ['Ganancia neta', formatCOP(stats.ganancia), '#047857'],
-        ['Transferencia (Entró / Salió)', `${formatCOP(stats.transfIn)} / ${formatCOP(stats.transfOut)}`, '#111827'],
-        ['Efectivo (Entró / Salió)', `${formatCOP(stats.efectIn)} / ${formatCOP(stats.efectOut)}`, '#111827'],
-        ['Movimientos extra (Ing / Egr)', `${formatCOP(stats.extraIngresos)} / ${formatCOP(stats.extraEgresos)} (${stats.extraCount})`, '#374151'],
-        ['Pedidos entregados', `${stats.deliveredCount}`, '#111827'],
-      ]
-
-      let y = 198
-      for (const [label, val, color] of rows) {
-        ctx.fillStyle = '#6b7280'
-        ctx.font = '500 20px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-        ctx.textAlign = 'left'
-        ctx.fillText(label, 48, y)
-        ctx.fillStyle = color
-        ctx.font = 'bold 21px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
-        ctx.textAlign = 'right'
-        ctx.fillText(val, w - 48, y)
-        y += 56
+      const roundRect = (x, y, rw, rh, r) => {
+        const rad = Math.min(r, rw / 2, rh / 2)
+        ctx.beginPath()
+        ctx.moveTo(x + rad, y)
+        ctx.arcTo(x + rw, y, x + rw, y + rh, rad)
+        ctx.arcTo(x + rw, y + rh, x, y + rh, rad)
+        ctx.arcTo(x, y + rh, x, y, rad)
+        ctx.arcTo(x, y, x + rw, y, rad)
+        ctx.closePath()
       }
 
-      // Gráfica de barras en el PNG
-      const chartY = 760
-      const bars = [
-        { label: 'Ingresos', val: stats.ingresos, color: '#10b981' },
-        { label: 'Egresos', val: stats.egresos, color: '#ef4444' },
-        { label: 'Inversión', val: Math.max(0, stats.inversion), color: '#5b5ce6' },
-        { label: 'Ganancia', val: Math.max(0, stats.ganancia), color: '#0ea5e9' },
+      const drawCard = (x, y, rw, rh, r = 24, bg = '#ffffff') => {
+        ctx.save()
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.07)'
+        ctx.shadowBlur = 24
+        ctx.shadowOffsetY = 8
+        roundRect(x, y, rw, rh, r)
+        ctx.fillStyle = bg
+        ctx.fill()
+        ctx.restore()
+        roundRect(x, y, rw, rh, r)
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)'
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      }
+
+      // 1. Fondo general elegante
+      ctx.fillStyle = '#f3f5fb'
+      ctx.fillRect(0, 0, w, h)
+
+      // 2. Cabecera ejecutiva con degradado y brillo ambiental
+      const headerH = 260
+      const hGrad = ctx.createLinearGradient(0, 0, w, headerH)
+      hGrad.addColorStop(0, '#0f172a')
+      hGrad.addColorStop(0.55, '#1e1b4b')
+      hGrad.addColorStop(1, '#312e81')
+      ctx.fillStyle = hGrad
+      ctx.fillRect(0, 0, w, headerH)
+
+      const glow = ctx.createRadialGradient(w - 140, 40, 20, w - 140, 40, 320)
+      glow.addColorStop(0, 'rgba(99, 102, 241, 0.45)')
+      glow.addColorStop(1, 'rgba(99, 102, 241, 0)')
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, w, headerH)
+
+      // Insignia superior
+      ctx.fillStyle = '#a5b4fc'
+      ctx.font = `700 18px ${font}`
+      ctx.textAlign = 'left'
+      ctx.fillText('MY BALANCE  ·  REPORTE FINANCIERO', 56, 68)
+
+      // Nombre de la empresa
+      ctx.fillStyle = '#ffffff'
+      ctx.font = `800 44px ${font}`
+      ctx.fillText(brandTitle, 56, 126)
+
+      // Píldora de período
+      const pillText = `Período: ${periodLabel}`
+      ctx.font = `600 20px ${font}`
+      const pillW = ctx.measureText(pillText).width + 40
+      roundRect(56, 152, pillW, 44, 22)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.fillStyle = '#e0e7ff'
+      ctx.fillText(pillText, 76, 181)
+
+      // Fecha de emisión a la derecha
+      const emitted = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+      ctx.textAlign = 'right'
+      ctx.fillStyle = '#cbd5e1'
+      ctx.font = `500 18px ${font}`
+      ctx.fillText(`Emitido: ${emitted}`, w - 56, 181)
+
+      // 3. Tarjeta principal de Balance Neto (solapando ligeramente la cabecera)
+      drawCard(56, 224, w - 112, 168, 26, '#ffffff')
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#64748b'
+      ctx.font = `600 20px ${font}`
+      ctx.fillText('BALANCE NETO DEL PERÍODO', 92, 272)
+
+      ctx.fillStyle = stats.neto >= 0 ? '#0f172a' : '#b91c1c'
+      ctx.font = `800 52px ${font}`
+      ctx.fillText(formatCOP(stats.neto), 92, 336)
+
+      // Badge de estado + resumen rápido a la derecha
+      const statusLabel = stats.neto >= 0 ? 'Balance positivo' : 'Balance en negativo'
+      ctx.font = `700 18px ${font}`
+      const stW = ctx.measureText(statusLabel).width + 36
+      roundRect(w - 92 - stW, 250, stW, 38, 19)
+      ctx.fillStyle = stats.neto >= 0 ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'
+      ctx.fill()
+      ctx.textAlign = 'center'
+      ctx.fillStyle = stats.neto >= 0 ? '#047857' : '#b91c1c'
+      ctx.fillText(statusLabel, w - 92 - stW / 2, 275)
+
+      ctx.textAlign = 'right'
+      ctx.fillStyle = '#64748b'
+      ctx.font = `600 19px ${font}`
+      ctx.fillText(`${stats.deliveredCount} pedidos entregados · ${stats.txCount} movs`, w - 92, 334)
+
+      // Barra de proporción Ingresos vs Egresos dentro de la tarjeta
+      const barX = 92
+      const barY = 358
+      const barW = w - 184
+      const totalFlow = Math.max(1, stats.ingresos + stats.egresos)
+      const inRatio = Math.min(1, Math.max(0, stats.ingresos / totalFlow))
+      roundRect(barX, barY, barW, 12, 6)
+      ctx.fillStyle = '#fee2e2'
+      ctx.fill()
+      if (inRatio > 0) {
+        roundRect(barX, barY, Math.max(12, barW * inRatio), 12, 6)
+        ctx.fillStyle = '#10b981'
+        ctx.fill()
+      }
+
+      // 4. Dos tarjetas KPI: Inversión Disponible y Ganancia Neta
+      const kpiW = (w - 112 - 24) / 2
+      const kpiY = 416
+      drawCard(56, kpiY, kpiW, 134, 22, '#ffffff')
+      roundRect(56, kpiY + 22, 7, 90, 4)
+      ctx.fillStyle = '#5b5ce6'
+      ctx.fill()
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#64748b'
+      ctx.font = `600 19px ${font}`
+      ctx.fillText('Inversión disponible', 86, kpiY + 54)
+      ctx.fillStyle = '#4f46e5'
+      ctx.font = `800 36px ${font}`
+      ctx.fillText(formatCOP(stats.inversion), 86, kpiY + 104)
+
+      const kpi2X = 56 + kpiW + 24
+      drawCard(kpi2X, kpiY, kpiW, 134, 22, '#ffffff')
+      roundRect(kpi2X, kpiY + 22, 7, 90, 4)
+      ctx.fillStyle = '#10b981'
+      ctx.fill()
+      ctx.fillStyle = '#64748b'
+      ctx.font = `600 19px ${font}`
+      ctx.fillText('Ganancia neta', kpi2X + 30, kpiY + 54)
+      ctx.fillStyle = '#047857'
+      ctx.font = `800 36px ${font}`
+      ctx.fillText(formatCOP(stats.ganancia), kpi2X + 30, kpiY + 104)
+
+      // 5. Tarjeta de Desglose Detallado
+      const detY = 574
+      const rows = [
+        ['Ingresos totales', formatCOP(stats.ingresos), '#047857', '#10b981'],
+        ['Egresos totales', formatCOP(stats.egresos), '#b91c1c', '#ef4444'],
+        ['Transferencia (Entró / Salió)', `${formatCOP(stats.transfIn)} / ${formatCOP(stats.transfOut)}`, '#0f172a', '#6366f1'],
+        ['Efectivo (Entró / Salió)', `${formatCOP(stats.efectIn)} / ${formatCOP(stats.efectOut)}`, '#0f172a', '#0ea5e9'],
+        ['Movimientos extra (Ing / Egr)', `${formatCOP(stats.extraIngresos)} / ${formatCOP(stats.extraEgresos)} (${stats.extraCount})`, '#334155', '#f59e0b'],
       ]
-      bars.forEach((b, i) => {
-        const bx = 75 + i * 180
-        const bh = Math.round((b.val / maxBar) * 190)
-        ctx.fillStyle = b.color
-        ctx.fillRect(bx, chartY + (190 - bh), 110, Math.max(8, bh))
-        ctx.fillStyle = '#111827'
-        ctx.font = '600 17px sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText(b.label, bx + 55, chartY + 220)
+      drawCard(56, detY, w - 112, 386, 24, '#ffffff')
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#0f172a'
+      ctx.font = `800 22px ${font}`
+      ctx.fillText('Desglose financiero', 90, detY + 48)
+
+      let ry = detY + 76
+      rows.forEach(([label, val, color, dotColor], idx) => {
+        if (idx % 2 === 0) {
+          roundRect(76, ry - 4, w - 152, 54, 14)
+          ctx.fillStyle = '#f8fafc'
+          ctx.fill()
+        }
+        ctx.beginPath()
+        ctx.arc(100, ry + 23, 6, 0, Math.PI * 2)
+        ctx.fillStyle = dotColor
+        ctx.fill()
+
+        ctx.textAlign = 'left'
+        ctx.fillStyle = '#475569'
+        ctx.font = `600 20px ${font}`
+        ctx.fillText(label, 120, ry + 30)
+
+        ctx.textAlign = 'right'
+        ctx.fillStyle = color
+        ctx.font = `700 21px ${font}`
+        ctx.fillText(val, w - 92, ry + 30)
+        ry += 58
       })
 
-      ctx.fillStyle = '#9ca3af'
-      ctx.font = '500 15px sans-serif'
+      // 6. Tarjeta de Gráfica Comparativa con barras redondeadas y valores
+      const chartCardY = 984
+      drawCard(56, chartCardY, w - 112, 430, 24, '#ffffff')
+      ctx.textAlign = 'left'
+      ctx.fillStyle = '#0f172a'
+      ctx.font = `800 22px ${font}`
+      ctx.fillText('Comparativa del período', 90, chartCardY + 48)
+
+      const plotTop = chartCardY + 96
+      const plotH = 240
+      const plotLeft = 96
+      const plotRight = w - 96
+
+      // Líneas guía horizontales
+      for (let g = 0; g <= 3; g++) {
+        const gy = plotTop + (plotH / 3) * g
+        ctx.beginPath()
+        ctx.moveTo(plotLeft, gy)
+        ctx.lineTo(plotRight, gy)
+        ctx.strokeStyle = g === 3 ? '#cbd5e1' : '#e2e8f0'
+        ctx.lineWidth = g === 3 ? 2 : 1.2
+        ctx.stroke()
+      }
+
+      const bars = [
+        { label: 'Ingresos', val: stats.ingresos, c1: '#34d399', c2: '#059669' },
+        { label: 'Egresos', val: stats.egresos, c1: '#f87171', c2: '#dc2626' },
+        { label: 'Inversión', val: Math.max(0, stats.inversion), c1: '#818cf8', c2: '#4f46e5' },
+        { label: 'Ganancia', val: Math.max(0, stats.ganancia), c1: '#38bdf8', c2: '#0284c7' },
+      ]
+      const colW = (plotRight - plotLeft) / bars.length
+      bars.forEach((b, i) => {
+        const bw = 110
+        const bx = plotLeft + i * colW + (colW - bw) / 2
+        const bh = Math.max(12, Math.round((b.val / maxBar) * (plotH - 22)))
+        const by = plotTop + plotH - bh
+
+        const bGrad = ctx.createLinearGradient(bx, by, bx, plotTop + plotH)
+        bGrad.addColorStop(0, b.c1)
+        bGrad.addColorStop(1, b.c2)
+        roundRect(bx, by, bw, bh, 14)
+        ctx.fillStyle = bGrad
+        ctx.fill()
+
+        // Valor arriba de la barra
+        ctx.textAlign = 'center'
+        ctx.fillStyle = '#0f172a'
+        ctx.font = `700 18px ${font}`
+        ctx.fillText(formatCOP(b.val), bx + bw / 2, by - 12)
+
+        // Etiqueta debajo
+        ctx.fillStyle = '#475569'
+        ctx.font = `700 19px ${font}`
+        ctx.fillText(b.label, bx + bw / 2, plotTop + plotH + 36)
+      })
+
+      // 7. Pie de página
       ctx.textAlign = 'center'
-      ctx.fillText(`Balance oficial · ${brandTitle}`, w / 2, h - 32)
+      ctx.fillStyle = '#94a3b8'
+      ctx.font = `600 18px ${font}`
+      ctx.fillText(`Balance oficial generado con My Balance · ${brandTitle}`, w / 2, h - 44)
 
       canvas.toBlob((blob) => resolve(blob), 'image/png')
     })
@@ -392,17 +577,14 @@ export default function BalanceExportModal({
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-          <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={handleDownloadReport}>
-            Imagen PNG
-          </button>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
           <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={handleExportExcelCsv}>
             Excel
           </button>
           <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleShareReport}>
             Compartir
           </button>
-          <button type="button" className="btn btn-outline" onClick={(e) => suctionClose(e, onClose)}>
+          <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={(e) => suctionClose(e, onClose)}>
             Cerrar
           </button>
         </div>

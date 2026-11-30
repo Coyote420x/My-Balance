@@ -315,6 +315,7 @@ function Dashboard({ user, onSignOut }) {
   const [scheduleViewMode, setScheduleViewMode] = useState('lista') // 'lista' | 'gantt'
   const [showBalanceModal, setShowBalanceModal] = useState(false)
   const [orderToDelete, setOrderToDelete] = useState(null)
+  const [itemToDelete, setItemToDelete] = useState(null) // { type: 'material' | 'product', item }
 
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
@@ -1220,7 +1221,8 @@ function Dashboard({ user, onSignOut }) {
                     title="Eliminar insumo"
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleDeleteMaterial(m.id)
+                      vibrateSoft(8)
+                      setItemToDelete({ type: 'material', item: m })
                     }}
                   >
                     −
@@ -1788,7 +1790,8 @@ function Dashboard({ user, onSignOut }) {
                           title="Eliminar producto"
                           onClick={(e) => {
                             e.stopPropagation()
-                            handleDeleteProduct(p.id)
+                            vibrateSoft(8)
+                            setItemToDelete({ type: 'product', item: p })
                           }}
                         >
                           −
@@ -2478,6 +2481,59 @@ function Dashboard({ user, onSignOut }) {
                 className="btn btn-primary"
                 style={{ flex: 1, background: 'var(--danger)' }}
                 onClick={handleConfirmDeleteOrder}
+              >
+                Sí, eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {itemToDelete && (
+        <div className="modal-backdrop" onClick={() => setItemToDelete(null)}>
+          <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="card-title" style={{ marginBottom: 6 }}>
+              {itemToDelete.type === 'material' ? 'Eliminar insumo' : 'Eliminar producto'}
+            </h3>
+            <p className="muted" style={{ margin: '0 0 10px', lineHeight: 1.45 }}>
+              ¿Estás seguro de eliminar {itemToDelete.type === 'material' ? 'el insumo' : 'el producto'}{' '}
+              <strong>{itemToDelete.item.name}</strong>?
+            </p>
+            <div
+              style={{
+                background: 'var(--danger-soft)',
+                color: 'var(--danger-text)',
+                borderRadius: 10,
+                padding: '10px 12px',
+                fontSize: 12,
+                lineHeight: 1.45,
+              }}
+            >
+              {itemToDelete.type === 'material'
+                ? 'Esta acción eliminará el insumo de tu inventario de forma permanente. Si algún producto lo utiliza en su receta, dejará de descontarse automáticamente en futuros pedidos. Esta acción no se puede deshacer.'
+                : 'Esta acción eliminará el producto de tu catálogo y ya no podrás agendar nuevos pedidos con él. Los pedidos ya creados y tu historial financiero se mantendrán intactos. Esta acción no se puede deshacer.'}
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => setItemToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, background: 'var(--danger)' }}
+                onClick={() => {
+                  if (itemToDelete.type === 'material') {
+                    handleDeleteMaterial(itemToDelete.item.id)
+                  } else {
+                    handleDeleteProduct(itemToDelete.item.id)
+                  }
+                  setItemToDelete(null)
+                }}
               >
                 Sí, eliminar
               </button>

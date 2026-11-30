@@ -18,69 +18,101 @@ function savePerms(userId, patch) {
 }
 
 export default function PermissionsModal({ userId, onClose, notify }) {
-  const [notifStatus, setNotifStatus] = useState(() => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') return 'granted'
-    return readSavedPerms(userId).notif || (typeof Notification !== 'undefined' ? Notification.permission : 'unsupported')
+  const [notifEnabled, setNotifEnabled] = useState(() => {
+    const saved = readSavedPerms(userId)
+    if (saved.notif === 'off') return false
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') return true
+    return saved.notif === 'granted'
   })
-  const [camStatus, setCamStatus] = useState(() => readSavedPerms(userId).cam || 'pending')
-  const [storageStatus, setStorageStatus] = useState(() => readSavedPerms(userId).storage || 'pending')
+  const [camEnabled, setCamEnabled] = useState(() => readSavedPerms(userId).cam === 'granted')
+  const [storageEnabled, setStorageEnabled] = useState(() => {
+    const saved = readSavedPerms(userId).storage
+    return saved === 'granted' || saved === 'granted-local'
+  })
 
   useEffect(() => {
-    if (navigator.storage?.persisted) {
-      navigator.storage.persisted().then((persisted) => {
-        if (persisted) {
-          setStorageStatus('granted')
-          savePerms(userId, { storage: 'granted' })
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'camera' }).then((res) => {
+        if (res.state === 'denied') {
+          setCamEnabled(false)
+          savePerms(userId, { cam: 'denied' })
         }
-      })
+      }).catch(() => {})
     }
   }, [userId])
 
-  const askNotifications = async () => {
+  const handleToggleNotifications = async (checked) => {
+    if (!checked) {
+      setNotifEnabled(false)
+      savePerms(userId, { notif: 'off' })
+      notify('Notificaciones desactivadas')
+      return
+    }
     if (typeof Notification === 'undefined') {
-      setNotifStatus('unsupported')
+      notify('Tu navegador no soporta notificaciones')
       return
     }
     try {
       const res = await Notification.requestPermission()
-      setNotifStatus(res)
-      savePerms(userId, { notif: res })
-      if (res === 'granted') notify('Notificaciones activadas')
+      if (res === 'granted') {
+        setNotifEnabled(true)
+        savePerms(userId, { notif: 'granted' })
+        notify('Notificaciones activadas')
+      } else {
+        setNotifEnabled(false)
+        savePerms(userId, { notif: res })
+        notify('Permiso de notificaciones denegado en el sistema')
+      }
     } catch {
-      setNotifStatus('denied')
+      setNotifEnabled(false)
+      notify('No se pudo solicitar el permiso de notificaciones')
     }
   }
 
-  const askCamera = async () => {
+  const handleToggleCamera = async (checked) => {
+    if (!checked) {
+      setCamEnabled(false)
+      savePerms(userId, { cam: 'off' })
+      notify('Permiso de cámara desactivado')
+      return
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCamStatus('unsupported')
+      notify('Tu navegador no soporta acceso a la cámara')
       return
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true })
       stream.getTracks().forEach((t) => t.stop())
-      setCamStatus('granted')
+      setCamEnabled(true)
       savePerms(userId, { cam: 'granted' })
       notify('Permiso de cámara concedido')
     } catch {
-      setCamStatus('denied')
+      setCamEnabled(false)
+      savePerms(userId, { cam: 'denied' })
+      notify('Permiso de cámara denegado en el sistema')
     }
   }
 
-  const askStorage = async () => {
+  const handleToggleStorage = async (checked) => {
+    if (!checked) {
+      setStorageEnabled(false)
+      savePerms(userId, { storage: 'off' })
+      notify('Almacenamiento offline desactivado')
+      return
+    }
     try {
       if (navigator.storage?.persist) {
         const granted = await navigator.storage.persist()
         const status = granted ? 'granted' : 'granted-local'
-        setStorageStatus(status)
+        setStorageEnabled(true)
         savePerms(userId, { storage: status })
       } else {
-        setStorageStatus('granted-local')
+        setStorageEnabled(true)
         savePerms(userId, { storage: 'granted-local' })
       }
       notify('Almacenamiento offline activado')
     } catch {
-      setStorageStatus('granted-local')
+      setStorageEnabled(true)
       savePerms(userId, { storage: 'granted-local' })
     }
   }
@@ -97,13 +129,13 @@ export default function PermissionsModal({ userId, onClose, notify }) {
   }
 
   return (
-    <div className="modal-backdrop">
-      <div className="receipt-card" style={{ maxWidth: 410 }}>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="receipt-card" style={{ maxWidth: 410 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ textAlign: 'center', marginBottom: 12 }}>
           <img src="/logo.png" alt="My Balance" style={{ width: 48, height: 48, borderRadius: 12, marginBottom: 8 }} />
           <h3 className="card-title">Permisos de la aplicación</h3>
           <div className="card-sub">
-            Activa estos permisos para notificaciones, foto de perfil y guardado sin internet
+            Activa o desactiva cada permiso según tu preferencia
           </div>
         </div>
 
@@ -115,17 +147,17 @@ export default function PermissionsModal({ userId, onClose, notify }) {
             </svg>
             <div>
               <strong style={{ fontSize: 13 }}>Notificaciones</strong>
-              <div className="muted" style={{ fontSize: 11 }}>Alertas de entregas y materiales bajos</div>
+              <div className="muted" style={{ fontSize: 11 }}>Solicita permiso del sistema para alertas</div>
             </div>
           </div>
-          <button
-            type="button"
-            className={`btn btn-sm ${notifStatus === 'granted' ? 'btn-outline' : 'btn-primary'}`}
-            onClick={askNotifications}
-            disabled={notifStatus === 'granted'}
-          >
-            {notifStatus === 'granted' ? 'Activo' : 'Permitir'}
-          </button>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={notifEnabled}
+              onChange={(e) => handleToggleNotifications(e.target.checked)}
+            />
+            <span className="switch-slider" />
+          </label>
         </div>
 
         <div className="perm-item">
@@ -135,21 +167,21 @@ export default function PermissionsModal({ userId, onClose, notify }) {
               <circle cx="12" cy="13" r="4" />
             </svg>
             <div>
-              <strong style={{ fontSize: 13 }}>Cámara y Galería</strong>
-              <div className="muted" style={{ fontSize: 11 }}>Para subir tu foto de perfil</div>
+              <strong style={{ fontSize: 13 }}>Cámara</strong>
+              <div className="muted" style={{ fontSize: 11 }}>Solicita permiso del sistema para tomar fotos</div>
             </div>
           </div>
-          <button
-            type="button"
-            className={`btn btn-sm ${camStatus === 'granted' ? 'btn-outline' : 'btn-primary'}`}
-            onClick={askCamera}
-            disabled={camStatus === 'granted'}
-          >
-            {camStatus === 'granted' ? 'Activo' : 'Permitir'}
-          </button>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={camEnabled}
+              onChange={(e) => handleToggleCamera(e.target.checked)}
+            />
+            <span className="switch-slider" />
+          </label>
         </div>
 
-        <div className="perm-item">
+        <div className="perm-item" style={{ borderBottom: 'none' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <svg {...iconProps}>
               <ellipse cx="12" cy="5" rx="9" ry="3" />
@@ -158,21 +190,26 @@ export default function PermissionsModal({ userId, onClose, notify }) {
             </svg>
             <div>
               <strong style={{ fontSize: 13 }}>Almacenamiento offline</strong>
-              <div className="muted" style={{ fontSize: 11 }}>Proteger tus datos cuando no haya señal</div>
+              <div className="muted" style={{ fontSize: 11 }}>Guardado local sin internet (gestión interna)</div>
             </div>
           </div>
-          <button
-            type="button"
-            className={`btn btn-sm ${storageStatus !== 'pending' ? 'btn-outline' : 'btn-primary'}`}
-            onClick={askStorage}
-            disabled={storageStatus !== 'pending'}
-          >
-            {storageStatus !== 'pending' ? 'Activo' : 'Permitir'}
-          </button>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={storageEnabled}
+              onChange={(e) => handleToggleStorage(e.target.checked)}
+            />
+            <span className="switch-slider" />
+          </label>
         </div>
 
-        <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} onClick={onClose}>
-          Continuar a My Balance
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ width: '100%', marginTop: 14 }}
+          onClick={onClose}
+        >
+          Listo
         </button>
       </div>
     </div>

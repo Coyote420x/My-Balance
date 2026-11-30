@@ -4,6 +4,7 @@ import {
   isBiometricSupported,
   registerBiometricLock,
   saveAppLockConfig,
+  verifyBiometricLock,
 } from '../lib/appLock'
 import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
@@ -196,6 +197,8 @@ export default function SettingsView({
   const cfg = { ...DEFAULT_THEME, ...(theme || {}) }
   const [activeColorKey, setActiveColorKey] = useState(null)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const [currentPwd, setCurrentPwd] = useState('')
+  const [verifyPinInput, setVerifyPinInput] = useState('')
   const [newPwd, setNewPwd] = useState('')
   const [confirmPwd, setConfirmPwd] = useState('')
   const [showPwd, setShowPwd] = useState(false)
@@ -224,7 +227,49 @@ export default function SettingsView({
       notify('Las contraseñas no coinciden')
       return
     }
+
     setSavingPwd(true)
+
+    // Jerarquía de verificación de identidad:
+    // 1) Huella táctil -> 2) Clave de 4 dígitos -> 3) Contraseña actual
+    if (lockCfg.biometricEnabled && lockCfg.credentialId) {
+      try {
+        const ok = await verifyBiometricLock(lockCfg.credentialId)
+        if (!ok) {
+          notify('Verificación con huella cancelada')
+          setSavingPwd(false)
+          return
+        }
+      } catch {
+        notify('No se pudo verificar tu huella táctil')
+        setSavingPwd(false)
+        return
+      }
+    } else if (lockCfg.pinEnabled && lockCfg.pin) {
+      if (verifyPinInput.trim() !== lockCfg.pin) {
+        notify('La clave de acceso de 4 dígitos es incorrecta')
+        setSavingPwd(false)
+        return
+      }
+    } else {
+      if (!currentPwd) {
+        notify('Ingresa tu contraseña actual para confirmar el cambio')
+        setSavingPwd(false)
+        return
+      }
+      if (!user?.isOffline && navigator.onLine && user?.email) {
+        const { error: signInErr } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPwd,
+        })
+        if (signInErr) {
+          notify('La contraseña actual es incorrecta')
+          setSavingPwd(false)
+          return
+        }
+      }
+    }
+
     if (user?.isOffline || !navigator.onLine) {
       saveOfflineAccount({
         id: user.id,
@@ -233,6 +278,8 @@ export default function SettingsView({
         metadata: user.user_metadata,
       })
       notify('Contraseña actualizada en este dispositivo')
+      setCurrentPwd('')
+      setVerifyPinInput('')
       setNewPwd('')
       setConfirmPwd('')
       setSavingPwd(false)
@@ -249,6 +296,8 @@ export default function SettingsView({
         metadata: user.user_metadata,
       })
       notify('Contraseña actualizada correctamente')
+      setCurrentPwd('')
+      setVerifyPinInput('')
       setNewPwd('')
       setConfirmPwd('')
     }
@@ -508,17 +557,23 @@ export default function SettingsView({
       </div>
 
       <div className="card">
-        <h3 className="card-title">Seguridad</h3>
-        <div className="card-sub">Cuenta vinculada y cambio de contraseña</div>
+        <h3 className="card-title">Información personal</h3>
+        <div className="card-sub">Datos vinculados a tu cuenta</div>
 
-        <div style={{ marginTop: 10, fontSize: 13 }} className="muted">
+        <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.7 }} className="muted">
           <div><strong>Usuario:</strong> {meta.username ? `@${meta.username}` : '-'}</div>
           <div><strong>Correo:</strong> {user?.email || '-'}</div>
           <div><strong>Teléfono:</strong> {meta.phone_number || user?.phone || '-'}</div>
+          {meta.company_name && <div><strong>Empresa:</strong> {meta.company_name}</div>}
         </div>
+      </div>
+
+      <div className="card">
+        <h3 className="card-title">Seguridad</h3>
+        <div className="card-sub">Protección de acceso y cambio de contraseña</div>
 
         {/* Bloqueo con Clave de 4 dígitos y Huella táctil */}
-        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+        <div style={{ marginTop: 12 }}>
           <div className="row-between">
             <div>
               <strong style={{ fontSize: 13 }}>Clave de acceso (4 dígitos)</strong>
@@ -613,7 +668,38 @@ export default function SettingsView({
           </div>
         </div>
 
-        <form onSubmit={handleChangePassword} style={{ marginTop: 12 }}>
+        <form onSubmit={handleChangePassword} style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          {lockCfg.biometricEnabled && lockCfg.credentialId ? (
+            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+              Al guardar se te pedirá confirmar con tu <strong>huella táctil</strong>.
+            </div>
+          ) : lockCfg.pinEnabled && lockCfg.pin ? (
+            <>
+              <label className="label" style={{ marginTop: 0 }}>Clave de acceso actual (4 dígitos)</label>
+              <input
+                className="input"
+                type="tel"
+                inputMode="numeric"
+                maxLength={4}
+                style={{ letterSpacing: 6, textAlign: 'center', fontWeight: 700 }}
+                value={verifyPinInput}
+                onChange={(e) => setVerifyPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                required
+              />
+            </>
+          ) : (
+            <>
+              <label className="label" style={{ marginTop: 0 }}>Contraseña actual</label>
+              <input
+                className="input"
+                type={showPwd ? 'text' : 'password'}
+                value={currentPwd}
+                onChange={(e) => setCurrentPwd(e.target.value)}
+                required
+              />
+            </>
+          )}
+
           <label className="label">Nueva contraseña</label>
           <div className="pwd-wrap">
             <input

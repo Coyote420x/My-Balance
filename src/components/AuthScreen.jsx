@@ -398,12 +398,18 @@ export default function AuthScreen({ onOfflineAuth }) {
     }
     setError('')
     setLoading(true)
+    try {
+      localStorage.setItem('mybalance_must_reset_pwd', '1')
+    } catch {}
     const { error: err } = await supabase.auth.verifyOtp({
       email: forgotEmail,
       token: otpCode.trim(),
       type: 'email',
     })
     if (err) {
+      try {
+        localStorage.removeItem('mybalance_must_reset_pwd')
+      } catch {}
       setError('Código inválido o expirado. Verifica e intenta de nuevo.')
     } else {
       setForgotStep('reset')

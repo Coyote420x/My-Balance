@@ -106,6 +106,24 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [appUnlocked, setAppUnlocked] = useState(false)
+  const [mustResetPwd, setMustResetPwd] = useState(() => {
+    try {
+      return localStorage.getItem('mybalance_must_reset_pwd') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  // Mantener el tema corporativo original en la pantalla de inicio de sesión (sin temas de usuario)
+  useEffect(() => {
+    if (!session?.user) {
+      applyThemeToDocument(DEFAULT_THEME)
+    } else {
+      try {
+        setMustResetPwd(localStorage.getItem('mybalance_must_reset_pwd') === '1')
+      } catch {}
+    }
+  }, [session?.user])
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -190,6 +208,27 @@ export default function App() {
     return <AuthScreen onOfflineAuth={(u) => setSession({ user: u })} />
   }
 
+  if (mustResetPwd) {
+    return (
+      <ForceResetPasswordStep
+        user={session.user}
+        onDone={() => {
+          try {
+            localStorage.removeItem('mybalance_must_reset_pwd')
+          } catch {}
+          setMustResetPwd(false)
+        }}
+        onCancel={() => {
+          try {
+            localStorage.removeItem('mybalance_must_reset_pwd')
+          } catch {}
+          setMustResetPwd(false)
+          handleSignOut()
+        }}
+      />
+    )
+  }
+
   if (!session.user.user_metadata?.phone_number && !session.user.phone) {
     return (
       <CompleteProfileStep
@@ -215,6 +254,95 @@ export default function App() {
   }
 
   return <Dashboard user={session.user} onSignOut={() => { setAppUnlocked(false); handleSignOut() }} />
+}
+
+function ForceResetPasswordStep({ user, onDone, onCancel }) {
+  const [newPwd, setNewPwd] = useState('')
+  const [confirmPwd, setConfirmPwd] = useState('')
+  const [showPwd, setShowPwd] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (newPwd.length < 6) {
+      setErr('La contraseña debe tener al menos 6 caracteres.')
+      return
+    }
+    if (newPwd !== confirmPwd) {
+      setErr('Las contraseñas no coinciden.')
+      return
+    }
+    setSaving(true)
+    setErr('')
+    const { error } = await supabase.auth.updateUser({ password: newPwd })
+    if (error) {
+      setErr(error.message)
+      setSaving(false)
+      return
+    }
+    setSaving(false)
+    onDone()
+  }
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-card">
+        <div className="auth-header">
+          <img src="/logo.png" alt="My Balance" className="auth-logo" />
+          <h1 className="auth-title">Nueva contraseña</h1>
+          <div className="muted" style={{ fontSize: 13 }}>
+            Código verificado para {user.email}. Crea tu nueva contraseña para continuar.
+          </div>
+        </div>
+        {err && (
+          <div className="badge badge-danger" style={{ width: '100%', padding: '8px 12px', marginBottom: 10, whiteSpace: 'normal' }}>
+            {err}
+          </div>
+        )}
+        <form onSubmit={handleSubmit}>
+          <label className="label">Nueva contraseña</label>
+          <div className="pwd-wrap">
+            <input
+              className="input"
+              type={showPwd ? 'text' : 'password'}
+              minLength={6}
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+              required
+            />
+            <button type="button" className="pwd-eye" onClick={() => setShowPwd((s) => !s)} aria-label="Mostrar contraseña">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+          <label className="label">Confirmar nueva contraseña</label>
+          <input
+            className="input"
+            type={showPwd ? 'text' : 'password'}
+            minLength={6}
+            value={confirmPwd}
+            onChange={(e) => setConfirmPwd(e.target.value)}
+            required
+          />
+          <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={saving} type="submit">
+            {saving ? 'Guardando...' : 'Guardar nueva contraseña'}
+          </button>
+          <button
+            className="btn btn-outline"
+            style={{ width: '100%', marginTop: 8 }}
+            disabled={saving}
+            type="button"
+            onClick={onCancel}
+          >
+            Cancelar
+          </button>
+        </form>
+      </div>
+    </div>
+  )
 }
 
 function CompleteProfileStep({ user, onSaved, onCancel }) {

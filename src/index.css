@@ -2490,7 +2490,7 @@ body,
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 18px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .settings-col {
@@ -2498,17 +2498,36 @@ body,
     flex-direction: column;
     gap: 0;
     min-width: 0;
+    height: 100%;
+  }
+
+  .settings-col > .card:last-child {
+    flex: 1;
+    margin-bottom: 0;
   }
 
   .finanzas-desktop-split {
     display: grid;
     grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
     gap: 18px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .finanzas-desktop-split > .card {
     margin-bottom: 0;
+  }
+
+  .tx-history-card {
+    display: flex;
+    flex-direction: column;
+    max-height: 560px;
+  }
+
+  .tx-history-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
   }
 
   .theme-modes {

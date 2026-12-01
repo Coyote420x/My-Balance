@@ -2788,7 +2788,7 @@ function Dashboard({ user, onSignOut }) {
                 </button>
               </form>
 
-              <div className="card">
+              <div className="card tx-history-card">
                 <div className="row-between" style={{ marginBottom: 8 }}>
                   <h3 className="card-title">Historial de Movimientos</h3>
                   <span className="muted" style={{ fontSize: 11 }}>Toca uno para ver comprobante</span>
@@ -2800,6 +2800,7 @@ function Dashboard({ user, onSignOut }) {
                   value={txSearch}
                   onChange={(e) => setTxSearch(e.target.value)}
                 />
+                <div className="tx-history-scroll">
                 {(() => {
                   const q = txSearch.trim().toLowerCase()
                   const filtered = state.transactions.filter((tx) => {
@@ -2827,6 +2828,7 @@ function Dashboard({ user, onSignOut }) {
                     </div>
                   ))
                 })()}
+                </div>
               </div>
               </div>
             </>

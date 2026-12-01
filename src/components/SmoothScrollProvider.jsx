@@ -29,6 +29,10 @@ export default function SmoothScrollProvider({ children }) {
         duration: 1.05,
         smoothWheel: true,
         syncTouch: false,
+        prevent: (node) =>
+          Boolean(
+            node?.closest?.('.modal-backdrop, .exec-fs-overlay, .tx-history-scroll, .tour-scrollable-modal')
+          ),
       }}
     >
       {children}

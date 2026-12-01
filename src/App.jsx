@@ -1713,6 +1713,30 @@ function Dashboard({ user, onSignOut }) {
                           order.totalDurationHours || (product ? product.durationHours * (order.quantity || 1) : 5)
                         )}
                       </div>
+                      {(() => {
+                        const recipeMap =
+                          order.recipeUsed && Object.keys(order.recipeUsed).length > 0
+                            ? order.recipeUsed
+                            : Object.fromEntries(
+                                Object.entries(product?.recipe || {}).map(([k, v]) => [
+                                  k,
+                                  Number(v) * (order.quantity || 1),
+                                ])
+                              )
+                        const recipeEntries = Object.entries(recipeMap).filter(([, qty]) => Number(qty) > 0)
+                        if (recipeEntries.length === 0) return null
+                        return (
+                          <div>
+                            <strong>Insumos:</strong>{' '}
+                            {recipeEntries
+                              .map(([matId, qty]) => {
+                                const mat = state.materials[matId]
+                                return mat ? `${qty} ${mat.unit} ${mat.name}` : `${qty} ${matId}`
+                              })
+                              .join(', ')}
+                          </div>
+                        )
+                      })()}
                       <div>
                         <strong>Fecha de inicio:</strong> {formatDateTime(order.startAt, isMilitary)}
                       </div>

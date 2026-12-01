@@ -195,10 +195,13 @@ export default function SettingsView({
   notify,
   onOpenPermissions,
   onResetAccount,
+  onDeleteAccount,
 }) {
   const cfg = { ...DEFAULT_THEME, ...(theme || {}) }
   const [activeColorKey, setActiveColorKey] = useState(null)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
   const [currentPwd, setCurrentPwd] = useState('')
   const [verifyPinInput, setVerifyPinInput] = useState('')
   const [newPwd, setNewPwd] = useState('')
@@ -866,19 +869,11 @@ export default function SettingsView({
       </div>
 
       <div className="card">
-        <h3 className="card-title">Permisos, Cuenta y Sesión</h3>
-        <div className="card-sub">Notificaciones, restablecimiento de datos y sesión</div>
+        <h3 className="card-title">Permisos y Sesión</h3>
+        <div className="card-sub">Notificaciones, almacenamiento offline y cierre de sesión</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           <button type="button" className="btn btn-outline" onClick={onOpenPermissions}>
             Revisar permisos
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline"
-            style={{ color: 'var(--warning-text)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
-            onClick={() => setShowResetConfirm(true)}
-          >
-            Restablecer cuenta
           </button>
           <button
             type="button"
@@ -890,6 +885,70 @@ export default function SettingsView({
           </button>
         </div>
       </div>
+
+      <div className="card">
+        <h3 className="card-title" style={{ color: 'var(--danger-text)' }}>Gestión de Cuenta</h3>
+        <div className="card-sub">Restablecer todos los datos en 0 o eliminar tu cuenta permanentemente</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            style={{ color: 'var(--warning-text)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
+            onClick={() => setShowResetConfirm(true)}
+          >
+            Restablecer cuenta
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline"
+            style={{ color: 'var(--danger-text)', borderColor: 'rgba(239, 68, 68, 0.45)' }}
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            Eliminar cuenta
+          </button>
+        </div>
+      </div>
+
+      {showDeleteConfirm && (
+        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowDeleteConfirm(false))}>
+          <div className="receipt-card" style={{ maxWidth: 410 }} onClick={(e) => e.stopPropagation()}>
+            <h3 className="card-title" style={{ color: 'var(--danger-text)' }}>
+              ¿Eliminar tu cuenta permanentemente?
+            </h3>
+            <p className="muted" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
+              Esta acción borrará de forma definitiva tu perfil, todos tus pedidos, finanzas, inventario y productos de este dispositivo y de la nube. <strong>No se puede deshacer.</strong>
+            </p>
+            <div className="row-between" style={{ marginTop: 16, gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                disabled={deletingAccount}
+                onClick={(e) => suctionClose(e, () => setShowDeleteConfirm(false))}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, background: 'var(--danger)' }}
+                disabled={deletingAccount}
+                onClick={async () => {
+                  setDeletingAccount(true)
+                  try {
+                    await onDeleteAccount?.()
+                  } finally {
+                    setDeletingAccount(false)
+                    setShowDeleteConfirm(false)
+                  }
+                }}
+              >
+                {deletingAccount ? 'Eliminando...' : 'Sí, eliminar cuenta'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showResetConfirm && (
         <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowResetConfirm(false))}>

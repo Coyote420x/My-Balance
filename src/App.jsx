@@ -1424,6 +1424,31 @@ function Dashboard({ user, onSignOut }) {
     notify('Cuenta restablecida en 0')
   }
 
+  const handleDeleteAccount = async () => {
+    vibrateSoft(16)
+    try {
+      if (navigator.onLine && !user.isOffline) {
+        await supabase.from('user_data').delete().eq('user_id', user.id).catch(() => {})
+        await supabase.from('usuarios_registrados').delete().eq('id', user.id).catch(() => {})
+        await supabase.rpc('delete_own_account').catch(() => {})
+      }
+    } catch {
+      // continuar limpieza local
+    }
+    try {
+      const keysToRemove = []
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)
+        if (k && k.includes(user.id)) keysToRemove.push(k)
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k))
+    } catch {
+      // ignore
+    }
+    notify('Cuenta eliminada')
+    onSignOut()
+  }
+
   const workSchedule = { ...DEFAULT_WORK_SCHEDULE, ...(state.workSchedule || {}) }
   const isMilitary = Boolean(workSchedule.militaryTime)
 
@@ -2894,6 +2919,7 @@ function Dashboard({ user, onSignOut }) {
                 notify={notify}
                 onOpenPermissions={() => setShowPerms(true)}
                 onResetAccount={handleResetAccount}
+                onDeleteAccount={handleDeleteAccount}
               />
             </Suspense>
           )}

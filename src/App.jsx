@@ -2569,7 +2569,8 @@ function Dashboard({ user, onSignOut }) {
               {renderOrderTimeline()}
 
               <Suspense fallback={null}>
-                <CalendarNotes
+                <div className="panel-desktop-split">
+                  <CalendarNotes
                   notesMap={state.calendarNotes || {}}
                   activeOrders={activeOrders}
                   workSchedule={workSchedule}
@@ -2612,13 +2613,14 @@ function Dashboard({ user, onSignOut }) {
                   }}
                 />
 
-                <ExecutiveAnalytics
-                  transactions={state.transactions}
-                  orders={state.orders}
-                  clients={state.clients || {}}
-                  hiddenClients={state.hiddenClients || {}}
-                  onDeleteClient={handleDeleteClient}
-                />
+                  <ExecutiveAnalytics
+                    transactions={state.transactions}
+                    orders={state.orders}
+                    clients={state.clients || {}}
+                    hiddenClients={state.hiddenClients || {}}
+                    onDeleteClient={handleDeleteClient}
+                  />
+                </div>
               </Suspense>
             </>
           )}

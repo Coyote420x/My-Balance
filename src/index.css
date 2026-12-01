@@ -2424,3 +2424,44 @@ body,
   line-height: 1.52;
   color: var(--muted);
 }
+
+
+/* ==========================================================================
+   Desktop Executive Layout Polish (PC >= 1024px) — zero mobile impact
+   ========================================================================== */
+.panel-desktop-split {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .container {
+    max-width: 1120px;
+    padding: 24px 30px 40px;
+  }
+
+  .card {
+    padding: 20px 22px;
+  }
+
+  .panel-desktop-split {
+    display: grid;
+    grid-template-columns: minmax(350px, 415px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .panel-desktop-split > .card {
+    margin-bottom: 0;
+  }
+
+  .cal-grid {
+    gap: 6px;
+  }
+
+  .cal-day {
+    height: auto;
+    min-height: 44px;
+    aspect-ratio: 1 / 0.92;
+    border-radius: 11px;
+  }
+}

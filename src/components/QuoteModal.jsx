@@ -110,6 +110,7 @@ export default function QuoteModal({
     <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
       <div
         className="receipt-card"
+        data-tour="modal-quote"
         style={{ maxWidth: 440, maxHeight: '88vh', overflowY: 'auto' }}
         onClick={(e) => e.stopPropagation()}
       >

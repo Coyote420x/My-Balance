@@ -40,6 +40,7 @@ const PermissionsModal = lazy(() => import('./components/PermissionsModal'))
 const ProfileView = lazy(() => import('./components/ProfileView'))
 const QuoteModal = lazy(() => import('./components/QuoteModal'))
 const SettingsView = lazy(() => import('./components/SettingsView'))
+const SpotlightTutorial = lazy(() => import('./components/SpotlightTutorial'))
 
 gsap.registerPlugin(useGSAP)
 
@@ -579,6 +580,10 @@ function Dashboard({ user, onSignOut }) {
   const [priorityToastId, setPriorityToastId] = useState(null)
   const [priorityModalOrder, setPriorityModalOrder] = useState(null)
   const [priorityModalDate, setPriorityModalDate] = useState('')
+  const [showTutorial, setShowTutorial] = useState(false)
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+  const [forceCloseNavSignal, setForceCloseNavSignal] = useState(0)
+  const [cloudChecked, setCloudChecked] = useState(() => !navigator.onLine || Boolean(user.isOffline))
 
   const tabHistoryRef = useRef([])
   const lastBackPressRef = useRef(0)
@@ -597,6 +602,16 @@ function Dashboard({ user, onSignOut }) {
     window.history.pushState({ myBalanceGuard: true }, '')
 
     const onPopState = () => {
+      if (showTutorial) {
+        try {
+          localStorage.setItem(`my_balance_tour_done_${user.id}`, '1')
+        } catch {
+          // ignore
+        }
+        setShowTutorial(false)
+        window.history.pushState({ myBalanceGuard: true }, '')
+        return
+      }
       if (selectedTx) {
         setSelectedTx(null)
         window.history.pushState({ myBalanceGuard: true }, '')
@@ -650,7 +665,7 @@ function Dashboard({ user, onSignOut }) {
 
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [tab, selectedTx, activeBoxModal, materialModal, customRestockMat, productModal, showNewOrder])
+  }, [tab, selectedTx, activeBoxModal, materialModal, customRestockMat, productModal, showNewOrder, showTutorial, user.id])
 
   useEffect(() => {
     applyThemeToDocument(state.theme)
@@ -759,12 +774,48 @@ function Dashboard({ user, onSignOut }) {
   )
 
   useEffect(() => {
-    fetchCloudState(user.id).then((cloud) => {
-      if (cloud && !loadLocalState(user.id).pendingSync) {
-        setState(cloud)
-      }
-    })
+    fetchCloudState(user.id)
+      .then((cloud) => {
+        if (cloud && !loadLocalState(user.id).pendingSync) {
+          setState(cloud)
+        }
+      })
+      .finally(() => {
+        setCloudChecked(true)
+      })
   }, [user.id])
+
+  // Lanzar automáticamente el tutorial interactivo una sola vez en cuentas nuevas (después del modal de permisos)
+  useEffect(() => {
+    if (!cloudChecked || showPerms) return
+    let alreadyDone = false
+    try {
+      alreadyDone = localStorage.getItem(`my_balance_tour_done_${user.id}`) === '1'
+    } catch {
+      alreadyDone = true
+    }
+    if (alreadyDone) return
+
+    const isBrandNewAccount =
+      state.orders.length === 0 &&
+      Object.keys(state.products || {}).length === 0 &&
+      Object.keys(state.materials || {}).length === 0 &&
+      state.transactions.length === 0
+
+    if (!isBrandNewAccount) {
+      try {
+        localStorage.setItem(`my_balance_tour_done_${user.id}`, '1')
+      } catch {
+        // ignore
+      }
+      return
+    }
+
+    const t = setTimeout(() => {
+      setShowTutorial(true)
+    }, 450)
+    return () => clearTimeout(t)
+  }, [cloudChecked, showPerms, user.id, state.orders.length, state.products, state.materials, state.transactions.length])
 
   useEffect(() => {
     saveLocalState(state, user.id)
@@ -1477,7 +1528,7 @@ function Dashboard({ user, onSignOut }) {
       : `${formatHourLabel(workSchedule.startHour, isMilitary)}–${formatHourLabel(workSchedule.endHour, isMilitary)}`
 
   const renderOrderTimeline = () => (
-    <div className="card">
+    <div className="card" data-tour="card-cronograma">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h3 className="card-title">Cronograma Automático de Producción</h3>
@@ -1771,6 +1822,7 @@ function Dashboard({ user, onSignOut }) {
         <button
           type="button"
           className="btn btn-primary btn-sm"
+          data-tour="btn-add-material"
           onClick={() => {
             vibrateSoft(10)
             setMaterialModal({
@@ -1897,7 +1949,7 @@ function Dashboard({ user, onSignOut }) {
           </div>
         </div>
 
-        <nav className="side-nav">
+        <nav className="side-nav" data-tour="desktop-nav">
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -1957,6 +2009,7 @@ function Dashboard({ user, onSignOut }) {
               <button
                 type="button"
                 className="help-icon-btn"
+                data-tour="btn-help"
                 title="Ayuda y guía rápida"
                 aria-label="Ayuda y guía rápida"
                 onClick={() => setShowHelpModal(true)}
@@ -1970,12 +2023,14 @@ function Dashboard({ user, onSignOut }) {
               <button
                 type="button"
                 className="btn btn-outline desktop-only"
+                data-tour="desktop-quote"
                 onClick={() => setShowQuoteModal(true)}
               >
                 Cotizar
               </button>
               <button
                 className="btn btn-primary desktop-only"
+                data-tour="desktop-new-order"
                 onClick={() => {
                   vibrateSoft(10)
                   if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
@@ -2033,6 +2088,7 @@ function Dashboard({ user, onSignOut }) {
               <form
                 ref={newOrderFormRef}
                 className="receipt-card"
+                data-tour="modal-new-order"
                 style={{ maxWidth: 460, maxHeight: '90vh', overflowY: 'auto' }}
                 onClick={(e) => e.stopPropagation()}
                 onSubmit={handleCreateOrder}
@@ -2528,7 +2584,7 @@ function Dashboard({ user, onSignOut }) {
 
           {tab === 'finanzas' && (
             <>
-              <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+              <div className="kpi-grid" data-tour="finanzas-kpis" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
                 <div className="kpi-card">
                   <div className="kpi-top">
                     <span>Inversión Disponible</span>
@@ -2687,6 +2743,7 @@ function Dashboard({ user, onSignOut }) {
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
+                  data-tour="btn-add-product"
                   onClick={() => {
                     vibrateSoft(10)
                     setProductModal({
@@ -2850,12 +2907,42 @@ function Dashboard({ user, onSignOut }) {
         activeTab={tab}
         onSelectTab={navigateTo}
         avatarSrc={currentAvatar}
+        onMenuOpenChange={setIsMobileNavOpen}
+        forceCloseSignal={forceCloseNavSignal}
         onNewOrder={() => {
           if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
           setShowNewOrder((prev) => !prev)
         }}
         onOpenQuote={() => setShowQuoteModal(true)}
       />
+
+      {showTutorial && (
+        <Suspense fallback={null}>
+          <SpotlightTutorial
+            active={showTutorial}
+            onClose={() => {
+              try {
+                localStorage.setItem(`my_balance_tour_done_${user.id}`, '1')
+              } catch {
+                // ignore
+              }
+              setShowTutorial(false)
+            }}
+            tab={tab}
+            navigateTo={navigateTo}
+            isMobileNavOpen={isMobileNavOpen}
+            closeMobileNav={() => setForceCloseNavSignal((n) => n + 1)}
+            showQuoteModal={showQuoteModal}
+            setShowQuoteModal={setShowQuoteModal}
+            showNewOrder={showNewOrder}
+            openNewOrder={() => {
+              if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
+              setShowNewOrder(true)
+            }}
+            closeNewOrder={() => setShowNewOrder(false)}
+          />
+        </Suspense>
+      )}
 
       {showQuoteModal && (
         <Suspense fallback={null}>
@@ -2902,14 +2989,29 @@ function Dashboard({ user, onSignOut }) {
                 <div className="muted">En Configuración puedes elegir temas Básicos, Premium o Custom, activar el complemento Al por mayor y proteger tu cuenta con clave de 4 dígitos o huella táctil.</div>
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%', marginTop: 14 }}
-              onClick={(e) => suctionClose(e, () => setShowHelpModal(false))}
-            >
-              Entendido
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: '100%' }}
+                onClick={(e) =>
+                  suctionClose(e, () => {
+                    setShowHelpModal(false)
+                    setShowTutorial(true)
+                  })
+                }
+              >
+                Repetir tutorial guiado
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ width: '100%' }}
+                onClick={(e) => suctionClose(e, () => setShowHelpModal(false))}
+              >
+                Entendido
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -358,7 +358,7 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
   )
 
   return (
-    <div className="card">
+    <div className="card" data-tour="card-analitica">
       <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
         <div>
           <h3 className="card-title">Rendimiento Financiero</h3>

@@ -10,6 +10,8 @@ export default function MobileFloatingNav({
   avatarSrc,
   onNewOrder,
   onOpenQuote,
+  onMenuOpenChange,
+  forceCloseSignal,
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [hoveredId, setHoveredId] = useState(null)
@@ -62,6 +64,16 @@ export default function MobileFloatingNav({
     setIsOpen(false)
     setHoveredId(null)
   }
+
+  useEffect(() => {
+    onMenuOpenChange?.(isOpen)
+  }, [isOpen, onMenuOpenChange])
+
+  useEffect(() => {
+    if (forceCloseSignal) {
+      closeMenu()
+    }
+  }, [forceCloseSignal])
 
   // Orden ergonómico de abajo hacia arriba (más cerca del pulgar: Panel → Producción → Finanzas → Inventario → Productos → Configuración → Perfil)
   const allItems = [
@@ -281,7 +293,7 @@ export default function MobileFloatingNav({
       )}
 
       {/* Barra vertical de íconos + títulos afuera a la izquierda */}
-      <div className="fab-vertical-menu" ref={pillRef} style={{ display: 'none' }}>
+      <div className="fab-vertical-menu" ref={pillRef} data-tour="fab-pill" style={{ display: 'none' }}>
         <div className="fab-capsule-bg" aria-hidden="true" />
         <div className="fab-rows-list">
           {allItems.map((item) => {
@@ -345,6 +357,7 @@ export default function MobileFloatingNav({
           <button
             type="button"
             className="fab-quote-btn"
+            data-tour="fab-quote"
             disabled={isOpen}
             onClick={(e) => {
               if (isOpen || Date.now() < suppressNewOrderUntilRef.current) {
@@ -379,6 +392,7 @@ export default function MobileFloatingNav({
           <button
             type="button"
             className="fab-new-order-btn"
+            data-tour="fab-new-order"
             disabled={isOpen}
             onClick={(e) => {
               if (isOpen || Date.now() < suppressNewOrderUntilRef.current) {
@@ -406,6 +420,7 @@ export default function MobileFloatingNav({
         ref={homeBtnRef}
         type="button"
         className={`fab-home-btn ${isOpen ? 'open' : ''}`}
+        data-tour="fab-home"
         onPointerDown={handleHomePointerDown}
         aria-label="Menú principal"
       >

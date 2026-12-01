@@ -120,7 +120,7 @@ function CalendarNotes({
   }
 
   return (
-    <div className="card">
+    <div className="card" data-tour="card-calendario">
       <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h3 className="card-title">Calendario y Anotaciones</h3>

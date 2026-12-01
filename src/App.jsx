@@ -668,6 +668,32 @@ function Dashboard({ user, onSignOut }) {
     return () => window.removeEventListener('popstate', onPopState)
   }, [tab, selectedTx, activeBoxModal, materialModal, customRestockMat, productModal, showNewOrder, showTutorial, user.id])
 
+  // En PC: tecla Escape cierra la ventana emergente, vista ampliada o tutorial activo con su animación
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return
+      const tourSkip = document.querySelector('.tour-skip-btn')
+      if (tourSkip) {
+        e.preventDefault()
+        tourSkip.click()
+        return
+      }
+      const fsOverlays = document.querySelectorAll('.exec-fs-overlay')
+      if (fsOverlays.length > 0) {
+        e.preventDefault()
+        fsOverlays[fsOverlays.length - 1].click()
+        return
+      }
+      const backdrops = document.querySelectorAll('.modal-backdrop')
+      if (backdrops.length > 0) {
+        e.preventDefault()
+        backdrops[backdrops.length - 1].click()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   useEffect(() => {
     applyThemeToDocument(state.theme)
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)')

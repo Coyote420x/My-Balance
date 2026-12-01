@@ -2475,6 +2475,12 @@ body,
     min-height: 44px;
     aspect-ratio: 1 / 0.92;
     border-radius: 11px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+
+  .cal-day:hover {
+    border-color: var(--primary);
+    box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.14);
   }
 }
 

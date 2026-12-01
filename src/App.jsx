@@ -694,6 +694,28 @@ function Dashboard({ user, onSignOut }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // En PC únicamente (mouse): animación GSAP táctil de botón presionado y rebote al hacer clic
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: hover) and (pointer: fine)')
+    if (!mq?.matches) return
+
+    const onPointerDown = (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return
+      const btn = e.target?.closest?.(
+        'button:not(:disabled), .btn:not(:disabled), .chip-option, .side-btn, .cal-day, .help-icon-btn, .icon-pencil-btn, .btn-minus, .help-tab, .tour-btn-pri, .tour-btn-sec'
+      )
+      if (!btn || btn.classList.contains('exec-chart-btn')) return
+      gsap.killTweensOf(btn, 'scale')
+      gsap
+        .timeline()
+        .to(btn, { scale: 0.93, duration: 0.075, ease: 'power2.out', force3D: true })
+        .to(btn, { scale: 1, duration: 0.22, ease: 'back.out(2.2)', clearProps: 'transform' })
+    }
+
+    window.addEventListener('pointerdown', onPointerDown, { passive: true })
+    return () => window.removeEventListener('pointerdown', onPointerDown)
+  }, [])
+
   useEffect(() => {
     applyThemeToDocument(state.theme)
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)')

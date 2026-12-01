@@ -11,9 +11,16 @@ function formatShortMoney(val) {
   return `$${Math.round(n)}`
 }
 
-function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
+function ExecutiveAnalytics({
+  transactions = [],
+  orders = [],
+  clients = {},
+  hiddenClients = {},
+  onDeleteClient,
+}) {
   const [range, setRange] = useState('week') // 'week' | 'month' | 'year'
   const [fullscreenMode, setFullscreenMode] = useState(null) // null | 'chart' | 'products' | 'clients'
+  const [confirmClient, setConfirmClient] = useState(null)
   const chartSvgRef = useRef(null)
   const chartTriggerRef = useRef(null)
   const chartOriginRectRef = useRef(null)
@@ -280,6 +287,7 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
       const rawName = String(o.clientName || '').trim()
       if (!rawName) continue
       const key = rawName.toLowerCase()
+      if (hiddenClients?.[key]) continue
       if (!map[key]) {
         const savedClient = clients[key] || {}
         map[key] = {
@@ -294,7 +302,7 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
       if (!map[key].phone && o.clientPhone) map[key].phone = o.clientPhone
     }
     return Object.values(map).sort((a, b) => b.totalSpent - a.totalSpent)
-  }, [orders, clients])
+  }, [orders, clients, hiddenClients])
   const topClients = allTopClients.slice(0, 4)
 
   // Coordenadas SVG de la gráfica ejecutiva (estilo línea + área degradada)
@@ -703,25 +711,64 @@ function ExecutiveAnalytics({ transactions = [], orders = [], clients = {} }) {
             ) : (
               allTopClients.map((c, i) => {
                 const cleanDigits = String(c.phone || '').replace(/\D/g, '')
+                const isConfirming = confirmClient === c.name
                 return (
-                  <div key={c.name} className="color-row row-between" style={{ marginBottom: 10 }}>
-                    <div>
+                  <div key={c.name} className="color-row row-between" style={{ marginBottom: 10, gap: 8 }}>
+                    <div style={{ minWidth: 0 }}>
                       <strong style={{ fontSize: 14 }}>#{i + 1} · {c.name}</strong>
                       <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
                         {c.ordersCount} {c.ordersCount === 1 ? 'pedido' : 'pedidos'} · Total: <strong>{formatCOP(c.totalSpent)}</strong>
                       </div>
                     </div>
-                    {cleanDigits.length >= 7 && (
-                      <a
-                        href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hola ${c.name}, gracias por tu confianza.`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn-outline btn-sm"
-                        style={{ textDecoration: 'none', color: 'var(--success-text)' }}
-                      >
-                        WhatsApp
-                      </a>
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => setConfirmClient(null)}
+                          >
+                            No
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            style={{ background: 'var(--danger)' }}
+                            onClick={() => {
+                              onDeleteClient?.(c.name)
+                              setConfirmClient(null)
+                            }}
+                          >
+                            Eliminar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {cleanDigits.length >= 7 && (
+                            <a
+                              href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hola ${c.name}, gracias por tu confianza.`)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="btn btn-outline btn-sm"
+                              style={{ textDecoration: 'none', color: 'var(--success-text)' }}
+                            >
+                              WhatsApp
+                            </a>
+                          )}
+                          {onDeleteClient && (
+                            <button
+                              type="button"
+                              className="btn-minus"
+                              title="Eliminar cliente del listado"
+                              aria-label={`Eliminar cliente ${c.name}`}
+                              onClick={() => setConfirmClient(c.name)}
+                            >
+                              −
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 )
               })

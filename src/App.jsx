@@ -1409,6 +1409,23 @@ function Dashboard({ user, onSignOut }) {
     notify('Producto eliminado')
   }
 
+  const handleDeleteClient = (clientNameToRemove) => {
+    const key = String(clientNameToRemove || '').trim().toLowerCase()
+    if (!key) return
+    vibrateSoft(10)
+    setState((prev) => {
+      const nextClients = { ...(prev.clients || {}) }
+      delete nextClients[key]
+      return {
+        ...prev,
+        clients: nextClients,
+        hiddenClients: { ...(prev.hiddenClients || {}), [key]: true },
+        pendingSync: true,
+      }
+    })
+    notify(`Cliente "${clientNameToRemove}" eliminado del listado`)
+  }
+
   const handleResetAccount = () => {
     vibrateSoft(14)
     setState((prev) => ({
@@ -2573,6 +2590,8 @@ function Dashboard({ user, onSignOut }) {
                   transactions={state.transactions}
                   orders={state.orders}
                   clients={state.clients || {}}
+                  hiddenClients={state.hiddenClients || {}}
+                  onDeleteClient={handleDeleteClient}
                 />
               </Suspense>
             </>

@@ -1460,6 +1460,9 @@ function Dashboard({ user, onSignOut }) {
       materials: {},
       products: {},
       transactions: [],
+      clients: {},
+      hiddenClients: {},
+      calendarNotes: {},
       splitConfig: { inversionPct: 40, gananciaPct: 60 },
       pendingSync: true,
     }))

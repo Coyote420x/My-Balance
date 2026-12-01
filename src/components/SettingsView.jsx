@@ -379,6 +379,8 @@ export default function SettingsView({
 
   return (
     <>
+      <div className="settings-desktop-grid">
+        <div className="settings-col">
       <div className="card" data-tour="config-temas">
         <h3 className="card-title">Temas</h3>
         <div className="card-sub">Elige la apariencia de My Balance</div>
@@ -630,7 +632,9 @@ export default function SettingsView({
           </label>
         </div>
       </div>
+        </div>
 
+        <div className="settings-col">
       <div className="card">
         <h3 className="card-title">Información personal</h3>
         <div className="card-sub">Datos vinculados a tu cuenta</div>
@@ -906,6 +910,8 @@ export default function SettingsView({
           >
             Eliminar cuenta
           </button>
+        </div>
+      </div>
         </div>
       </div>
 

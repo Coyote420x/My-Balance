@@ -2706,6 +2706,7 @@ function Dashboard({ user, onSignOut }) {
                 </div>
               </div>
 
+              <div className="finanzas-desktop-split">
               <form className="card" onSubmit={handleAddTransaction}>
                 <h3 className="card-title">Registrar Ingreso o Egreso</h3>
                 <label className="label">Tipo</label>
@@ -2826,6 +2827,7 @@ function Dashboard({ user, onSignOut }) {
                     </div>
                   ))
                 })()}
+              </div>
               </div>
             </>
           )}

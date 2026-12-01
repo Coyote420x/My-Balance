@@ -2465,3 +2465,52 @@ body,
     border-radius: 11px;
   }
 }
+
+
+/* Modular Desktop Layouts for Settings, Finanzas, Profile & Lists (PC >= 1024px) */
+.settings-desktop-grid,
+.finanzas-desktop-split {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .settings-desktop-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .settings-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .finanzas-desktop-split {
+    display: grid;
+    grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .finanzas-desktop-split > .card {
+    margin-bottom: 0;
+  }
+
+  .theme-modes {
+    max-width: 360px;
+  }
+
+  [data-tour="card-perfil"] {
+    max-width: 780px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .avatar-grid {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 84px));
+    gap: 12px;
+  }
+}

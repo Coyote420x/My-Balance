@@ -2447,11 +2447,23 @@ body,
     display: grid;
     grid-template-columns: minmax(350px, 415px) minmax(0, 1fr);
     gap: 18px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .panel-desktop-split > .card {
     margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  [data-tour="card-analitica"] > .grid-2 {
+    flex: 1;
+    align-items: stretch;
+  }
+
+  [data-tour="card-analitica"] > .grid-2 > .kpi-card {
+    display: flex;
+    flex-direction: column;
   }
 
   .cal-grid {

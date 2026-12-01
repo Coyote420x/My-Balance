@@ -2306,3 +2306,76 @@ body,
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(79, 70, 229, 0.42);
 }
+
+
+/* Help Guide Accordion Cards */
+.help-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-acc-item {
+  border-radius: 12px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.help-acc-item.open {
+  border-color: var(--primary);
+}
+
+.help-acc-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.help-acc-title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.help-acc-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.24s ease, color 0.2s ease;
+}
+
+.help-acc-item.open .help-acc-chevron {
+  transform: rotate(180deg);
+  color: var(--primary);
+}
+
+.help-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s ease;
+}
+
+.help-acc-item.open .help-acc-panel {
+  grid-template-rows: 1fr;
+}
+
+.help-acc-inner {
+  overflow: hidden;
+}
+
+.help-acc-body {
+  margin: 0;
+  padding: 0 13px 12px;
+  font-size: 12.5px;
+  line-height: 1.52;
+  color: var(--muted);
+}

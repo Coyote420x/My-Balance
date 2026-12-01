@@ -36,6 +36,7 @@ const AuthScreen = lazy(() => import('./components/AuthScreen'))
 const BalanceExportModal = lazy(() => import('./components/BalanceExportModal'))
 const CalendarNotes = lazy(() => import('./components/CalendarNotes'))
 const ExecutiveAnalytics = lazy(() => import('./components/ExecutiveAnalytics'))
+const HelpGuideModal = lazy(() => import('./components/HelpGuideModal'))
 const PermissionsModal = lazy(() => import('./components/PermissionsModal'))
 const ProfileView = lazy(() => import('./components/ProfileView'))
 const QuoteModal = lazy(() => import('./components/QuoteModal'))
@@ -2957,63 +2958,12 @@ function Dashboard({ user, onSignOut }) {
       )}
 
       {showHelpModal && (
-        <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowHelpModal(false))}>
-          <div
-            className="receipt-card"
-            style={{ maxWidth: 440, maxHeight: '86vh', overflowY: 'auto' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="card-title" style={{ marginBottom: 4 }}>Guía rápida de My Balance</h3>
-            <div className="card-sub" style={{ marginBottom: 12 }}>
-              Todo lo que necesitas saber para sacarle el máximo provecho
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5, lineHeight: 1.5 }}>
-              <div className="color-row" style={{ marginBottom: 0 }}>
-                <strong>1. Inventario e Insumos</strong>
-                <div className="muted">Crea tus insumos primero. Cada vez que agendes un pedido se descontarán automáticamente y recibirás una alerta roja cuando bajen del 30%.</div>
-              </div>
-              <div className="color-row" style={{ marginBottom: 0 }}>
-                <strong>2. Productos y Recetas</strong>
-                <div className="muted">Define precio, inversión, horas con minutos exactos (15/30/45m), descuentos e insumos. Puedes duplicar un producto con 1 toque para crear variantes.</div>
-              </div>
-              <div className="color-row" style={{ marginBottom: 0 }}>
-                <strong>3. Agendar Pedidos y Cronograma</strong>
-                <div className="muted">Puedes incluir varios productos en un solo pedido, marcarlo como prioritario o elegir fecha de inicio opcional. El sistema salta automáticamente días libres y festivos de tu país.</div>
-              </div>
-              <div className="color-row" style={{ marginBottom: 0 }}>
-                <strong>4. Finanzas Reales y Comprobantes</strong>
-                <div className="muted">El dinero recibido cubre primero tu inversión y el resto pasa a Ganancias Netas. Toca cualquier movimiento para descargar o compartir el comprobante con el nombre de tu empresa.</div>
-              </div>
-              <div className="color-row" style={{ marginBottom: 0 }}>
-                <strong>5. Temas, Complementos y Seguridad</strong>
-                <div className="muted">En Configuración puedes elegir temas Básicos, Premium o Custom, activar el complemento Al por mayor y proteger tu cuenta con clave de 4 dígitos o huella táctil.</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ width: '100%' }}
-                onClick={(e) =>
-                  suctionClose(e, () => {
-                    setShowHelpModal(false)
-                    setShowTutorial(true)
-                  })
-                }
-              >
-                Repetir tutorial guiado
-              </button>
-              <button
-                type="button"
-                className="btn btn-outline"
-                style={{ width: '100%' }}
-                onClick={(e) => suctionClose(e, () => setShowHelpModal(false))}
-              >
-                Entendido
-              </button>
-            </div>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <HelpGuideModal
+            onClose={() => setShowHelpModal(false)}
+            onStartTutorial={() => setShowTutorial(true)}
+          />
+        </Suspense>
       )}
 
       {showBalanceModal && (

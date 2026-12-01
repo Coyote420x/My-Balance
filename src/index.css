@@ -2496,7 +2496,7 @@ body,
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 18px;
-    align-items: stretch;
+    align-items: start;
   }
 
   .settings-col {
@@ -2504,12 +2504,6 @@ body,
     flex-direction: column;
     gap: 0;
     min-width: 0;
-    height: 100%;
-  }
-
-  .settings-col > .card:last-child {
-    flex: 1;
-    margin-bottom: 0;
   }
 
   .finanzas-desktop-split {

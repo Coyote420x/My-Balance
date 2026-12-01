@@ -2933,6 +2933,31 @@ function Dashboard({ user, onSignOut }) {
             navigateTo={navigateTo}
             isMobileNavOpen={isMobileNavOpen}
             closeMobileNav={() => setForceCloseNavSignal((n) => n + 1)}
+            hasMaterialModal={Boolean(materialModal)}
+            openMaterialModal={() =>
+              setMaterialModal({
+                id: null,
+                name: '',
+                unit: 'uds',
+                desc: '',
+                stock: '',
+                sufficientAmount: '',
+                restockAmount: '',
+              })
+            }
+            closeMaterialModal={() => setMaterialModal(null)}
+            hasProductModal={Boolean(productModal)}
+            openProductModal={() =>
+              setProductModal({
+                id: null,
+                name: '',
+                price: '',
+                investmentCost: '',
+                durationHours: '',
+                recipe: {},
+              })
+            }
+            closeProductModal={() => setProductModal(null)}
             showQuoteModal={showQuoteModal}
             setShowQuoteModal={setShowQuoteModal}
             showNewOrder={showNewOrder}
@@ -2941,6 +2966,7 @@ function Dashboard({ user, onSignOut }) {
               setShowNewOrder(true)
             }}
             closeNewOrder={() => setShowNewOrder(false)}
+            setScheduleViewMode={setScheduleViewMode}
           />
         </Suspense>
       )}
@@ -3309,6 +3335,7 @@ function Dashboard({ user, onSignOut }) {
         <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setMaterialModal(null))}>
           <form
             className="receipt-card"
+            data-tour="modal-material"
             style={{ maxWidth: 420, maxHeight: '90vh', overflowY: 'auto' }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveMaterial}
@@ -3422,6 +3449,7 @@ function Dashboard({ user, onSignOut }) {
         <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setProductModal(null))}>
           <form
             className="receipt-card"
+            data-tour="modal-product"
             style={{ maxWidth: 430, maxHeight: '90vh', overflowY: 'auto' }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveProduct}

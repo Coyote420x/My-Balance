@@ -31,7 +31,7 @@ export default function ProfileView({ user, avatarSrc, onSelectAvatar, notify })
   }
 
   return (
-    <div className="card">
+    <div className="card" data-tour="card-perfil">
       <div className="profile-hero">
         <img src={currentSrc} alt={fullName} className="profile-avatar-lg" />
         <h2 style={{ margin: '12px 0 2px', fontSize: 20, fontWeight: 800 }}>{fullName}</h2>

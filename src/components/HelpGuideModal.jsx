@@ -111,10 +111,10 @@ export default function HelpGuideModal({ onClose, onStartTutorial }) {
           Toca cualquier tarjeta para desplegar su explicación
         </div>
 
-        <div className="auth-tabs" style={{ marginBottom: 12 }}>
+        <div className="help-tabs" style={{ marginBottom: 12 }}>
           <button
             type="button"
-            className={`auth-tab ${section === 'guide' ? 'active' : ''}`}
+            className={`help-tab ${section === 'guide' ? 'active' : ''}`}
             onClick={() => {
               vibrateSoft(6)
               setSection('guide')
@@ -125,7 +125,7 @@ export default function HelpGuideModal({ onClose, onStartTutorial }) {
           </button>
           <button
             type="button"
-            className={`auth-tab ${section === 'faq' ? 'active' : ''}`}
+            className={`help-tab ${section === 'faq' ? 'active' : ''}`}
             onClick={() => {
               vibrateSoft(6)
               setSection('faq')

@@ -2121,45 +2121,48 @@ body,
   top: 0;
   z-index: 955;
   pointer-events: none;
-  border: 2.5px solid #818cf8;
+  border: 2.5px solid var(--primary);
   box-shadow:
-    0 0 0 4px rgba(99, 102, 241, 0.24),
-    0 0 26px rgba(99, 102, 241, 0.55);
+    0 0 0 4px color-mix(in srgb, var(--primary) 26%, transparent),
+    0 0 24px color-mix(in srgb, var(--primary) 52%, transparent);
   will-change: transform, width, height, border-radius;
   opacity: 0;
 }
 
 .tour-ring.interactive {
-  border-color: #34d399;
+  border-color: var(--primary);
   animation: tourPulseGlow 1.5s ease-in-out infinite;
 }
 
 @keyframes tourPulseGlow {
   0%, 100% {
     box-shadow:
-      0 0 0 4px rgba(16, 185, 129, 0.26),
-      0 0 24px rgba(16, 185, 129, 0.55);
+      0 0 0 4px color-mix(in srgb, var(--primary) 28%, transparent),
+      0 0 22px color-mix(in srgb, var(--primary) 55%, transparent);
   }
   50% {
     box-shadow:
-      0 0 0 10px rgba(16, 185, 129, 0.14),
-      0 0 34px rgba(16, 185, 129, 0.8);
+      0 0 0 11px color-mix(in srgb, var(--primary) 14%, transparent),
+      0 0 34px color-mix(in srgb, var(--primary) 78%, transparent);
   }
 }
 
 .tour-tooltip {
   position: fixed;
+  left: 14px;
+  right: 14px;
+  margin: 0 auto;
   z-index: 960;
-  width: calc(100vw - 28px);
-  max-width: 368px;
-  background: linear-gradient(160deg, #11162b 0%, #19203c 100%);
-  color: #f8fafc;
-  border: 1px solid rgba(165, 180, 252, 0.26);
+  width: auto;
+  max-width: 372px;
+  background: var(--card);
+  color: var(--text);
+  border: 1.5px solid color-mix(in srgb, var(--primary) 42%, var(--border));
   border-radius: 20px;
-  padding: 16px 18px;
+  padding: 15px 17px;
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.52),
-    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    0 22px 54px rgba(0, 0, 0, 0.36),
+    0 0 0 1px color-mix(in srgb, var(--primary) 16%, transparent);
   pointer-events: auto;
   will-change: transform, opacity;
 }
@@ -2169,26 +2172,26 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 .tour-step-badge {
   display: inline-block;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.9px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.22);
-  color: #c7d2fe;
-  border: 1px solid rgba(129, 140, 248, 0.3);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-sub));
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
 }
 
 .tour-skip-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
   padding: 2px 6px;
@@ -2198,35 +2201,35 @@ body,
 }
 
 .tour-skip-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  background: var(--surface-sub);
 }
 
 .tour-title {
-  margin: 0 0 6px;
-  font-size: 16.5px;
+  margin: 0 0 5px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.2px;
-  color: #ffffff;
+  color: var(--text);
 }
 
 .tour-desc {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #cbd5e1;
+  font-size: 12.8px;
+  line-height: 1.48;
+  color: var(--muted);
 }
 
 .tour-interactive-pill {
-  margin-top: 10px;
+  margin-top: 9px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 6px 11px;
   border-radius: 10px;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.34);
-  color: #6ee7b7;
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface-sub));
+  border: 1px solid color-mix(in srgb, var(--primary) 34%, var(--border));
+  color: var(--primary);
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -2235,15 +2238,15 @@ body,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 10px #34d399;
+  background: var(--primary);
+  box-shadow: 0 0 10px var(--primary);
   flex-shrink: 0;
 }
 
 .tour-footer {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2260,21 +2263,21 @@ body,
 .tour-counter {
   font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--muted);
 }
 
 .tour-progress-bar {
   width: 68px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--surface-sub);
   overflow: hidden;
 }
 
 .tour-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #6366f1, #34d399);
+  background: var(--primary-gradient, var(--primary));
   transition: width 0.28s ease;
 }
 
@@ -2285,9 +2288,9 @@ body,
 }
 
 .tour-btn-sec {
-  background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--surface-sub);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 11px;
   padding: 7px 12px;
   font-size: 12.5px;
@@ -2296,7 +2299,7 @@ body,
 }
 
 .tour-btn-pri {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: var(--primary-gradient, var(--primary));
   color: #ffffff;
   border: none;
   border-radius: 11px;
@@ -2304,7 +2307,49 @@ body,
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.42);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+/* Scroll invisible dentro de ventanas emergentes durante el tutorial */
+.tour-scrollable-modal {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  padding-bottom: 205px !important;
+}
+
+.tour-scrollable-modal::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Help Guide Theme-Aware Tabs & Accordion Cards */
+.help-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+}
+
+.help-tab {
+  border: none;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.help-tab.active {
+  background: var(--primary-gradient, var(--primary));
+  color: #ffffff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 

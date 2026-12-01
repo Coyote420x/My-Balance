@@ -1,14 +1,13 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { useLenis } from 'lenis/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { vibrateSoft } from '../lib/haptics'
 
 /**
  * Construye un path SVG con regla nonzero:
- * rectángulo exterior en sentido horario + recorte interior redondeado en sentido antihorario.
- * Funciona en el 100% de navegadores móviles y de escritorio manteniendo backdrop-filter: blur().
+ * rectángulo exterior horario + recorte interior redondeado antihorario.
  */
 function buildCutoutClipPath(vw, vh, x, y, w, h, r) {
   const outer = `M 0 0 L ${vw} 0 L ${vw} ${vh} L 0 ${vh} Z`
@@ -32,9 +31,9 @@ function buildSteps(isMobile) {
   const steps = [
     {
       id: 'welcome',
-      badge: 'GUÍA INTERACTIVA · 1 MIN',
+      badge: 'GUÍA INTERACTIVA',
       title: 'Bienvenido a My Balance',
-      desc: 'Recorre paso a paso cómo organizar tus insumos, productos, cotizaciones, pedidos y finanzas reales sin crear datos de prueba.',
+      desc: 'Te mostraremos paso a paso cómo crear insumos, productos, cotizaciones, pedidos, cronograma Gantt, finanzas y personalización sin alterar tus datos.',
       selector: null,
       shape: 'rect',
       tab: 'panel',
@@ -44,23 +43,25 @@ function buildSteps(isMobile) {
           id: 'nav-home',
           badge: 'MENÚ PRINCIPAL',
           title: 'La Casita: todo a un pulgar',
-          desc: 'Este es tu menú principal. Tócalo ahora para desplegar todas tus secciones ordenadas ergonómicamente.',
+          desc: 'Este es tu menú principal. Tócalo ahora para desplegar todas tus secciones cerca de tu dedo.',
           selector: '[data-tour="fab-home"]',
           shape: 'circle',
           pad: 8,
           tab: 'panel',
+          tooltipPlace: 'above',
           interactive: true,
           interactiveHint: 'Toca el botón iluminado para abrir el menú',
         }
       : {
           id: 'nav-desktop',
           badge: 'MENÚ PRINCIPAL',
-          title: 'Navegación rápida',
-          desc: 'Desde esta barra lateral cambias al instante entre Panel, Producción, Finanzas, Inventario, Productos y Configuración.',
+          title: 'Navegación principal',
+          desc: 'Desde esta barra lateral te mueves al instante entre Panel, Producción, Finanzas, Inventario, Productos, Configuración y Perfil.',
           selector: '[data-tour="desktop-nav"]',
           shape: 'rect',
           pad: 8,
           tab: 'panel',
+          tooltipPlace: 'below',
         },
   ]
 
@@ -68,38 +69,70 @@ function buildSteps(isMobile) {
     steps.push({
       id: 'nav-capsule',
       badge: 'ORDEN ERGONÓMICO',
-      title: 'Tus secciones más usadas abajo',
-      desc: 'De abajo hacia arriba tienes Panel, Producción, Finanzas, Inventario, Productos, Configuración y Perfil para no estirar el dedo.',
+      title: 'Secciones de abajo hacia arriba',
+      desc: 'Lo que más usas queda abajo cerca del pulgar: Panel, Producción, Finanzas, Inventario, Productos, Configuración y Perfil.',
       selector: '[data-tour="fab-pill"]',
       shape: 'rect',
       pad: 10,
       tab: 'panel',
-      preferTopTooltip: true,
+      tooltipPlace: 'above',
     })
   }
 
   steps.push(
     {
-      id: 'inventario',
-      badge: 'PASO 1 · EMPIEZA AQUÍ',
-      title: '1. Registra tus Insumos',
-      desc: 'Primero crea tus materiales con su cantidad actual y suficiente. Cuando un insumo baje del 30%, recibirás una alerta roja automática.',
+      id: 'inventario-btn',
+      badge: 'PASO 1 · INVENTARIO',
+      title: '1. Agrega tus Insumos primero',
+      desc: 'Todo empieza aquí. Toca este botón para ver el formulario donde registras tus materiales, stock actual y alertas del 30%.',
       selector: '[data-tour="btn-add-material"]',
       shape: 'rect',
       pad: 8,
       tab: 'inventario',
       scrollTop: true,
+      tooltipPlace: 'below',
+      interactive: true,
+      interactiveHint: 'Toca + Agregar insumo para abrirlo',
     },
     {
-      id: 'productos',
+      id: 'inventario-modal',
+      badge: 'FORMULARIO DE INSUMO',
+      title: 'Control automático de stock',
+      desc: 'Define nombre, unidad de medida, stock actual, cantidad suficiente y paquete estándar de reposición. Cuando baje del 30%, te avisará en rojo.',
+      selector: '[data-tour="modal-material"]',
+      shape: 'rect',
+      pad: 6,
+      tab: 'inventario',
+      tooltipPlace: 'dock-bottom',
+      allowScrollInside: true,
+      scrollHint: 'Desliza la ventana hacia arriba o abajo para ver todo',
+    },
+    {
+      id: 'productos-btn',
       badge: 'PASO 2 · CATÁLOGO',
       title: '2. Crea tus Productos y Recetas',
-      desc: 'Define precio, inversión, horas productivas y los insumos que consume cada producto para que se descuenten solos en cada pedido.',
+      desc: 'Ahora toca este botón para ver cómo configurar precio, inversión, tiempo productivo y los insumos que consume cada producto.',
       selector: '[data-tour="btn-add-product"]',
       shape: 'rect',
       pad: 8,
       tab: 'productos',
       scrollTop: true,
+      tooltipPlace: 'below',
+      interactive: true,
+      interactiveHint: 'Toca + Agregar producto para abrirlo',
+    },
+    {
+      id: 'productos-modal',
+      badge: 'FORMULARIO DE PRODUCTO',
+      title: 'Precios, tiempos y recetas',
+      desc: 'Aquí defines precio, inversión, horas con minutos exactos, descuentos y los insumos que se descontarán solos en cada pedido.',
+      selector: '[data-tour="modal-product"]',
+      shape: 'rect',
+      pad: 6,
+      tab: 'productos',
+      tooltipPlace: 'dock-bottom',
+      allowScrollInside: true,
+      scrollHint: 'Desliza la ventana hacia arriba o abajo para ver todo',
     },
     {
       id: 'cotizacion-btn',
@@ -111,6 +144,7 @@ function buildSteps(isMobile) {
       pad: 8,
       tab: 'panel',
       scrollTop: true,
+      tooltipPlace: isMobile ? 'above' : 'below',
       interactive: true,
       interactiveHint: 'Toca el botón de Cotización para verlo',
     },
@@ -118,93 +152,150 @@ function buildSteps(isMobile) {
       id: 'cotizacion-modal',
       badge: 'ENVÍO A WHATSAPP',
       title: 'Cotiza con abono y fecha',
-      desc: 'Suma uno o varios productos, define el abono para asegurar el pedido y la fecha estimada de entrega, listo para compartir en WhatsApp.',
+      desc: 'Suma varios productos, elige el abono para asegurar el pedido y la fecha estimada de entrega para compartirlo directo en WhatsApp.',
       selector: '[data-tour="modal-quote"]',
       shape: 'rect',
       pad: 6,
       tab: 'panel',
-      dockBottom: true,
+      tooltipPlace: 'dock-bottom',
+      allowScrollInside: true,
+      scrollHint: 'Desliza la ventana para revisar hasta abajo',
     },
     {
       id: 'nuevo-pedido-btn',
       badge: 'PASO 4 · AGENDAR',
       title: '4. Agendar Nuevo Pedido',
-      desc: 'Cuando el cliente confirme su compra, toca este botón para agendarlo en tu cola automática.',
+      desc: 'Cuando el cliente confirme su compra, toca este botón para registrar el pedido en tu cola automática.',
       selector: isMobile ? '[data-tour="fab-new-order"]' : '[data-tour="desktop-new-order"]',
       shape: isMobile ? 'circle' : 'rect',
       pad: 8,
       tab: 'panel',
       scrollTop: true,
+      tooltipPlace: isMobile ? 'above' : 'below',
       interactive: true,
       interactiveHint: 'Toca Nuevo Pedido para abrir la ventana',
     },
     {
       id: 'nuevo-pedido-modal',
       badge: 'PEDIDOS MULTIPRODUCTO',
-      title: 'Registra todo en un solo paso',
-      desc: 'Elige cliente (o selecciónalo de tus recurrentes), agrega varios productos, registra el abono y define si es prioritario o con fecha de inicio.',
+      title: 'Todo en un solo pedido',
+      desc: 'Selecciona clientes recurrentes con WhatsApp, agrega varios productos, registra el abono recibido y define prioridad o fecha de inicio opcional.',
       selector: '[data-tour="modal-new-order"]',
       shape: 'rect',
       pad: 6,
       tab: 'panel',
-      dockBottom: true,
+      tooltipPlace: 'dock-bottom',
+      allowScrollInside: true,
+      scrollHint: 'Desliza la ventana para revisar todos los campos',
     },
     {
-      id: 'cronograma',
-      badge: 'PASO 5 · PRODUCCIÓN',
-      title: '5. Cronograma Automático',
-      desc: 'Calcula fechas y horas exactas en vista Lista o Gantt respetando tus descansos y días libres. Con el lápiz ajustas tu horario laboral.',
+      id: 'cronograma-lista',
+      badge: 'PASO 5 · CRONOGRAMA',
+      title: '5. Cronograma en vista Lista',
+      desc: 'Organiza automáticamente tu cola de pedidos respetando tu horario laboral y descansos. Con el lápiz ajustas tus horas y días libres.',
       selector: '[data-tour="card-cronograma"]',
       shape: 'rect',
       pad: 6,
       tab: 'panel',
       scrollToTarget: true,
+      tooltipPlace: 'below',
+    },
+    {
+      id: 'cronograma-gantt',
+      badge: 'DIAGRAMA DE TIEMPO',
+      title: 'Vista Gantt del Cronograma',
+      desc: 'Cambia a Gantt cuando quieras ver visualmente en bloques qué días y horas ocupa cada pedido en tu línea de producción.',
+      selector: '[data-tour="card-cronograma"]',
+      shape: 'rect',
+      pad: 6,
+      tab: 'panel',
+      scrollToTarget: true,
+      tooltipPlace: 'below',
     },
     {
       id: 'calendario',
       badge: 'ORGANIZACIÓN DIARIA',
       title: '6. Calendario y Anotaciones',
-      desc: 'Consulta los festivos oficiales de tu país, visualiza las entregas del mes y guarda notas o recordatorios en cualquier fecha.',
+      desc: 'Consulta los festivos oficiales de tu país, identifica entregas del mes y guarda notas o recordatorios tocando cualquier día.',
       selector: '[data-tour="card-calendario"]',
       shape: 'rect',
       pad: 6,
       tab: 'panel',
       scrollToTarget: true,
-      dockBottom: true,
+      tooltipPlace: 'below',
     },
     {
       id: 'analitica',
       badge: 'ALTO NIVEL EJECUTIVO',
       title: '7. Rendimiento y Mejores Clientes',
-      desc: 'Revisa cuánto has ganado por semana, mes o año. Toca la gráfica, Productos más vendidos o Mejores clientes para ampliarlos a pantalla completa.',
+      desc: 'Analiza tus ingresos por semana, mes o año. Toca la gráfica, Productos más vendidos o Mejores clientes para ampliarlos a pantalla completa.',
       selector: '[data-tour="card-analitica"]',
       shape: 'rect',
       pad: 6,
       tab: 'panel',
       scrollToTarget: true,
-      dockBottom: true,
+      tooltipPlace: 'above',
     },
     {
       id: 'finanzas',
       badge: 'DINERO REAL',
       title: '8. Inversión, Ganancias y Balance',
-      desc: 'Tus ingresos cubren primero tu inversión y el resto va a Ganancias Netas. Toca cualquier movimiento para su comprobante oficial o exporta tu Balance en Producción.',
+      desc: 'Cada ingreso cubre primero tu inversión y el resto suma a Ganancias Netas. Toca cualquier movimiento para su comprobante oficial y exporta tu Balance desde Producción.',
       selector: '[data-tour="finanzas-kpis"]',
       shape: 'rect',
       pad: 6,
       tab: 'finanzas',
       scrollTop: true,
+      tooltipPlace: 'below',
+    },
+    {
+      id: 'config-temas',
+      badge: 'CONFIGURACIÓN · TEMAS',
+      title: '9. Personaliza tu apariencia',
+      desc: 'Elige entre Claro, Oscuro, Automático, 13 Temas Básicos, Temas Premium o crea tu propia combinación en Custom.',
+      selector: '[data-tour="config-temas"]',
+      shape: 'rect',
+      pad: 6,
+      tab: 'configuracion',
+      scrollTop: true,
+      tooltipPlace: 'below',
+    },
+    {
+      id: 'config-extras',
+      badge: 'CONFIGURACIÓN · EXTRAS',
+      title: 'Complementos y Seguridad',
+      desc: 'Activa ventas Al por mayor, protege tu cuenta con Clave de 4 dígitos o Huella táctil, revisa notificaciones o restablece datos si lo necesitas.',
+      selector: '[data-tour="config-seguridad"]',
+      shape: 'rect',
+      pad: 6,
+      tab: 'configuracion',
+      scrollToTarget: true,
+      tooltipPlace: 'above',
+    },
+    {
+      id: 'perfil',
+      badge: 'TU IDENTIDAD',
+      title: '10. Perfil y Foto',
+      desc: 'En Perfil ves los datos de tu empresa y puedes elegir entre 34 avatares o subir tu propia foto desde la galería.',
+      selector: '[data-tour="card-perfil"]',
+      shape: 'rect',
+      pad: 6,
+      tab: 'perfil',
+      scrollTop: true,
+      tooltipPlace: 'dock-bottom',
+      allowScrollInside: true,
     },
     {
       id: 'ayuda-final',
       badge: 'TODO LISTO',
-      title: 'Configuración y Ayuda (?)',
-      desc: 'En Configuración podrás elegir temas, activar ventas al por mayor o bloquear la app con clave/huella. Toca siempre este botón (?) si deseas repetir este tutorial.',
+      title: 'Centro de Ayuda (?) siempre a mano',
+      desc: 'Cuando quieras consultar la guía desplegable, resolver dudas frecuentes o repetir este tutorial, toca este botón de ayuda (?).',
       selector: '[data-tour="btn-help"]',
       shape: 'circle',
       pad: 8,
       tab: 'panel',
       scrollTop: true,
+      tooltipPlace: 'below',
     }
   )
 
@@ -218,11 +309,18 @@ export default function SpotlightTutorial({
   navigateTo,
   isMobileNavOpen,
   closeMobileNav,
+  hasMaterialModal,
+  openMaterialModal,
+  closeMaterialModal,
+  hasProductModal,
+  openProductModal,
+  closeProductModal,
   showQuoteModal,
   setShowQuoteModal,
   showNewOrder,
   openNewOrder,
   closeNewOrder,
+  setScheduleViewMode,
 }) {
   const lenis = useLenis()
   const [isMobile, setIsMobile] = useState(() =>
@@ -231,6 +329,7 @@ export default function SpotlightTutorial({
   const steps = useMemo(() => buildSteps(isMobile), [isMobile])
   const [stepIdx, setStepIdx] = useState(0)
   const [holeBox, setHoleBox] = useState({ x: 0, y: 0, w: 0, h: 0, r: 0, hasTarget: false })
+  const [tipHeight, setTipHeight] = useState(210)
 
   const rootRef = useRef(null)
   const backdropRef = useRef(null)
@@ -238,7 +337,6 @@ export default function SpotlightTutorial({
   const tooltipRef = useRef(null)
   const closingRef = useRef(false)
 
-  // Proxy animado con GSAP para interpolar x, y, w, h, r a 60fps
   const proxyRef = useRef({
     x: typeof window !== 'undefined' ? window.innerWidth / 2 : 195,
     y: typeof window !== 'undefined' ? window.innerHeight / 2 : 420,
@@ -257,6 +355,13 @@ export default function SpotlightTutorial({
   }, [active])
 
   const currentStep = steps[Math.min(stepIdx, steps.length - 1)]
+
+  // Medir la altura real de la tarjeta explicativa en cada paso para evitar recortes
+  useLayoutEffect(() => {
+    if (!active || !tooltipRef.current) return
+    const h = tooltipRef.current.offsetHeight
+    if (h > 40) setTipHeight(h)
+  }, [active, stepIdx, currentStep?.id])
 
   const syncDomVisuals = useCallback(() => {
     const vw = window.innerWidth || 390
@@ -282,51 +387,46 @@ export default function SpotlightTutorial({
 
   const scrollSmoothlyTop = useCallback(() => {
     if (lenis) {
-      lenis.scrollTo(0, { duration: 0.5 })
+      lenis.scrollTo(0, { duration: 0.48 })
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }, [lenis])
 
   const scrollSmoothlyToEl = useCallback(
-    (el) => {
+    (el, place = 'below') => {
       if (!el) return
-      const rect = el.getBoundingClientRect()
-      const vh = window.innerHeight || 844
-      if (rect.top >= 74 && rect.bottom <= vh - 120) return
+      // Si la tarjeta explicativa va ARRIBA, desplazamos el elemento hacia la parte inferior dejando espacio libre arriba.
+      // Si va ABAJO, lo alineamos cerca de la parte superior (debajo del topbar) dejando espacio libre abajo.
+      const offset = place === 'above' ? -(tipHeight + 36) : -74
       if (lenis) {
-        lenis.scrollTo(el, { offset: -78, duration: 0.6 })
+        lenis.scrollTo(el, { offset, duration: 0.56 })
       } else {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        const y = el.getBoundingClientRect().top + window.scrollY + offset
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' })
       }
     },
-    [lenis]
+    [lenis, tipHeight]
   )
 
-  // Preparar estado de vistas y modales al entrar en cada paso
+  // Preparar vistas, modales y vista Lista/Gantt al entrar en cada paso
   useEffect(() => {
     if (!active || !currentStep) return
 
-    // Limpiar modales que no corresponden al paso actual
-    if (currentStep.id !== 'cotizacion-modal' && showQuoteModal) {
-      setShowQuoteModal(false)
-    }
-    if (currentStep.id !== 'nuevo-pedido-modal' && showNewOrder) {
-      closeNewOrder()
-    }
-    if (currentStep.id !== 'nav-capsule' && isMobileNavOpen) {
-      closeMobileNav()
-    }
+    if (currentStep.id !== 'inventario-modal' && hasMaterialModal) closeMaterialModal()
+    if (currentStep.id !== 'productos-modal' && hasProductModal) closeProductModal()
+    if (currentStep.id !== 'cotizacion-modal' && showQuoteModal) setShowQuoteModal(false)
+    if (currentStep.id !== 'nuevo-pedido-modal' && showNewOrder) closeNewOrder()
+    if (currentStep.id !== 'nav-capsule' && isMobileNavOpen) closeMobileNav()
 
-    // Abrir modales si el usuario navegó con Siguiente/Anterior directo al paso del modal
-    if (currentStep.id === 'cotizacion-modal' && !showQuoteModal) {
-      setShowQuoteModal(true)
-    }
-    if (currentStep.id === 'nuevo-pedido-modal' && !showNewOrder) {
-      openNewOrder()
-    }
+    if (currentStep.id === 'inventario-modal' && !hasMaterialModal) openMaterialModal()
+    if (currentStep.id === 'productos-modal' && !hasProductModal) openProductModal()
+    if (currentStep.id === 'cotizacion-modal' && !showQuoteModal) setShowQuoteModal(true)
+    if (currentStep.id === 'nuevo-pedido-modal' && !showNewOrder) openNewOrder()
 
-    // Cambiar pestaña automáticamente si hace falta
+    if (currentStep.id === 'cronograma-lista') setScheduleViewMode?.('lista')
+    if (currentStep.id === 'cronograma-gantt') setScheduleViewMode?.('gantt')
+
     if (currentStep.tab && tab !== currentStep.tab) {
       navigateTo(currentStep.tab)
     }
@@ -339,19 +439,23 @@ export default function SpotlightTutorial({
     currentStep?.id, // eslint-disable-line react-hooks/exhaustive-deps
   ])
 
-  // Auto-avance en pasos interactivos únicamente cuando el estado pasa de cerrado -> abierto en este paso
-  const prevInteractiveFlagsRef = useRef({
+  // Auto-avance en pasos interactivos (solo en transición real cerrado -> abierto)
+  const prevFlagsRef = useRef({
     nav: isMobileNavOpen,
+    mat: hasMaterialModal,
+    prod: hasProductModal,
     quote: showQuoteModal,
     order: showNewOrder,
     stepId: currentStep?.id,
   })
 
   useEffect(() => {
-    const prev = prevInteractiveFlagsRef.current
+    const prev = prevFlagsRef.current
     const sameStep = prev.stepId === currentStep?.id
-    prevInteractiveFlagsRef.current = {
+    prevFlagsRef.current = {
       nav: isMobileNavOpen,
+      mat: hasMaterialModal,
+      prod: hasProductModal,
       quote: showQuoteModal,
       order: showNewOrder,
       stepId: currentStep?.id,
@@ -360,14 +464,27 @@ export default function SpotlightTutorial({
 
     if (currentStep.id === 'nav-home' && !prev.nav && isMobileNavOpen) {
       setStepIdx((i) => Math.min(steps.length - 1, i + 1))
+    } else if (currentStep.id === 'inventario-btn' && !prev.mat && hasMaterialModal) {
+      setStepIdx((i) => Math.min(steps.length - 1, i + 1))
+    } else if (currentStep.id === 'productos-btn' && !prev.prod && hasProductModal) {
+      setStepIdx((i) => Math.min(steps.length - 1, i + 1))
     } else if (currentStep.id === 'cotizacion-btn' && !prev.quote && showQuoteModal) {
       setStepIdx((i) => Math.min(steps.length - 1, i + 1))
     } else if (currentStep.id === 'nuevo-pedido-btn' && !prev.order && showNewOrder) {
       setStepIdx((i) => Math.min(steps.length - 1, i + 1))
     }
-  }, [active, currentStep, isMobileNavOpen, showQuoteModal, showNewOrder, steps.length])
+  }, [
+    active,
+    currentStep,
+    isMobileNavOpen,
+    hasMaterialModal,
+    hasProductModal,
+    showQuoteModal,
+    showNewOrder,
+    steps.length,
+  ])
 
-  // Localizar el elemento objetivo, hacer scroll suave con Lenis y animar el recorte con GSAP
+  // Localizar elemento, habilitar scroll invisible en modales y animar recorte con GSAP
   useEffect(() => {
     if (!active || !currentStep) return
 
@@ -375,6 +492,7 @@ export default function SpotlightTutorial({
     let attempts = 0
     let scrolledOnce = false
     let activeTween = null
+    let scrollableEl = null
 
     const computeTargetBox = (el) => {
       const vw = window.innerWidth || 390
@@ -408,7 +526,7 @@ export default function SpotlightTutorial({
       }
     }
 
-    const animateToBox = (box, duration = 0.4) => {
+    const animateToBox = (box, duration = 0.38) => {
       if (activeTween) activeTween.kill()
       activeTween = gsap.to(proxyRef.current, {
         x: box.x,
@@ -426,9 +544,16 @@ export default function SpotlightTutorial({
     if (!currentStep.selector) {
       const vw = window.innerWidth || 390
       const vh = window.innerHeight || 844
-      animateToBox({ x: vw / 2, y: vh / 2, w: 0, h: 0, r: 24 }, 0.34)
+      animateToBox({ x: vw / 2, y: vh / 2, w: 0, h: 0, r: 24 }, 0.32)
       return () => {
         if (activeTween) activeTween.kill()
+      }
+    }
+
+    const applyScrollableClass = (el) => {
+      if (currentStep.allowScrollInside && el && el.classList) {
+        scrollableEl = el
+        el.classList.add('tour-scrollable-modal')
       }
     }
 
@@ -437,32 +562,31 @@ export default function SpotlightTutorial({
       if (el) {
         const r = el.getBoundingClientRect()
         if (r.width > 0 && r.height > 0) {
+          applyScrollableClass(el)
           if (currentStep.scrollToTarget && !scrolledOnce) {
             scrolledOnce = true
-            scrollSmoothlyToEl(el)
+            scrollSmoothlyToEl(el, currentStep.tooltipPlace || 'below')
           }
           const nextBox = computeTargetBox(el)
-          animateToBox(nextBox, attempts === 0 ? 0.42 : 0.24)
+          animateToBox(nextBox, attempts === 0 ? 0.4 : 0.22)
+          return
         }
-      } else if (attempts < 45) {
+      }
+      if (attempts < 48) {
         attempts += 1
         rafId = requestAnimationFrame(pollAndTrack)
-        return
       }
     }
 
-    // Dar un pequeño margen cuando hay cambio de sección o apertura de cápsula/modal
-    const timer = setTimeout(() => {
-      pollAndTrack()
-    }, 90)
+    const timer = setTimeout(pollAndTrack, 95)
 
-    // Re-sincronizar suavemente durante scroll de Lenis o redimensionado
     const handleViewportShift = () => {
       if (!currentStep.selector) return
       const el = document.querySelector(currentStep.selector)
       if (!el) return
       const r = el.getBoundingClientRect()
       if (r.width <= 0 || r.height <= 0) return
+      applyScrollableClass(el)
       const nextBox = computeTargetBox(el)
       animateToBox(nextBox, 0.12)
     }
@@ -470,22 +594,22 @@ export default function SpotlightTutorial({
     window.addEventListener('scroll', handleViewportShift, { passive: true })
     window.addEventListener('resize', handleViewportShift)
 
-    // Muestreos adicionales tras terminar animaciones de sección/modal y desaceleración de Lenis
-    const settleTimer = setTimeout(handleViewportShift, 420)
-    const settleTimer2 = setTimeout(handleViewportShift, 720)
+    const settleTimer1 = setTimeout(handleViewportShift, 420)
+    const settleTimer2 = setTimeout(handleViewportShift, 740)
 
     return () => {
       clearTimeout(timer)
-      clearTimeout(settleTimer)
+      clearTimeout(settleTimer1)
       clearTimeout(settleTimer2)
       cancelAnimationFrame(rafId)
       if (activeTween) activeTween.kill()
+      if (scrollableEl) scrollableEl.classList.remove('tour-scrollable-modal')
       window.removeEventListener('scroll', handleViewportShift)
       window.removeEventListener('resize', handleViewportShift)
     }
   }, [active, currentStep, scrollSmoothlyToEl, syncDomVisuals])
 
-  // Animación GSAP de entrada inicial del overlay y transición de la tarjeta explicativa en cada paso
+  // Animación GSAP de entrada (solo opacity/scale/y sin romper el centrado horizontal CSS)
   useGSAP(
     () => {
       if (!active) return
@@ -493,14 +617,14 @@ export default function SpotlightTutorial({
         gsap.fromTo(
           rootRef.current,
           { opacity: 0 },
-          { opacity: 1, duration: 0.3, ease: 'power2.out' }
+          { opacity: 1, duration: 0.28, ease: 'power2.out' }
         )
       }
       if (tooltipRef.current) {
         gsap.fromTo(
           tooltipRef.current,
-          { opacity: 0, y: 12, scale: 0.97 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'power3.out', force3D: true }
+          { opacity: 0, y: 10, scale: 0.97 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: 'power3.out', force3D: true }
         )
       }
     },
@@ -511,16 +635,19 @@ export default function SpotlightTutorial({
     if (closingRef.current) return
     closingRef.current = true
     vibrateSoft(10)
+    closeMaterialModal()
+    closeProductModal()
     setShowQuoteModal(false)
     closeNewOrder()
     closeMobileNav()
+    setScheduleViewMode?.('lista')
     if (tab !== 'panel') navigateTo('panel')
     scrollSmoothlyTop()
 
     if (rootRef.current) {
       gsap.to(rootRef.current, {
         opacity: 0,
-        duration: 0.24,
+        duration: 0.22,
         ease: 'power2.in',
         onComplete: () => {
           closingRef.current = false
@@ -531,7 +658,18 @@ export default function SpotlightTutorial({
       closingRef.current = false
       onClose()
     }
-  }, [closeMobileNav, closeNewOrder, navigateTo, onClose, scrollSmoothlyTop, setShowQuoteModal, tab])
+  }, [
+    closeMaterialModal,
+    closeMobileNav,
+    closeNewOrder,
+    closeProductModal,
+    navigateTo,
+    onClose,
+    scrollSmoothlyTop,
+    setScheduleViewMode,
+    setShowQuoteModal,
+    tab,
+  ])
 
   const handleNext = () => {
     vibrateSoft(8)
@@ -539,10 +677,16 @@ export default function SpotlightTutorial({
       finishAndClose()
       return
     }
-    // Si el usuario pulsa "Siguiente" en un paso interactivo sin haber tocado el botón, ejecutamos la acción o saltamos limpio
     if (currentStep.id === 'nav-home' && !isMobileNavOpen) {
-      // Saltar el sub-paso de la cápsula si decidió darle Siguiente directo
       setStepIdx((i) => Math.min(steps.length - 1, i + 2))
+      return
+    }
+    if (currentStep.id === 'inventario-btn' && !hasMaterialModal) {
+      openMaterialModal()
+      return
+    }
+    if (currentStep.id === 'productos-btn' && !hasProductModal) {
+      openProductModal()
       return
     }
     if (currentStep.id === 'cotizacion-btn' && !showQuoteModal) {
@@ -559,13 +703,11 @@ export default function SpotlightTutorial({
   const handlePrev = () => {
     vibrateSoft(8)
     if (stepIdx <= 0) return
-    if (currentStep.id === 'nav-capsule') {
-      closeMobileNav()
-    } else if (currentStep.id === 'cotizacion-modal') {
-      setShowQuoteModal(false)
-    } else if (currentStep.id === 'nuevo-pedido-modal') {
-      closeNewOrder()
-    }
+    if (currentStep.id === 'nav-capsule') closeMobileNav()
+    else if (currentStep.id === 'inventario-modal') closeMaterialModal()
+    else if (currentStep.id === 'productos-modal') closeProductModal()
+    else if (currentStep.id === 'cotizacion-modal') setShowQuoteModal(false)
+    else if (currentStep.id === 'nuevo-pedido-modal') closeNewOrder()
     setStepIdx((i) => Math.max(0, i - 1))
   }
 
@@ -573,45 +715,38 @@ export default function SpotlightTutorial({
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390
   const vh = typeof window !== 'undefined' ? window.innerHeight : 844
+  const M = 14
+  const G = 14
+  const safeTipH = Math.min(tipHeight || 205, vh - M * 2)
 
-  // Posicionamiento inteligente de la tarjeta explicativa para no tapar el botón iluminado
-  let tooltipStyle = {}
-  if (!holeBox.hasTarget) {
-    tooltipStyle = {
-      left: '50%',
-      top: '50%',
-      transform: 'translate(-50%, -50%)',
-    }
-  } else if (currentStep.preferTopTooltip) {
-    tooltipStyle = {
-      left: '50%',
-      top: 18,
-      transform: 'translateX(-50%)',
-    }
-  } else if (currentStep.dockBottom) {
-    tooltipStyle = {
-      left: '50%',
-      bottom: 16,
-      transform: 'translateX(-50%)',
-    }
-  } else {
-    const spaceBelow = vh - (holeBox.y + holeBox.h) - 18
-    const spaceAbove = holeBox.y - 18
-    if (spaceBelow >= 210 || spaceBelow >= spaceAbove) {
-      tooltipStyle = {
-        left: '50%',
-        top: Math.min(vh - 220, Math.max(16, holeBox.y + holeBox.h + 16)),
-        transform: 'translateX(-50%)',
-      }
+  // Cálculo exacto de `top` (nunca se corta ni arriba ni abajo, y respeta arriba/abajo por paso)
+  let computedTop = Math.round((vh - safeTipH) / 2)
+  if (holeBox.hasTarget) {
+    const place = currentStep.tooltipPlace || 'auto'
+    const belowTop = holeBox.y + holeBox.h + G
+    const aboveTop = holeBox.y - safeTipH - G
+    const fitsBelow = belowTop + safeTipH <= vh - M
+    const fitsAbove = aboveTop >= M
+
+    if (place === 'dock-bottom') {
+      computedTop = vh - safeTipH - M
+    } else if (place === 'below') {
+      if (fitsBelow) computedTop = belowTop
+      else if (fitsAbove) computedTop = aboveTop
+      else computedTop = vh - safeTipH - M
+    } else if (place === 'above') {
+      if (fitsAbove) computedTop = aboveTop
+      else if (fitsBelow) computedTop = belowTop
+      else computedTop = M
     } else {
-      tooltipStyle = {
-        left: '50%',
-        bottom: Math.max(16, vh - holeBox.y + 16),
-        transform: 'translateX(-50%)',
-      }
+      const spaceBelow = vh - (holeBox.y + holeBox.h)
+      const spaceAbove = holeBox.y
+      computedTop = spaceBelow >= spaceAbove ? belowTop : aboveTop
     }
+    computedTop = Math.max(M, Math.min(vh - safeTipH - M, Math.round(computedTop)))
   }
 
+  const holeAllowsPointer = (currentStep.interactive || currentStep.allowScrollInside) && holeBox.hasTarget
   const isFirst = stepIdx === 0
   const isLast = stepIdx === steps.length - 1
 
@@ -620,8 +755,8 @@ export default function SpotlightTutorial({
       {/* Fondo oscuro + blur con recorte luminoso animado por GSAP */}
       <div ref={backdropRef} className="tour-backdrop" />
 
-      {/* Escudo de toques: en pasos interactivos deja libre únicamente el área recortada */}
-      {currentStep.interactive && holeBox.hasTarget ? (
+      {/* Escudo de toques: deja libre el área recortada cuando el paso es interactivo o desplazable */}
+      {holeAllowsPointer ? (
         <>
           <div
             className="tour-guard"
@@ -659,15 +794,15 @@ export default function SpotlightTutorial({
         <div className="tour-guard" style={{ inset: 0 }} />
       )}
 
-      {/* Anillo luminoso pulsante alrededor del elemento destacado */}
+      {/* Anillo luminoso adaptado al color del tema activo */}
       <div
         ref={ringRef}
         className={`tour-ring ${currentStep.interactive ? 'interactive' : ''}`}
         aria-hidden="true"
       />
 
-      {/* Tarjeta ejecutiva de explicación */}
-      <div ref={tooltipRef} className="tour-tooltip" style={tooltipStyle}>
+      {/* Tarjeta explicativa adaptada al tema activo */}
+      <div ref={tooltipRef} className="tour-tooltip" style={{ top: computedTop }}>
         <div className="tour-tooltip-top">
           <span className="tour-step-badge">{currentStep.badge}</span>
           <button
@@ -690,7 +825,13 @@ export default function SpotlightTutorial({
           </div>
         )}
 
-        {/* Barra de progreso y controles */}
+        {!currentStep.interactive && currentStep.scrollHint && (
+          <div className="tour-interactive-pill">
+            <span className="tour-interactive-dot" />
+            <span>{currentStep.scrollHint}</span>
+          </div>
+        )}
+
         <div className="tour-footer">
           <div className="tour-progress-wrap">
             <span className="tour-counter">

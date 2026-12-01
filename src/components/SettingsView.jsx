@@ -376,7 +376,7 @@ export default function SettingsView({
 
   return (
     <>
-      <div className="card">
+      <div className="card" data-tour="config-temas">
         <h3 className="card-title">Temas</h3>
         <div className="card-sub">Elige la apariencia de My Balance</div>
 
@@ -603,7 +603,7 @@ export default function SettingsView({
         )}
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="config-complementos">
         <h3 className="card-title">Complementos</h3>
         <div className="card-sub">Activa funciones avanzadas solo cuando tu negocio las necesite</div>
 
@@ -640,7 +640,7 @@ export default function SettingsView({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card" data-tour="config-seguridad">
         <h3 className="card-title">Seguridad</h3>
         <div className="card-sub">Protección de acceso y cambio de contraseña</div>
 

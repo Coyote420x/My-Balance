@@ -2102,10 +2102,30 @@ body,
   inset: 0;
   z-index: 950;
   background: rgba(10, 14, 28, 0.76);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
   pointer-events: none;
-  will-change: clip-path;
+  transition: opacity 0.22s ease;
+}
+
+.tour-spotlight-hole {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 952;
+  pointer-events: none;
+  background: transparent;
+  box-shadow:
+    0 0 0 9999px rgba(10, 14, 28, 0.78),
+    0 0 0 2.5px var(--primary),
+    0 0 22px color-mix(in srgb, var(--primary) 45%, transparent);
+  will-change: transform, width, height, border-radius;
+  opacity: 0;
+}
+
+.tour-spotlight-hole.interactive {
+  box-shadow:
+    0 0 0 9999px rgba(10, 14, 28, 0.78),
+    0 0 0 3px var(--primary),
+    0 0 28px color-mix(in srgb, var(--primary) 65%, transparent);
 }
 
 .tour-guard {
@@ -2113,38 +2133,6 @@ body,
   z-index: 951;
   background: transparent;
   pointer-events: auto;
-}
-
-.tour-ring {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 955;
-  pointer-events: none;
-  border: 2.5px solid var(--primary);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--primary) 26%, transparent),
-    0 0 24px color-mix(in srgb, var(--primary) 52%, transparent);
-  will-change: transform, width, height, border-radius;
-  opacity: 0;
-}
-
-.tour-ring.interactive {
-  border-color: var(--primary);
-  animation: tourPulseGlow 1.5s ease-in-out infinite;
-}
-
-@keyframes tourPulseGlow {
-  0%, 100% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--primary) 28%, transparent),
-      0 0 22px color-mix(in srgb, var(--primary) 55%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 11px color-mix(in srgb, var(--primary) 14%, transparent),
-      0 0 34px color-mix(in srgb, var(--primary) 78%, transparent);
-  }
 }
 
 .tour-tooltip {

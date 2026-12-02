@@ -5,28 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { vibrateSoft } from '../lib/haptics'
 
-/**
- * Construye un path SVG con regla nonzero:
- * rectángulo exterior horario + recorte interior redondeado antihorario.
- */
-function buildCutoutClipPath(vw, vh, x, y, w, h, r) {
-  const outer = `M 0 0 L ${vw} 0 L ${vw} ${vh} L 0 ${vh} Z`
-  if (w <= 1 || h <= 1) return outer
-  const rad = Math.max(0, Math.min(r, w / 2, h / 2))
-  const inner = [
-    `M ${x + rad} ${y}`,
-    `A ${rad} ${rad} 0 0 0 ${x} ${y + rad}`,
-    `L ${x} ${y + h - rad}`,
-    `A ${rad} ${rad} 0 0 0 ${x + rad} ${y + h}`,
-    `L ${x + w - rad} ${y + h}`,
-    `A ${rad} ${rad} 0 0 0 ${x + w} ${y + h - rad}`,
-    `L ${x + w} ${y + rad}`,
-    `A ${rad} ${rad} 0 0 0 ${x + w - rad} ${y}`,
-    'Z',
-  ].join(' ')
-  return `${outer} ${inner}`
-}
-
 function buildSteps(isMobile) {
   const steps = [
     {
@@ -333,7 +311,7 @@ export default function SpotlightTutorial({
 
   const rootRef = useRef(null)
   const backdropRef = useRef(null)
-  const ringRef = useRef(null)
+  const holeRef = useRef(null)
   const tooltipRef = useRef(null)
   const closingRef = useRef(false)
 
@@ -364,23 +342,20 @@ export default function SpotlightTutorial({
   }, [active, stepIdx, currentStep?.id])
 
   const syncDomVisuals = useCallback(() => {
-    const vw = window.innerWidth || 390
-    const vh = window.innerHeight || 844
     const { x, y, w, h, r } = proxyRef.current
+    const hasHole = w > 2 && h > 2
     if (backdropRef.current) {
-      const clip = buildCutoutClipPath(vw, vh, x, y, w, h, r)
-      backdropRef.current.style.clipPath = `path("${clip}")`
-      backdropRef.current.style.webkitClipPath = `path("${clip}")`
+      backdropRef.current.style.opacity = hasHole ? '0' : '1'
     }
-    if (ringRef.current) {
-      if (w > 2 && h > 2) {
-        ringRef.current.style.opacity = '1'
-        ringRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`
-        ringRef.current.style.width = `${w}px`
-        ringRef.current.style.height = `${h}px`
-        ringRef.current.style.borderRadius = `${r}px`
+    if (holeRef.current) {
+      if (hasHole) {
+        holeRef.current.style.opacity = '1'
+        holeRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`
+        holeRef.current.style.width = `${w}px`
+        holeRef.current.style.height = `${h}px`
+        holeRef.current.style.borderRadius = `${r}px`
       } else {
-        ringRef.current.style.opacity = '0'
+        holeRef.current.style.opacity = '0'
       }
     }
   }, [])
@@ -588,24 +563,38 @@ export default function SpotlightTutorial({
       if (r.width <= 0 || r.height <= 0) return
       applyScrollableClass(el)
       const nextBox = computeTargetBox(el)
-      animateToBox(nextBox, 0.12)
+      // Actualizar posición directa en DOM sin disparar re-renders de React durante el scroll
+      if (activeTween) activeTween.kill()
+      proxyRef.current = { ...nextBox }
+      syncDomVisuals()
     }
 
-    window.addEventListener('scroll', handleViewportShift, { passive: true })
-    window.addEventListener('resize', handleViewportShift)
+    let scrollEndTimer = 0
+    const handleScrollDebounced = () => {
+      handleViewportShift()
+      clearTimeout(scrollEndTimer)
+      scrollEndTimer = setTimeout(() => {
+        if (!currentStep.selector) return
+        const el = document.querySelector(currentStep.selector)
+        if (!el) return
+        const r = el.getBoundingClientRect()
+        if (r.width <= 0 || r.height <= 0) return
+        const box = computeTargetBox(el)
+        setHoleBox({ ...box, hasTarget: box.w > 2 && box.h > 2 })
+      }, 120)
+    }
 
-    const settleTimer1 = setTimeout(handleViewportShift, 420)
-    const settleTimer2 = setTimeout(handleViewportShift, 740)
+    window.addEventListener('scroll', handleScrollDebounced, { passive: true })
+    window.addEventListener('resize', handleScrollDebounced)
 
     return () => {
       clearTimeout(timer)
-      clearTimeout(settleTimer1)
-      clearTimeout(settleTimer2)
+      clearTimeout(scrollEndTimer)
       cancelAnimationFrame(rafId)
       if (activeTween) activeTween.kill()
       if (scrollableEl) scrollableEl.classList.remove('tour-scrollable-modal')
-      window.removeEventListener('scroll', handleViewportShift)
-      window.removeEventListener('resize', handleViewportShift)
+      window.removeEventListener('scroll', handleScrollDebounced)
+      window.removeEventListener('resize', handleScrollDebounced)
     }
   }, [active, currentStep, scrollSmoothlyToEl, syncDomVisuals])
 
@@ -752,8 +741,15 @@ export default function SpotlightTutorial({
 
   return createPortal(
     <div ref={rootRef} className="tour-root" role="dialog" aria-modal="true" aria-label="Tutorial guiado">
-      {/* Fondo oscuro + blur con recorte luminoso animado por GSAP */}
+      {/* Fondo sólido suave para bienvenida (sin recorte) */}
       <div ref={backdropRef} className="tour-backdrop" />
+
+      {/* Recorte luminoso ultra-fluido por GPU (sin recalcular blur ni clip-path cada frame) */}
+      <div
+        ref={holeRef}
+        className={`tour-spotlight-hole ${currentStep.interactive ? 'interactive' : ''}`}
+        aria-hidden="true"
+      />
 
       {/* Escudo de toques: deja libre el área recortada cuando el paso es interactivo o desplazable */}
       {holeAllowsPointer ? (
@@ -793,13 +789,6 @@ export default function SpotlightTutorial({
       ) : (
         <div className="tour-guard" style={{ inset: 0 }} />
       )}
-
-      {/* Anillo luminoso adaptado al color del tema activo */}
-      <div
-        ref={ringRef}
-        className={`tour-ring ${currentStep.interactive ? 'interactive' : ''}`}
-        aria-hidden="true"
-      />
 
       {/* Tarjeta explicativa adaptada al tema activo */}
       <div ref={tooltipRef} className="tour-tooltip" style={{ top: computedTop }}>

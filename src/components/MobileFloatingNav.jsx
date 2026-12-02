@@ -12,6 +12,7 @@ export default function MobileFloatingNav({
   onOpenQuote,
   onMenuOpenChange,
   forceCloseSignal,
+  forceOpenSignal,
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [hoveredId, setHoveredId] = useState(null)
@@ -74,6 +75,12 @@ export default function MobileFloatingNav({
       closeMenu()
     }
   }, [forceCloseSignal])
+
+  useEffect(() => {
+    if (forceOpenSignal) {
+      setIsOpen(true)
+    }
+  }, [forceOpenSignal])
 
   // Orden ergonómico de abajo hacia arriba (más cerca del pulgar: Panel → Producción → Finanzas → Inventario → Productos → Configuración → Perfil)
   const allItems = [

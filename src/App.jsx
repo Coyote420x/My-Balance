@@ -584,6 +584,7 @@ function Dashboard({ user, onSignOut }) {
   const [showTutorial, setShowTutorial] = useState(false)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const [forceCloseNavSignal, setForceCloseNavSignal] = useState(0)
+  const [forceOpenNavSignal, setForceOpenNavSignal] = useState(0)
   const [cloudChecked, setCloudChecked] = useState(() => !navigator.onLine || Boolean(user.isOffline))
 
   const tabHistoryRef = useRef([])
@@ -3036,6 +3037,7 @@ function Dashboard({ user, onSignOut }) {
         avatarSrc={currentAvatar}
         onMenuOpenChange={setIsMobileNavOpen}
         forceCloseSignal={forceCloseNavSignal}
+        forceOpenSignal={forceOpenNavSignal}
         onNewOrder={() => {
           if (!productId && productsList[0]?.id) setProductId(productsList[0].id)
           setShowNewOrder((prev) => !prev)
@@ -3058,6 +3060,7 @@ function Dashboard({ user, onSignOut }) {
             tab={tab}
             navigateTo={navigateTo}
             isMobileNavOpen={isMobileNavOpen}
+            openMobileNav={() => setForceOpenNavSignal((n) => n + 1)}
             closeMobileNav={() => setForceCloseNavSignal((n) => n + 1)}
             hasMaterialModal={Boolean(materialModal)}
             openMaterialModal={() =>

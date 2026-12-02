@@ -286,6 +286,7 @@ export default function SpotlightTutorial({
   tab,
   navigateTo,
   isMobileNavOpen,
+  openMobileNav,
   closeMobileNav,
   hasMaterialModal,
   openMaterialModal,
@@ -394,6 +395,8 @@ export default function SpotlightTutorial({
     if (currentStep.id !== 'nuevo-pedido-modal' && showNewOrder) closeNewOrder()
     if (currentStep.id !== 'nav-capsule' && isMobileNavOpen) closeMobileNav()
 
+    // Abrir modales/cápsula si el usuario navegó con Siguiente/Anterior directo al paso
+    if (currentStep.id === 'nav-capsule' && !isMobileNavOpen) openMobileNav?.()
     if (currentStep.id === 'inventario-modal' && !hasMaterialModal) openMaterialModal()
     if (currentStep.id === 'productos-modal' && !hasProductModal) openProductModal()
     if (currentStep.id === 'cotizacion-modal' && !showQuoteModal) setShowQuoteModal(true)

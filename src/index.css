@@ -2298,11 +2298,20 @@ body,
   box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 34%, transparent);
 }
 
-/* Scroll invisible dentro de ventanas emergentes durante el tutorial */
+/* Scroll invisible dentro de ventanas emergentes durante el tutorial (solo scroll, botones bloqueados) */
 .tour-scrollable-modal {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
   padding-bottom: 205px !important;
+}
+
+.tour-scrollable-modal button,
+.tour-scrollable-modal input,
+.tour-scrollable-modal select,
+.tour-scrollable-modal textarea,
+.tour-scrollable-modal a,
+.tour-scrollable-modal label {
+  pointer-events: none !important;
 }
 
 .tour-scrollable-modal::-webkit-scrollbar {

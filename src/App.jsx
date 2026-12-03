@@ -791,19 +791,19 @@ function Dashboard({ user, onSignOut }) {
         children,
         {
           opacity: 0,
-          y: 18,
-          scale: 0.985,
-          filter: 'blur(7px)',
+          y: 14,
+          scale: 0.99,
+          force3D: true,
         },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          filter: 'blur(0px)',
-          duration: 0.46,
-          stagger: 0.05,
+          duration: 0.28,
+          stagger: 0.03,
           ease: 'power3.out',
-          clearProps: 'filter,transform',
+          force3D: true,
+          clearProps: 'transform',
         }
       )
     },
@@ -816,8 +816,8 @@ function Dashboard({ user, onSignOut }) {
       if (!showNewOrder || !newOrderFormRef.current) return
       gsap.fromTo(
         newOrderFormRef.current,
-        { opacity: 0, y: 24, scale: 0.95, filter: 'blur(6px)' },
-        { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.36, ease: 'power3.out', clearProps: 'filter,transform' }
+        { opacity: 0, y: 20, scale: 0.96, force3D: true },
+        { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: 'power3.out', force3D: true, clearProps: 'transform' }
       )
     },
     { dependencies: [showNewOrder] }
@@ -1586,18 +1586,6 @@ function Dashboard({ user, onSignOut }) {
     { id: 'productos', label: 'Productos', icon: 'prod2' },
     { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
-
-  useGSAP(
-    () => {
-      if (!mainRef.current) return
-      gsap.fromTo(
-        mainRef.current,
-        { y: 20, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.3, ease: 'power3.out', clearProps: 'transform' }
-      )
-    },
-    { dependencies: [tab], scope: mainRef }
-  )
 
   const meta = user?.user_metadata || {}
   const displayName =

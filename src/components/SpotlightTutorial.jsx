@@ -311,8 +311,9 @@ export default function SpotlightTutorial({
   const [tipHeight, setTipHeight] = useState(210)
 
   const rootRef = useRef(null)
-  const backdropRef = useRef(null)
-  const holeRef = useRef(null)
+  const maskRectRef = useRef(null)
+  const glowRectRef = useRef(null)
+  const ringRectRef = useRef(null)
   const tooltipRef = useRef(null)
   const closingRef = useRef(false)
 
@@ -345,20 +346,21 @@ export default function SpotlightTutorial({
   const syncDomVisuals = useCallback(() => {
     const { x, y, w, h, r } = proxyRef.current
     const hasHole = w > 2 && h > 2
-    if (backdropRef.current) {
-      backdropRef.current.style.opacity = hasHole ? '0' : '1'
+    const safeW = hasHole ? w : 0
+    const safeH = hasHole ? h : 0
+    const safeR = hasHole ? Math.max(0, Math.min(r, w / 2, h / 2)) : 0
+    const rects = [maskRectRef.current, glowRectRef.current, ringRectRef.current]
+    for (const el of rects) {
+      if (!el) continue
+      el.setAttribute('x', x)
+      el.setAttribute('y', y)
+      el.setAttribute('width', safeW)
+      el.setAttribute('height', safeH)
+      el.setAttribute('rx', safeR)
+      el.setAttribute('ry', safeR)
     }
-    if (holeRef.current) {
-      if (hasHole) {
-        holeRef.current.style.opacity = '1'
-        holeRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`
-        holeRef.current.style.width = `${w}px`
-        holeRef.current.style.height = `${h}px`
-        holeRef.current.style.borderRadius = `${r}px`
-      } else {
-        holeRef.current.style.opacity = '0'
-      }
-    }
+    if (glowRectRef.current) glowRectRef.current.style.opacity = hasHole ? '1' : '0'
+    if (ringRectRef.current) ringRectRef.current.style.opacity = hasHole ? '1' : '0'
   }, [])
 
   const scrollSmoothlyTop = useCallback(() => {
@@ -765,15 +767,43 @@ export default function SpotlightTutorial({
 
   return createPortal(
     <div ref={rootRef} className="tour-root" role="dialog" aria-modal="true" aria-label="Tutorial guiado">
-      {/* Fondo sólido suave para bienvenida (sin recorte) */}
-      <div ref={backdropRef} className="tour-backdrop" />
-
-      {/* Recorte luminoso ultra-fluido por GPU (sin recalcular blur ni clip-path cada frame) */}
-      <div
-        ref={holeRef}
-        className={`tour-spotlight-hole ${currentStep.interactive ? 'interactive' : ''}`}
-        aria-hidden="true"
-      />
+      {/* Overlay SVG vectorial 60fps: máscara de recorte + halo neón del color del tema (cero layout, cero box-shadow 9999px) */}
+      <svg className="tour-svg-overlay" aria-hidden="true">
+        <defs>
+          <mask id="tour-spot-mask">
+            <rect width="100%" height="100%" fill="white" />
+            <rect ref={maskRectRef} x="0" y="0" width="0" height="0" rx="18" ry="18" fill="black" />
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" fill="rgba(10, 14, 28, 0.74)" mask="url(#tour-spot-mask)" />
+        <rect
+          ref={glowRectRef}
+          x="0"
+          y="0"
+          width="0"
+          height="0"
+          rx="18"
+          ry="18"
+          fill="none"
+          stroke="var(--primary)"
+          strokeOpacity={currentStep.interactive ? '0.42' : '0.28'}
+          strokeWidth={currentStep.interactive ? '11' : '8'}
+          style={{ opacity: 0 }}
+        />
+        <rect
+          ref={ringRectRef}
+          x="0"
+          y="0"
+          width="0"
+          height="0"
+          rx="18"
+          ry="18"
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth={currentStep.interactive ? '3' : '2.5'}
+          style={{ opacity: 0 }}
+        />
+      </svg>
 
       {/* Escudo de toques: deja libre el área recortada cuando el paso es interactivo o desplazable */}
       {holeAllowsPointer ? (

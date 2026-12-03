@@ -3093,6 +3093,9 @@ function Dashboard({ user, onSignOut }) {
           <QuoteModal
             companyName={user.user_metadata?.company_name || 'My Balance'}
             productsList={productsList}
+            productsMap={state.products}
+            activeOrders={activeOrders}
+            workSchedule={workSchedule}
             getEffectiveUnitPrice={getEffectiveUnitPrice}
             onClose={() => setShowQuoteModal(false)}
             notify={notify}

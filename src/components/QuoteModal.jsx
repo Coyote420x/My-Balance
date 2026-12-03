@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { suctionClose } from '../lib/modalSuction'
+import { recalculateQueue } from '../lib/scheduler'
 import { formatCOP } from '../lib/storage'
 import { formatDurationHours } from './DurationPicker'
 import NumericInput from './NumericInput'
@@ -8,6 +9,9 @@ import StepperInput from './StepperInput'
 export default function QuoteModal({
   companyName,
   productsList = [],
+  productsMap = {},
+  activeOrders = [],
+  workSchedule,
   getEffectiveUnitPrice,
   onClose,
   notify,
@@ -20,15 +24,6 @@ export default function QuoteModal({
   const [estimatedDate, setEstimatedDate] = useState('')
   const [depositMode, setDepositMode] = useState('inversion') // 'inversion' | 'otro'
   const [customDeposit, setCustomDeposit] = useState('')
-
-  const formattedEstimatedDate = estimatedDate
-    ? new Date(`${estimatedDate}T12:00:00`).toLocaleDateString('es-CO', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })
-    : ''
 
   const selProd = productsList.find((p) => p.id === (selectedProdId || productsList[0]?.id))
   const qtyNum = Math.max(1, Math.floor(Number(qty) || 1))
@@ -48,8 +43,9 @@ export default function QuoteModal({
       const { unitPrice, priceMode } = getEffectiveUnitPrice(p, q)
       const sub = unitPrice * q
       const inv = (Number(p.investmentCost) || 0) * q
-      const hours = (Number(p.durationHours) || 5) * q
-      return { name: p.name, qty: q, unitPrice, sub, inv, hours, priceMode }
+      const unitHours = Number(p.durationHours) || 5
+      const hours = unitHours * q
+      return { productId: p.id, name: p.name, qty: q, unitPrice, sub, inv, unitHours, hours, priceMode }
     })
     .filter(Boolean)
 
@@ -59,6 +55,41 @@ export default function QuoteModal({
   const rawDeposit = depositMode === 'inversion' ? totalInv : Math.max(0, Number(customDeposit) || 0)
   const requiredDeposit = Math.min(total, rawDeposit)
   const remainingBalance = Math.max(0, total - requiredDeposit)
+
+  // Simular este pedido al final de la cola real de pedidos pendientes (respetando horario, descansos y festivos)
+  const autoEstimatedIso = useMemo(() => {
+    if (detailed.length === 0) return ''
+    const maxQueue = activeOrders.reduce((m, o) => Math.max(m, o.queueIndex || 0), 0)
+    const virtualOrder = {
+      id: '__quote_sim__',
+      productId: detailed[0].productId,
+      quantity: detailed[0].qty,
+      items: detailed.map((d) => ({
+        productId: d.productId,
+        quantity: d.qty,
+        unitHours: d.unitHours,
+      })),
+      status: 'pendiente',
+      queueIndex: maxQueue + 1,
+      priority: false,
+      createdAt: new Date().toISOString(),
+    }
+    const simulated = recalculateQueue([...activeOrders, virtualOrder], productsMap, workSchedule)
+    const simResult = simulated.find((o) => o.id === '__quote_sim__')
+    if (!simResult?.endAt) return ''
+    const d = new Date(simResult.endAt)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }, [activeOrders, detailed, productsMap, workSchedule])
+
+  const effectiveDateIso = estimatedDate || autoEstimatedIso
+  const formattedEstimatedDate = effectiveDateIso
+    ? new Date(`${effectiveDateIso}T12:00:00`).toLocaleDateString('es-CO', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : ''
 
   const buildQuoteText = () => {
     const lines = [
@@ -221,11 +252,13 @@ export default function QuoteModal({
               </div>
             )}
 
-            <label className="label">Fecha estimada de entrega (opcional)</label>
+            <label className="label">
+              Fecha estimada de entrega ({estimatedDate ? 'personalizada' : `calculada con ${activeOrders.length} ${activeOrders.length === 1 ? 'pedido pendiente' : 'pedidos pendientes'}`})
+            </label>
             <input
               type="date"
               className="input"
-              value={estimatedDate}
+              value={effectiveDateIso}
               onChange={(e) => setEstimatedDate(e.target.value)}
             />
 

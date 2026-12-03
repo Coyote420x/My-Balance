@@ -2111,21 +2111,26 @@ body,
   left: 0;
   top: 0;
   z-index: 952;
+  box-sizing: border-box;
   pointer-events: none;
   background: transparent;
+  border: 2.5px solid var(--primary);
   box-shadow:
-    0 0 0 9999px rgba(10, 14, 28, 0.78),
-    0 0 0 2.5px var(--primary),
-    0 0 22px color-mix(in srgb, var(--primary) 45%, transparent);
+    0 0 0 3px color-mix(in srgb, var(--primary) 36%, transparent),
+    0 0 20px color-mix(in srgb, var(--primary) 78%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--primary) 26%, transparent),
+    0 0 0 9999px rgba(10, 14, 28, 0.74);
   will-change: transform, width, height, border-radius;
   opacity: 0;
 }
 
 .tour-spotlight-hole.interactive {
+  border: 3px solid var(--primary);
   box-shadow:
-    0 0 0 9999px rgba(10, 14, 28, 0.78),
-    0 0 0 3px var(--primary),
-    0 0 28px color-mix(in srgb, var(--primary) 65%, transparent);
+    0 0 0 4px color-mix(in srgb, var(--primary) 46%, transparent),
+    0 0 26px color-mix(in srgb, var(--primary) 92%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--primary) 34%, transparent),
+    0 0 0 9999px rgba(10, 14, 28, 0.74);
 }
 
 .tour-guard {

@@ -556,7 +556,27 @@ export default function SpotlightTutorial({
       }
     }
 
-    const timer = setTimeout(pollAndTrack, 95)
+    const timer = setTimeout(pollAndTrack, 100)
+
+    // Ajuste fino de precisión cuando terminan las animaciones de entrada de sección, cápsula o modal (tanto en Siguiente como en Anterior)
+    const precisionTimer = setTimeout(() => {
+      if (!currentStep.selector) return
+      const el = document.querySelector(currentStep.selector)
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) return
+      applyScrollableClass(el)
+      const exactBox = computeTargetBox(el)
+      const cur = proxyRef.current
+      const drifted =
+        Math.abs(exactBox.x - cur.x) > 1.5 ||
+        Math.abs(exactBox.y - cur.y) > 1.5 ||
+        Math.abs(exactBox.w - cur.w) > 1.5 ||
+        Math.abs(exactBox.h - cur.h) > 1.5
+      if (drifted) {
+        animateToBox(exactBox, 0.18)
+      }
+    }, 430)
 
     const handleViewportShift = () => {
       if (!currentStep.selector) return
@@ -592,6 +612,7 @@ export default function SpotlightTutorial({
 
     return () => {
       clearTimeout(timer)
+      clearTimeout(precisionTimer)
       clearTimeout(scrollEndTimer)
       cancelAnimationFrame(rafId)
       if (activeTween) activeTween.kill()

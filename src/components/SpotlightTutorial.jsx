@@ -315,6 +315,7 @@ export default function SpotlightTutorial({
   const glowRectRef = useRef(null)
   const ringRectRef = useRef(null)
   const tooltipRef = useRef(null)
+  const tooltipInitRef = useRef(false)
   const closingRef = useRef(false)
 
   const proxyRef = useRef({
@@ -326,8 +327,12 @@ export default function SpotlightTutorial({
   })
 
   useEffect(() => {
-    if (!active) return
+    if (!active) {
+      tooltipInitRef.current = false
+      return
+    }
     setStepIdx(0)
+    tooltipInitRef.current = false
     closingRef.current = false
     const onResize = () => setIsMobile(window.innerWidth < 768)
     window.addEventListener('resize', onResize)
@@ -624,26 +629,70 @@ export default function SpotlightTutorial({
     }
   }, [active, currentStep, scrollSmoothlyToEl, syncDomVisuals])
 
-  // Animación GSAP de entrada (solo opacity/scale/y sin romper el centrado horizontal CSS)
+  const computedTop = useMemo(() => {
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 844
+    const M = 14
+    const G = 14
+    const safeTipH = Math.min(tipHeight || 205, vh - M * 2)
+    if (!holeBox.hasTarget || !currentStep) {
+      return Math.round((vh - safeTipH) / 2)
+    }
+    const place = currentStep.tooltipPlace || 'auto'
+    const belowTop = holeBox.y + holeBox.h + G
+    const aboveTop = holeBox.y - safeTipH - G
+    const fitsBelow = belowTop + safeTipH <= vh - M
+    const fitsAbove = aboveTop >= M
+
+    let nextTop = Math.round((vh - safeTipH) / 2)
+    if (place === 'dock-bottom') {
+      nextTop = vh - safeTipH - M
+    } else if (place === 'below') {
+      if (fitsBelow) nextTop = belowTop
+      else if (fitsAbove) nextTop = aboveTop
+      else nextTop = vh - safeTipH - M
+    } else if (place === 'above') {
+      if (fitsAbove) nextTop = aboveTop
+      else if (fitsBelow) nextTop = belowTop
+      else nextTop = M
+    } else {
+      const spaceBelow = vh - (holeBox.y + holeBox.h)
+      const spaceAbove = holeBox.y
+      nextTop = spaceBelow >= spaceAbove ? belowTop : aboveTop
+    }
+    return Math.max(M, Math.min(vh - safeTipH - M, Math.round(nextTop)))
+  }, [holeBox, tipHeight, currentStep])
+
+  // Deslizamiento fluido en GPU de la tarjeta explicativa hacia cada nueva posición (sin saltos)
   useGSAP(
     () => {
       if (!active) return
-      if (rootRef.current && stepIdx === 0) {
+      if (rootRef.current && !tooltipInitRef.current) {
         gsap.fromTo(
           rootRef.current,
           { opacity: 0 },
-          { opacity: 1, duration: 0.28, ease: 'power2.out' }
+          { opacity: 1, duration: 0.26, ease: 'power2.out' }
         )
       }
       if (tooltipRef.current) {
-        gsap.fromTo(
-          tooltipRef.current,
-          { opacity: 0, y: 10, scale: 0.97 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.26, ease: 'power3.out', force3D: true }
-        )
+        if (!tooltipInitRef.current) {
+          tooltipInitRef.current = true
+          gsap.fromTo(
+            tooltipRef.current,
+            { opacity: 0, y: computedTop + 20, scale: 0.96, force3D: true },
+            { opacity: 1, y: computedTop, scale: 1, duration: 0.3, ease: 'power3.out', force3D: true }
+          )
+        } else {
+          gsap.to(tooltipRef.current, {
+            y: computedTop,
+            duration: 0.34,
+            ease: 'power3.out',
+            force3D: true,
+            overwrite: 'auto',
+          })
+        }
       }
     },
-    { dependencies: [active, stepIdx] }
+    { dependencies: [active, computedTop] }
   )
 
   const finishAndClose = useCallback(() => {
@@ -730,36 +779,6 @@ export default function SpotlightTutorial({
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 390
   const vh = typeof window !== 'undefined' ? window.innerHeight : 844
-  const M = 14
-  const G = 14
-  const safeTipH = Math.min(tipHeight || 205, vh - M * 2)
-
-  // Cálculo exacto de `top` (nunca se corta ni arriba ni abajo, y respeta arriba/abajo por paso)
-  let computedTop = Math.round((vh - safeTipH) / 2)
-  if (holeBox.hasTarget) {
-    const place = currentStep.tooltipPlace || 'auto'
-    const belowTop = holeBox.y + holeBox.h + G
-    const aboveTop = holeBox.y - safeTipH - G
-    const fitsBelow = belowTop + safeTipH <= vh - M
-    const fitsAbove = aboveTop >= M
-
-    if (place === 'dock-bottom') {
-      computedTop = vh - safeTipH - M
-    } else if (place === 'below') {
-      if (fitsBelow) computedTop = belowTop
-      else if (fitsAbove) computedTop = aboveTop
-      else computedTop = vh - safeTipH - M
-    } else if (place === 'above') {
-      if (fitsAbove) computedTop = aboveTop
-      else if (fitsBelow) computedTop = belowTop
-      else computedTop = M
-    } else {
-      const spaceBelow = vh - (holeBox.y + holeBox.h)
-      const spaceAbove = holeBox.y
-      computedTop = spaceBelow >= spaceAbove ? belowTop : aboveTop
-    }
-    computedTop = Math.max(M, Math.min(vh - safeTipH - M, Math.round(computedTop)))
-  }
 
   const holeAllowsPointer = (currentStep.interactive || currentStep.allowScrollInside) && holeBox.hasTarget
   const isFirst = stepIdx === 0
@@ -844,8 +863,8 @@ export default function SpotlightTutorial({
         <div className="tour-guard" style={{ inset: 0 }} />
       )}
 
-      {/* Tarjeta explicativa adaptada al tema activo */}
-      <div ref={tooltipRef} className="tour-tooltip" style={{ top: computedTop }}>
+      {/* Tarjeta explicativa adaptada al tema activo (posición vertical manejada por GSAP translateY sin saltos) */}
+      <div ref={tooltipRef} className="tour-tooltip" style={{ top: 0 }}>
         <div className="tour-tooltip-top">
           <span className="tour-step-badge">{currentStep.badge}</span>
           <button

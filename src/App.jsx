@@ -12,7 +12,7 @@ import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
-import { DEFAULT_WORK_SCHEDULE, UNIT_OPTIONS } from './lib/defaults'
+import { DEFAULT_WORK_SCHEDULE, INITIAL_STATE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
 import { suctionClose } from './lib/modalSuction'
 import { checkTodayDeliveryAlerts, sendSystemNotification } from './lib/notifications'
@@ -1545,35 +1545,39 @@ function Dashboard({ user, onSignOut }) {
     vibrateSoft(16)
     try {
       if (navigator.onLine && !user.isOffline) {
-        // Sobrescribir primero con estado vacío por si RLS bloquea DELETE en user_data
+        // 1. Limpiar por completo el estado en la tabla real mybalance_state (y borrar fila si RLS lo permite)
         await supabase
-          .from('user_data')
+          .from('mybalance_state')
           .upsert({
-            user_id: user.id,
-            state: {
-              orders: [],
-              materials: {},
-              products: {},
-              transactions: [],
-              clients: {},
-              hiddenClients: {},
-              calendarNotes: {},
-              businessMode: null,
-              splitConfig: { inversionPct: 40, gananciaPct: 60 },
-              workSchedule: DEFAULT_WORK_SCHEDULE,
-              theme: DEFAULT_THEME,
-              addons: { wholesale: false },
-            },
+            id: user.id,
+            data: { ...INITIAL_STATE, businessMode: null, pendingSync: false },
             updated_at: new Date().toISOString(),
           })
           .catch(() => {})
-        await supabase.from('user_data').delete().eq('user_id', user.id).catch(() => {})
+        await supabase.from('mybalance_state').delete().eq('id', user.id).catch(() => {})
+
+        // 2. Limpiar metadatos del usuario (teléfono, empresa, usuario) para que si vuelve con Google entre como cuenta nueva
+        await supabase.auth
+          .updateUser({
+            data: {
+              phone_number: null,
+              company_name: null,
+              username: null,
+              first_name: null,
+              last_name: null,
+            },
+          })
+          .catch(() => {})
+
+        // 3. Liberar correo, teléfono y usuario en usuarios_registrados
         await supabase
           .from('usuarios_registrados')
           .update({ correo: null, telefono: null, nombre_usuario: `deleted_${Date.now()}` })
           .eq('id', user.id)
           .catch(() => {})
         await supabase.from('usuarios_registrados').delete().eq('id', user.id).catch(() => {})
+
+        // 4. Eliminar registro de auth.users si la función RPC está habilitada en Supabase
         await supabase.rpc('delete_own_account').catch(() => {})
       }
     } catch {

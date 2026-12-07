@@ -78,7 +78,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
     if (!file) return
     try {
       const parsed = await parseBackupFile(file)
-      setPendingRestore(parsed)
+      setPendingRestore({ ...parsed, fileName: file.name })
     } catch (err) {
       notify(err.message || 'No se pudo leer el archivo de respaldo')
     }
@@ -221,6 +221,23 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
             <h3 className="card-title" style={{ color: 'var(--warning-text)' }}>
               Restaurar copia de seguridad
             </h3>
+            {pendingRestore.fileName && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  background: 'var(--surface-sub)',
+                  border: '1px solid var(--border)',
+                  fontSize: 12,
+                  color: 'var(--text)',
+                  wordBreak: 'break-all',
+                }}
+              >
+                <span className="muted">Archivo seleccionado: </span>
+                <strong>{pendingRestore.fileName}</strong>
+              </div>
+            )}
             <p className="muted" style={{ fontSize: 13, lineHeight: 1.5, marginTop: 8 }}>
               Se cargarán los productos, inventario, pedidos, historial financiero, calendario, horario y tema del archivo.
             </p>

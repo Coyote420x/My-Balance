@@ -1470,7 +1470,8 @@ function Dashboard({ user, onSignOut }) {
       desc: String(productModal.desc || '').trim(),
       price: Number(productModal.price) || 0,
       investmentCost: Number(productModal.investmentCost) || 0,
-      durationHours: Number(productModal.durationHours) || (isResellMode ? 0.5 : 5),
+      durationHours: isResellMode ? 0 : Number(productModal.durationHours) || 5,
+      unit: isResellMode ? (productModal.unit || 'uds') : undefined,
       stock: productModal.stock !== undefined && productModal.stock !== '' ? Math.max(0, Number(productModal.stock) || 0) : Number(state.products[id]?.stock ?? 0),
       sufficientAmount:
         productModal.sufficientAmount !== undefined && productModal.sufficientAmount !== ''
@@ -2048,6 +2049,7 @@ function Dashboard({ user, onSignOut }) {
                   price: '',
                   investmentCost: '',
                   durationHours: '0.5',
+                  unit: 'uds',
                   stock: '',
                   sufficientAmount: '',
                   restockAmount: '',
@@ -2083,6 +2085,7 @@ function Dashboard({ user, onSignOut }) {
                       price: String(p.price ?? ''),
                       investmentCost: String(p.investmentCost ?? ''),
                       durationHours: String(p.durationHours ?? '0.5'),
+                      unit: p.unit || 'uds',
                       stock: String(curStock),
                       sufficientAmount: String(refAmt),
                       restockAmount: String(p.restockAmount || 5),
@@ -2111,7 +2114,7 @@ function Dashboard({ user, onSignOut }) {
 
                   <div className="row-between" style={{ marginTop: 8 }}>
                     <span className="muted" style={{ fontSize: 12 }}>
-                      Disponibles: <strong>{curStock} uds</strong> (suficiente: {refAmt})
+                      Disponibles: <strong>{curStock} {p.unit || 'uds'}</strong> (suficiente: {refAmt} {p.unit || 'uds'})
                     </span>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
@@ -2120,6 +2123,7 @@ function Dashboard({ user, onSignOut }) {
                         onClick={(e) => {
                           e.stopPropagation()
                           const add = Math.max(1, Number(p.restockAmount) || 5)
+                          const unitLabel = p.unit || 'uds'
                           vibrateSoft(8)
                           setState((prev) => ({
                             ...prev,
@@ -2129,10 +2133,10 @@ function Dashboard({ user, onSignOut }) {
                             },
                             pendingSync: true,
                           }))
-                          notify(`+${add} uds en ${p.name}`)
+                          notify(`+${add} ${unitLabel} en ${p.name}`)
                         }}
                       >
-                        +{p.restockAmount || 5} uds
+                        +{p.restockAmount || 5} {p.unit || 'uds'}
                       </button>
                       <button
                         type="button"
@@ -3934,7 +3938,25 @@ function Dashboard({ user, onSignOut }) {
                     />
                   </div>
                 </div>
-                <label className="label">Reponer (paquete estándar)</label>
+                <label className="label">Unidad de medida (para descontar al vender)</label>
+                <select
+                  className="input"
+                  value={productModal.unit || 'uds'}
+                  onChange={(e) => setProductModal({ ...productModal, unit: e.target.value })}
+                >
+                  <option value="uds">Unidades (uds)</option>
+                  <option value="m">Metros (m)</option>
+                  <option value="cm">Centímetros (cm)</option>
+                  <option value="rollo">Rollos</option>
+                  <option value="paquete">Paquetes</option>
+                  <option value="caja">Cajas</option>
+                  <option value="par">Pares</option>
+                  <option value="kg">Kilogramos (kg)</option>
+                  <option value="g">Gramos (g)</option>
+                  <option value="L">Litros (L)</option>
+                  <option value="ml">Mililitros (ml)</option>
+                </select>
+                <label className="label">Reponer (paquete estándar en {productModal.unit || 'uds'})</label>
                 <NumericInput
                   value={productModal.restockAmount ?? ''}
                   onChange={(v) => setProductModal({ ...productModal, restockAmount: v })}
@@ -3942,11 +3964,15 @@ function Dashboard({ user, onSignOut }) {
               </>
             )}
 
-            <label className="label">{isResellMode ? 'Tiempo de alistamiento / entrega' : 'Horas productivas (horas y minutos)'}</label>
-            <DurationPicker
-              value={productModal.durationHours}
-              onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
-            />
+            {!isResellMode && (
+              <>
+                <label className="label">Horas productivas (horas y minutos)</label>
+                <DurationPicker
+                  value={productModal.durationHours}
+                  onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
+                />
+              </>
+            )}
 
             <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'var(--surface-sub)', border: '1px solid var(--border)' }}>
               <div className="row-between">

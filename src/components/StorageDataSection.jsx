@@ -165,7 +165,11 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
           ))}
         </div>
 
-        {cloud.pct >= 85 && (
+        {cloud.pct >= 100 ? (
+          <div style={{ fontSize: 11.5, color: 'var(--danger-text)', width: '100%', textAlign: 'center', fontWeight: 600 }}>
+            Nube llena (400 KB). Los nuevos cambios se están guardando únicamente en este dispositivo. Descarga una copia de seguridad.
+          </div>
+        ) : cloud.pct >= 85 && (
           <div style={{ fontSize: 11.5, color: 'var(--warning-text)', width: '100%', textAlign: 'center' }}>
             Te estás acercando al límite de tu nube. Te recomendamos descargar una copia de seguridad.
           </div>

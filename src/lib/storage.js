@@ -1,3 +1,4 @@
+import { computeCloudUsage, CLOUD_QUOTA_BYTES } from './backupStorage'
 import { INITIAL_STATE } from './defaults'
 import { supabase } from './supabase'
 
@@ -51,18 +52,29 @@ export async function fetchCloudState(userId) {
 }
 
 export async function syncStateToCloud(state, userId) {
-  if (!navigator.onLine || !userId) return false
+  if (!navigator.onLine || !userId) return { ok: false, reason: 'offline' }
   try {
+    // No subir fotos base64 pesadas a la nube (se conservan localmente en el dispositivo)
+    const isHeavyAvatar = typeof state.avatar === 'string' && state.avatar.startsWith('data:image/')
+    const cloudPayload = {
+      ...state,
+      avatar: isHeavyAvatar ? null : state.avatar,
+      pendingSync: false,
+    }
+    const { totalBytes } = computeCloudUsage(cloudPayload)
+    if (totalBytes > CLOUD_QUOTA_BYTES) {
+      return { ok: false, reason: 'quota_full', totalBytes }
+    }
     const { error } = await supabase
       .from('mybalance_state')
       .upsert({
         id: userId,
-        data: { ...state, pendingSync: false },
+        data: cloudPayload,
         updated_at: new Date().toISOString(),
       })
-    return !error
+    return { ok: !error, reason: error ? 'error' : null, totalBytes }
   } catch {
-    return false
+    return { ok: false, reason: 'error' }
   }
 }
 

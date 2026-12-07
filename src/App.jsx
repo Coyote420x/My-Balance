@@ -868,11 +868,28 @@ function Dashboard({ user, onSignOut }) {
     return () => clearTimeout(t)
   }, [cloudChecked, showPerms, state.businessMode, user.id, state.orders.length, state.products, state.materials, state.transactions.length])
 
+  const quotaWarnedRef = useRef(false)
+  const quotaFullNotifiedRef = useRef(false)
+
   useEffect(() => {
     saveLocalState(state, user.id)
     if (state.pendingSync && navigator.onLine) {
-      syncStateToCloud(state, user.id).then((ok) => {
-        if (ok) setState((prev) => ({ ...prev, pendingSync: false }))
+      syncStateToCloud(state, user.id).then((res) => {
+        if (res?.ok) {
+          setState((prev) => ({ ...prev, pendingSync: false }))
+          if (res.totalBytes >= 400 * 1024 * 0.85 && !quotaWarnedRef.current) {
+            quotaWarnedRef.current = true
+            const pct = Math.round((res.totalBytes / (400 * 1024)) * 100)
+            const msg = `Almacenamiento en la nube al ${pct}%. Descarga una copia de seguridad pronto.`
+            notify(msg)
+            sendSystemNotification(user.id, 'Nube casi llena', msg, 'cloud_quota')
+          }
+        } else if (res?.reason === 'quota_full' && !quotaFullNotifiedRef.current) {
+          quotaFullNotifiedRef.current = true
+          const msg = 'Nube llena (400 KB). Desde ahora tus nuevos datos se guardan en el celular.'
+          notify(msg)
+          sendSystemNotification(user.id, 'Nube llena · Guardado local', msg, 'cloud_full')
+        }
       })
     }
   }, [state, user.id])
@@ -881,8 +898,8 @@ function Dashboard({ user, onSignOut }) {
     const onOnline = () => {
       setState((prev) => {
         if (!prev.pendingSync) return prev
-        syncStateToCloud(prev, user.id).then((ok) => {
-          if (ok) setState((p) => ({ ...p, pendingSync: false }))
+        syncStateToCloud(prev, user.id).then((res) => {
+          if (res?.ok) setState((p) => ({ ...p, pendingSync: false }))
         })
         return prev
       })

@@ -1,4 +1,4 @@
-export const CLOUD_QUOTA_BYTES = 200 * 1024 // 200 KB por cuenta (400 MB / 2000 usuarios, dejando 100 MB libres en Supabase)
+export const CLOUD_QUOTA_BYTES = 400 * 1024 // 400 KB por cuenta (400 MB / 1000 usuarios, dejando 100 MB libres en Supabase)
 
 const BACKUP_FORMAT = 'mybalance-backup'
 const BACKUP_VERSION = 1

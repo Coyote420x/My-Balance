@@ -85,7 +85,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
   }
 
   return (
-    <div className="card">
+    <div className="card" data-tour="config-datos">
       <h3 className="card-title">Datos y Almacenamiento</h3>
       <div className="card-sub">Uso en la nube, espacio del dispositivo y copias de seguridad</div>
 

@@ -153,7 +153,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
           </div>
         </div>
 
-        <div style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 11.5 }}>
+        <div style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr', gap: 8, fontSize: 12 }}>
           {cloud.segments.map((s) => (
             <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 9, height: 9, borderRadius: '50%', background: s.color, flexShrink: 0 }} />

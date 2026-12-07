@@ -66,7 +66,7 @@ function buildSteps(isMobile, isResell = false) {
           desc: 'Aquí registras los productos que compras y vendes con su precio de venta, costo de compra y unidades disponibles. Si bajan del 30%, recibirás una alerta roja.',
           selector: '[data-tour="btn-add-material"]',
           shape: 'rect',
-          pad: 8,
+          pad: 12,
           tab: 'inventario',
           scrollTop: true,
           tooltipPlace: 'below',
@@ -78,7 +78,7 @@ function buildSteps(isMobile, isResell = false) {
           desc: 'Todo empieza aquí. Toca este botón para ver el formulario donde registras tus materiales, stock actual y alertas del 30%.',
           selector: '[data-tour="btn-add-material"]',
           shape: 'rect',
-          pad: 8,
+          pad: 12,
           tab: 'inventario',
           scrollTop: true,
           tooltipPlace: 'below',
@@ -108,7 +108,7 @@ function buildSteps(isMobile, isResell = false) {
             desc: 'Ahora toca este botón para ver cómo configurar precio, inversión, tiempo productivo y los insumos que consume cada producto.',
             selector: '[data-tour="btn-add-product"]',
             shape: 'rect',
-            pad: 8,
+            pad: 12,
             tab: 'productos',
             scrollTop: true,
             tooltipPlace: 'below',
@@ -600,6 +600,8 @@ export default function SpotlightTutorial({
         Math.abs(exactBox.h - cur.h) > 1.5
       if (drifted) {
         animateToBox(exactBox, 0.18)
+      } else {
+        setHoleBox({ ...exactBox, hasTarget: exactBox.w > 2 && exactBox.h > 2 })
       }
     }, 430)
 

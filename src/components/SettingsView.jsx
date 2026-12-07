@@ -662,6 +662,12 @@ export default function SettingsView({
           </label>
         </div>
       </div>
+
+      <StorageDataSection
+        appState={appState}
+        onRestoreBackup={onRestoreBackup}
+        notify={notify}
+      />
         </div>
 
         <div className="settings-col">
@@ -901,12 +907,6 @@ export default function SettingsView({
           </button>
         </form>
       </div>
-
-      <StorageDataSection
-        appState={appState}
-        onRestoreBackup={onRestoreBackup}
-        notify={notify}
-      />
 
       <div className="card">
         <h3 className="card-title">Permisos y Sesión</h3>

@@ -1561,21 +1561,33 @@ function Dashboard({ user, onSignOut }) {
   const handleDeleteAccount = async () => {
     vibrateSoft(16)
     try {
-      if (navigator.onLine && !user.isOffline) {
-        // 1. Limpiar por completo el estado en la tabla real mybalance_state (y borrar fila si RLS lo permite)
-        await supabase
-          .from('mybalance_state')
-          .upsert({
-            id: user.id,
-            data: { ...INITIAL_STATE, businessMode: null, pendingSync: false },
-            updated_at: new Date().toISOString(),
-          })
-          .catch(() => {})
-        await supabase.from('mybalance_state').delete().eq('id', user.id).catch(() => {})
+      if (navigator.onLine && !user.isOffline && supabase && user?.id && !user.id.startsWith('local-')) {
+        // 1. Llamar primero la función RPC delete_own_account mientras el JWT sigue vigente
+        const { error: rpcErr } = await supabase.rpc('delete_own_account')
 
-        // 2. Limpiar metadatos del usuario (teléfono, empresa, usuario) para que si vuelve con Google entre como cuenta nueva
-        await supabase.auth
-          .updateUser({
+        // 2. Respaldo solo si la RPC falló o no existe
+        if (rpcErr) {
+          await supabase.from('mybalance_state').upsert(
+            {
+              id: user.id,
+              data: {},
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' },
+          )
+          await supabase.from('mybalance_state').delete().eq('id', user.id)
+          await supabase
+            .from('usuarios_registrados')
+            .update({
+              correo: null,
+              telefono: null,
+              nombre: null,
+              nombre_usuario: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', user.id)
+          await supabase.from('usuarios_registrados').delete().eq('id', user.id)
+          await supabase.auth.updateUser({
             data: {
               phone_number: null,
               company_name: null,
@@ -1584,18 +1596,7 @@ function Dashboard({ user, onSignOut }) {
               last_name: null,
             },
           })
-          .catch(() => {})
-
-        // 3. Liberar correo, teléfono y usuario en usuarios_registrados
-        await supabase
-          .from('usuarios_registrados')
-          .update({ correo: null, telefono: null, nombre_usuario: `deleted_${Date.now()}` })
-          .eq('id', user.id)
-          .catch(() => {})
-        await supabase.from('usuarios_registrados').delete().eq('id', user.id).catch(() => {})
-
-        // 4. Eliminar registro de auth.users si la función RPC está habilitada en Supabase
-        await supabase.rpc('delete_own_account').catch(() => {})
+        }
       }
     } catch {
       // continuar limpieza local

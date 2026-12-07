@@ -1545,6 +1545,28 @@ function Dashboard({ user, onSignOut }) {
     vibrateSoft(16)
     try {
       if (navigator.onLine && !user.isOffline) {
+        // Sobrescribir primero con estado vacío por si RLS bloquea DELETE en user_data
+        await supabase
+          .from('user_data')
+          .upsert({
+            user_id: user.id,
+            state: {
+              orders: [],
+              materials: {},
+              products: {},
+              transactions: [],
+              clients: {},
+              hiddenClients: {},
+              calendarNotes: {},
+              businessMode: null,
+              splitConfig: { inversionPct: 40, gananciaPct: 60 },
+              workSchedule: DEFAULT_WORK_SCHEDULE,
+              theme: DEFAULT_THEME,
+              addons: { wholesale: false },
+            },
+            updated_at: new Date().toISOString(),
+          })
+          .catch(() => {})
         await supabase.from('user_data').delete().eq('user_id', user.id).catch(() => {})
         await supabase
           .from('usuarios_registrados')
@@ -1577,7 +1599,7 @@ function Dashboard({ user, onSignOut }) {
     } catch {
       // ignore
     }
-    notify('Cuenta eliminada')
+    notify('Cuenta y datos eliminados')
     onSignOut()
   }
 

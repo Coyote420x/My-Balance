@@ -34,6 +34,7 @@ const AppFarewellSplash = lazy(() => import('./components/AppFarewellSplash'))
 const AppLockScreen = lazy(() => import('./components/AppLockScreen'))
 const AuthScreen = lazy(() => import('./components/AuthScreen'))
 const BalanceExportModal = lazy(() => import('./components/BalanceExportModal'))
+const BusinessModeModal = lazy(() => import('./components/BusinessModeModal'))
 const CalendarNotes = lazy(() => import('./components/CalendarNotes'))
 const ExecutiveAnalytics = lazy(() => import('./components/ExecutiveAnalytics'))
 const HelpGuideModal = lazy(() => import('./components/HelpGuideModal'))
@@ -835,9 +836,9 @@ function Dashboard({ user, onSignOut }) {
       })
   }, [user.id])
 
-  // Lanzar automáticamente el tutorial interactivo una sola vez en cuentas nuevas (después del modal de permisos)
+  // Lanzar automáticamente el tutorial interactivo una sola vez en cuentas nuevas (después de permisos y tipo de emprendimiento)
   useEffect(() => {
-    if (!cloudChecked || showPerms) return
+    if (!cloudChecked || showPerms || !state.businessMode) return
     let alreadyDone = false
     try {
       alreadyDone = localStorage.getItem(`my_balance_tour_done_${user.id}`) === '1'
@@ -865,7 +866,7 @@ function Dashboard({ user, onSignOut }) {
       setShowTutorial(true)
     }, 450)
     return () => clearTimeout(t)
-  }, [cloudChecked, showPerms, user.id, state.orders.length, state.products, state.materials, state.transactions.length])
+  }, [cloudChecked, showPerms, state.businessMode, user.id, state.orders.length, state.products, state.materials, state.transactions.length])
 
   useEffect(() => {
     saveLocalState(state, user.id)
@@ -892,15 +893,19 @@ function Dashboard({ user, onSignOut }) {
 
   const splitConfig = state.splitConfig || { inversionPct: 40, gananciaPct: 60 }
 
-  // Materiales con stock bajo (< 35% de su cantidad suficiente)
-  const lowMaterials = useMemo(
-    () =>
-      Object.values(state.materials).filter((m) => {
-        const ref = Number(m.sufficientAmount) || Number(m.minAlert) || 10
-        return (Number(m.stock) / ref) * 100 <= 30
-      }),
-    [state.materials]
-  )
+  // Materiales o productos (en modo Compro y vendo) con stock bajo (<= 30% de su cantidad suficiente)
+  const lowMaterials = useMemo(() => {
+    if (state.businessMode === 'resell') {
+      return Object.values(state.products || {}).filter((p) => {
+        const ref = Number(p.sufficientAmount) || 10
+        return (Number(p.stock ?? 0) / ref) * 100 <= 30
+      })
+    }
+    return Object.values(state.materials || {}).filter((m) => {
+      const ref = Number(m.sufficientAmount) || Number(m.minAlert) || 10
+      return (Number(m.stock) / ref) * 100 <= 30
+    })
+  }, [state.businessMode, state.materials, state.products])
 
   // Cálculo real de saldos: primero cubre la inversión del pedido y lo restante va a ganancia neta
   const balances = useMemo(() => {
@@ -984,6 +989,7 @@ function Dashboard({ user, onSignOut }) {
   const productsList = useMemo(() => Object.values(state.products), [state.products])
   const materialsList = useMemo(() => Object.values(state.materials), [state.materials])
   const wholesaleAddonEnabled = Boolean(state.addons?.wholesale)
+  const isResellMode = state.businessMode === 'resell'
 
   // Directorio automático de clientes recurrentes (mezcla state.clients + pedidos previos)
   const knownClients = useMemo(() => {
@@ -1039,7 +1045,7 @@ function Dashboard({ user, onSignOut }) {
         : []
 
     if (!clientName.trim() || rawItems.length === 0) {
-      notify('Primero agrega un producto en la sección Productos')
+      notify(isResellMode ? 'Primero agrega un producto en Inventario' : 'Primero agrega un producto en la sección Productos')
       return
     }
 
@@ -1048,10 +1054,11 @@ function Dashboard({ user, onSignOut }) {
     const normalizedItems = []
     const recipeUsed = {}
     const updatedMaterials = { ...state.materials }
+    const updatedProducts = { ...state.products }
     const newlyLowNames = []
 
     for (const entry of rawItems) {
-      const prod = state.products[entry.productId]
+      const prod = updatedProducts[entry.productId]
       if (!prod) continue
       const qty = Math.max(1, Math.floor(Number(entry.quantity) || 1))
       const { unitPrice } = getEffectiveUnitPrice(prod, qty)
@@ -1064,17 +1071,30 @@ function Dashboard({ user, onSignOut }) {
         quantity: qty,
         unitPrice,
         subtotal,
-        unitHours: Number(prod.durationHours) || 5,
+        unitHours: Number(prod.durationHours) || (isResellMode ? 0.5 : 5),
       })
-      for (const [matId, matQty] of Object.entries(prod.recipe || {})) {
-        const consumed = Number(matQty) * qty
-        recipeUsed[matId] = (recipeUsed[matId] || 0) + consumed
-        if (updatedMaterials[matId]) {
-          const prevStock = Number(updatedMaterials[matId].stock) || 0
-          const nextStock = Math.max(0, prevStock - consumed)
-          updatedMaterials[matId] = {
-            ...updatedMaterials[matId],
-            stock: nextStock,
+      if (isResellMode) {
+        const prevStock = Number(prod.stock) || 0
+        const nextStock = Math.max(0, prevStock - qty)
+        updatedProducts[prod.id] = {
+          ...prod,
+          stock: nextStock,
+        }
+        const ref = Number(prod.sufficientAmount) || 10
+        if ((nextStock / ref) * 100 <= 30) {
+          newlyLowNames.push(`${prod.name} (${nextStock} uds)`)
+        }
+      } else {
+        for (const [matId, matQty] of Object.entries(prod.recipe || {})) {
+          const consumed = Number(matQty) * qty
+          recipeUsed[matId] = (recipeUsed[matId] || 0) + consumed
+          if (updatedMaterials[matId]) {
+            const prevStock = Number(updatedMaterials[matId].stock) || 0
+            const nextStock = Math.max(0, prevStock - consumed)
+            updatedMaterials[matId] = {
+              ...updatedMaterials[matId],
+              stock: nextStock,
+            }
           }
         }
       }
@@ -1162,8 +1182,9 @@ function Dashboard({ user, onSignOut }) {
       const prevClient = prev.clients?.[clientKey] || {}
       return {
         ...prev,
-        orders: recalculateQueue([...prev.orders, newOrder], prev.products, prev.workSchedule),
+        orders: recalculateQueue([...prev.orders, newOrder], updatedProducts, prev.workSchedule),
         materials: updatedMaterials,
+        products: updatedProducts,
         transactions: [...newTxs, ...prev.transactions],
         clients: {
           ...(prev.clients || {}),
@@ -1300,12 +1321,28 @@ function Dashboard({ user, onSignOut }) {
     setState((prev) => {
       const remainingOrders = prev.orders.filter((o) => o.id !== target.id)
       const restoredMaterials = { ...prev.materials }
-      const recipe = target.recipeUsed || prev.products[target.productId]?.recipe || {}
-      for (const [matId, qty] of Object.entries(recipe)) {
-        if (restoredMaterials[matId]) {
-          restoredMaterials[matId] = {
-            ...restoredMaterials[matId],
-            stock: Number(restoredMaterials[matId].stock || 0) + Number(qty || 0),
+      const restoredProducts = { ...prev.products }
+      if (prev.businessMode === 'resell') {
+        const itemsList =
+          Array.isArray(target.items) && target.items.length > 0
+            ? target.items
+            : [{ productId: target.productId, quantity: target.quantity || 1 }]
+        for (const it of itemsList) {
+          if (restoredProducts[it.productId]) {
+            restoredProducts[it.productId] = {
+              ...restoredProducts[it.productId],
+              stock: Number(restoredProducts[it.productId].stock || 0) + Number(it.quantity || 1),
+            }
+          }
+        }
+      } else {
+        const recipe = target.recipeUsed || prev.products[target.productId]?.recipe || {}
+        for (const [matId, qty] of Object.entries(recipe)) {
+          if (restoredMaterials[matId]) {
+            restoredMaterials[matId] = {
+              ...restoredMaterials[matId],
+              stock: Number(restoredMaterials[matId].stock || 0) + Number(qty || 0),
+            }
           }
         }
       }
@@ -1318,8 +1355,9 @@ function Dashboard({ user, onSignOut }) {
       })
       return {
         ...prev,
-        orders: recalculateQueue(remainingOrders, prev.products, prev.workSchedule),
+        orders: recalculateQueue(remainingOrders, restoredProducts, prev.workSchedule),
         materials: restoredMaterials,
+        products: restoredProducts,
         transactions: filteredTxs,
         pendingSync: true,
       }
@@ -1412,14 +1450,24 @@ function Dashboard({ user, onSignOut }) {
     const nextProd = {
       id,
       name: productModal.name.trim(),
+      desc: String(productModal.desc || '').trim(),
       price: Number(productModal.price) || 0,
       investmentCost: Number(productModal.investmentCost) || 0,
-      durationHours: Number(productModal.durationHours) || 5,
+      durationHours: Number(productModal.durationHours) || (isResellMode ? 0.5 : 5),
+      stock: productModal.stock !== undefined && productModal.stock !== '' ? Math.max(0, Number(productModal.stock) || 0) : Number(state.products[id]?.stock ?? 0),
+      sufficientAmount:
+        productModal.sufficientAmount !== undefined && productModal.sufficientAmount !== ''
+          ? Math.max(1, Number(productModal.sufficientAmount) || 10)
+          : Number(state.products[id]?.sufficientAmount ?? 10),
+      restockAmount:
+        productModal.restockAmount !== undefined && productModal.restockAmount !== ''
+          ? Math.max(1, Number(productModal.restockAmount) || 5)
+          : Number(state.products[id]?.restockAmount ?? 5),
       wholesaleMinQty: Number(productModal.wholesaleMinQty) || 0,
       wholesalePrice: Number(productModal.wholesalePrice) || 0,
       discountEnabled: Boolean(productModal.discountEnabled),
       discountPrice: Number(productModal.discountPrice) || 0,
-      recipe: cleanRecipe,
+      recipe: isResellMode ? {} : cleanRecipe,
     }
     setState((prev) => ({
       ...prev,
@@ -1583,7 +1631,7 @@ function Dashboard({ user, onSignOut }) {
     { id: 'produccion', label: 'Producción', icon: 'prod' },
     { id: 'finanzas', label: 'Finanzas', icon: 'fin' },
     { id: 'inventario', label: 'Inventario', icon: 'inv', dot: lowMaterials.length > 0, badgeCount: lowMaterials.length },
-    { id: 'productos', label: 'Productos', icon: 'prod2' },
+    ...(!isResellMode ? [{ id: 'productos', label: 'Productos', icon: 'prod2' }] : []),
     { id: 'configuracion', label: 'Configuración', icon: 'config' },
   ]
 
@@ -1919,7 +1967,137 @@ function Dashboard({ user, onSignOut }) {
     </div>
   )
 
-  const renderInventoryPanel = () => (
+  const renderInventoryPanel = () => {
+    if (isResellMode) {
+      return (
+        <div className="card">
+          <div className="row-between" style={{ marginBottom: 12 }}>
+            <div>
+              <h3 className="card-title">Inventario de Productos</h3>
+              <div className="card-sub">Toca un producto para editarlo o reponer unidades</div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              data-tour="btn-add-material"
+              onClick={() => {
+                vibrateSoft(10)
+                setProductModal({
+                  id: null,
+                  name: '',
+                  desc: '',
+                  price: '',
+                  investmentCost: '',
+                  durationHours: '0.5',
+                  stock: '',
+                  sufficientAmount: '',
+                  restockAmount: '',
+                  recipe: {},
+                })
+              }}
+            >
+              + Agregar producto
+            </button>
+          </div>
+
+          {productsList.length === 0 ? (
+            <div className="muted" style={{ padding: '22px 0', textAlign: 'center' }}>
+              Aún no hay productos en tu inventario. Toca <strong>+ Agregar producto</strong> para registrar el primero.
+            </div>
+          ) : (
+            productsList.map((p) => {
+              const refAmt = Math.max(1, Number(p.sufficientAmount) || 10)
+              const curStock = Number(p.stock ?? 0)
+              const pct = Math.min(100, Math.round((curStock / refAmt) * 100))
+              const { bar, badge, label } = getStockBarColors(pct)
+              return (
+                <div
+                  key={p.id}
+                  className="tx-row"
+                  style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}
+                  onClick={() => {
+                    vibrateSoft(8)
+                    setProductModal({
+                      id: p.id,
+                      name: p.name,
+                      desc: p.desc || '',
+                      price: String(p.price ?? ''),
+                      investmentCost: String(p.investmentCost ?? ''),
+                      durationHours: String(p.durationHours ?? '0.5'),
+                      stock: String(curStock),
+                      sufficientAmount: String(refAmt),
+                      restockAmount: String(p.restockAmount || 5),
+                      wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
+                      wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
+                      discountEnabled: Boolean(p.discountEnabled),
+                      discountPrice: p.discountPrice ? String(p.discountPrice) : '',
+                      recipe: {},
+                    })
+                  }}
+                >
+                  <div className="row-between">
+                    <div>
+                      <strong>{p.name}</strong>
+                      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                        Venta: <strong>{formatCOP(p.price)}</strong> · Compra: <strong>{formatCOP(p.investmentCost)}</strong>
+                        {p.desc ? ` · ${p.desc}` : ''}
+                      </div>
+                    </div>
+                    <span className={`badge ${badge}`}>{label}</span>
+                  </div>
+
+                  <div className="progress-track">
+                    <div className="progress-fill" style={{ width: `${pct}%`, background: bar }} />
+                  </div>
+
+                  <div className="row-between" style={{ marginTop: 8 }}>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      Disponibles: <strong>{curStock} uds</strong> (suficiente: {refAmt})
+                    </span>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          const add = Math.max(1, Number(p.restockAmount) || 5)
+                          vibrateSoft(8)
+                          setState((prev) => ({
+                            ...prev,
+                            products: {
+                              ...prev.products,
+                              [p.id]: { ...p, stock: curStock + add },
+                            },
+                            pendingSync: true,
+                          }))
+                          notify(`+${add} uds en ${p.name}`)
+                        }}
+                      >
+                        +{p.restockAmount || 5} uds
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-minus"
+                        title="Eliminar producto"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          vibrateSoft(8)
+                          setItemToDelete({ type: 'product', item: p })
+                        }}
+                      >
+                        −
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+      )
+    }
+
+    return (
     <div className="card">
       <div className="row-between" style={{ marginBottom: 12 }}>
         <div>
@@ -2036,7 +2214,8 @@ function Dashboard({ user, onSignOut }) {
         })
       )}
     </div>
-  )
+    )
+  }
 
   const recentIncomeTxs = state.transactions.filter((tx) => tx.type === 'ingreso').slice(0, 5)
 
@@ -2996,6 +3175,37 @@ function Dashboard({ user, onSignOut }) {
             <Suspense fallback={null}>
               <SettingsView
                 user={user}
+                appState={state}
+                businessMode={state.businessMode || 'create'}
+                onChangeBusinessMode={(mode) => {
+                  setState((prev) => ({ ...prev, businessMode: mode, pendingSync: true }))
+                  if (mode === 'resell' && tab === 'productos') setTab('inventario')
+                  notify(mode === 'resell' ? 'Cambiado a Compro y vendo' : 'Cambiado a Creo desde 0')
+                }}
+                onRestoreBackup={(backupData) => {
+                  setState((prev) => ({
+                    ...prev,
+                    businessMode: backupData.businessMode || prev.businessMode || 'create',
+                    materials: backupData.materials,
+                    products: backupData.products,
+                    orders: recalculateQueue(
+                      backupData.orders,
+                      backupData.products,
+                      backupData.workSchedule || prev.workSchedule
+                    ),
+                    transactions: backupData.transactions,
+                    clients: backupData.clients,
+                    hiddenClients: backupData.hiddenClients,
+                    calendarNotes: backupData.calendarNotes,
+                    splitConfig: backupData.splitConfig,
+                    workSchedule: backupData.workSchedule || prev.workSchedule,
+                    theme: backupData.theme || prev.theme,
+                    addons: backupData.addons || prev.addons,
+                    pendingSync: true,
+                  }))
+                  setTab('panel')
+                  notify('Copia de seguridad restaurada correctamente')
+                }}
                 theme={state.theme}
                 onChangeTheme={(nextTheme) =>
                   setState((prev) => ({ ...prev, theme: nextTheme, pendingSync: true }))
@@ -3033,10 +3243,22 @@ function Dashboard({ user, onSignOut }) {
         onOpenQuote={() => setShowQuoteModal(true)}
       />
 
+      {cloudChecked && !showPerms && !state.businessMode && (
+        <Suspense fallback={null}>
+          <BusinessModeModal
+            onSelect={(mode) => {
+              setState((prev) => ({ ...prev, businessMode: mode, pendingSync: true }))
+              notify(mode === 'resell' ? 'Modo Compro y vendo activado' : 'Modo Creo desde 0 activado')
+            }}
+          />
+        </Suspense>
+      )}
+
       {showTutorial && (
         <Suspense fallback={null}>
           <SpotlightTutorial
             active={showTutorial}
+            businessMode={state.businessMode || 'create'}
             onClose={() => {
               try {
                 localStorage.setItem(`my_balance_tour_done_${user.id}`, '1')
@@ -3576,7 +3798,7 @@ function Dashboard({ user, onSignOut }) {
           >
             <h3 className="card-title">{productModal.id ? 'Editar producto' : 'Agregar producto'}</h3>
 
-            {materialsList.length === 0 ? (
+            {!isResellMode && materialsList.length === 0 ? (
               <div style={{ padding: '14px 0' }}>
                 <div
                   className="muted"
@@ -3623,7 +3845,7 @@ function Dashboard({ user, onSignOut }) {
                 />
               </div>
               <div>
-                <label className="label">Valor de inversión</label>
+                <label className="label">{isResellMode ? 'Costo de compra' : 'Valor de inversión'}</label>
                 <NumericInput
                   prefix="$"
                   value={productModal.investmentCost}
@@ -3633,7 +3855,35 @@ function Dashboard({ user, onSignOut }) {
               </div>
             </div>
 
-            <label className="label">Horas productivas (horas y minutos)</label>
+            {isResellMode && (
+              <>
+                <div className="grid-2">
+                  <div>
+                    <label className="label">Unidades existentes</label>
+                    <NumericInput
+                      value={productModal.stock ?? ''}
+                      onChange={(v) => setProductModal({ ...productModal, stock: v })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Cantidad suficiente</label>
+                    <NumericInput
+                      value={productModal.sufficientAmount ?? ''}
+                      onChange={(v) => setProductModal({ ...productModal, sufficientAmount: v })}
+                      required
+                    />
+                  </div>
+                </div>
+                <label className="label">Reponer (paquete estándar)</label>
+                <NumericInput
+                  value={productModal.restockAmount ?? ''}
+                  onChange={(v) => setProductModal({ ...productModal, restockAmount: v })}
+                />
+              </>
+            )}
+
+            <label className="label">{isResellMode ? 'Tiempo de alistamiento / entrega' : 'Horas productivas (horas y minutos)'}</label>
             <DurationPicker
               value={productModal.durationHours}
               onChange={(v) => setProductModal({ ...productModal, durationHours: v })}
@@ -3694,8 +3944,10 @@ function Dashboard({ user, onSignOut }) {
               </div>
             )}
 
-            <label className="label">Insumos requeridos</label>
-            {materialsList.length === 0 ? (
+            {!isResellMode && (
+              <>
+                <label className="label">Insumos requeridos</label>
+                {materialsList.length === 0 ? (
               <div
                 className="muted"
                 style={{
@@ -3771,6 +4023,8 @@ function Dashboard({ user, onSignOut }) {
                   )
                 })}
               </div>
+            )}
+              </>
             )}
 
             <div className="row-between" style={{ marginTop: 16 }}>

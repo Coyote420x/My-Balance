@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import { vibrateSoft } from '../lib/haptics'
 
-function buildSteps(isMobile) {
+function buildSteps(isMobile, isResell = false) {
   const steps = [
     {
       id: 'welcome',
@@ -58,60 +58,77 @@ function buildSteps(isMobile) {
   }
 
   steps.push(
-    {
-      id: 'inventario-btn',
-      badge: 'PASO 1 · INVENTARIO',
-      title: '1. Agrega tus Insumos primero',
-      desc: 'Todo empieza aquí. Toca este botón para ver el formulario donde registras tus materiales, stock actual y alertas del 30%.',
-      selector: '[data-tour="btn-add-material"]',
-      shape: 'rect',
-      pad: 8,
-      tab: 'inventario',
-      scrollTop: true,
-      tooltipPlace: 'below',
-      interactive: true,
-      interactiveHint: 'Toca + Agregar insumo para abrirlo',
-    },
-    {
-      id: 'inventario-modal',
-      badge: 'FORMULARIO DE INSUMO',
-      title: 'Control automático de stock',
-      desc: 'Define nombre, unidad de medida, stock actual, cantidad suficiente y paquete estándar de reposición. Cuando baje del 30%, te avisará en rojo.',
-      selector: '[data-tour="modal-material"]',
-      shape: 'rect',
-      pad: 6,
-      tab: 'inventario',
-      tooltipPlace: 'dock-bottom',
-      allowScrollInside: true,
-      scrollHint: 'Desliza la ventana hacia arriba o abajo para ver todo',
-    },
-    {
-      id: 'productos-btn',
-      badge: 'PASO 2 · CATÁLOGO',
-      title: '2. Crea tus Productos y Recetas',
-      desc: 'Ahora toca este botón para ver cómo configurar precio, inversión, tiempo productivo y los insumos que consume cada producto.',
-      selector: '[data-tour="btn-add-product"]',
-      shape: 'rect',
-      pad: 8,
-      tab: 'productos',
-      scrollTop: true,
-      tooltipPlace: 'below',
-      interactive: true,
-      interactiveHint: 'Toca + Agregar producto para abrirlo',
-    },
-    {
-      id: 'productos-modal',
-      badge: 'FORMULARIO DE PRODUCTO',
-      title: 'Precios, tiempos y recetas',
-      desc: 'Aquí defines precio, inversión, horas con minutos exactos, descuentos y los insumos que se descontarán solos en cada pedido.',
-      selector: '[data-tour="modal-product"]',
-      shape: 'rect',
-      pad: 6,
-      tab: 'productos',
-      tooltipPlace: 'dock-bottom',
-      allowScrollInside: true,
-      scrollHint: 'Desliza la ventana hacia arriba o abajo para ver todo',
-    },
+    isResell
+      ? {
+          id: 'inventario-resell',
+          badge: 'PASO 1 · INVENTARIO',
+          title: '1. Crea tu Inventario de Productos',
+          desc: 'Aquí registras los productos que compras y vendes con su precio de venta, costo de compra y unidades disponibles. Si bajan del 30%, recibirás una alerta roja.',
+          selector: '[data-tour="btn-add-material"]',
+          shape: 'rect',
+          pad: 8,
+          tab: 'inventario',
+          scrollTop: true,
+          tooltipPlace: 'below',
+        }
+      : {
+          id: 'inventario-btn',
+          badge: 'PASO 1 · INVENTARIO',
+          title: '1. Agrega tus Insumos primero',
+          desc: 'Todo empieza aquí. Toca este botón para ver el formulario donde registras tus materiales, stock actual y alertas del 30%.',
+          selector: '[data-tour="btn-add-material"]',
+          shape: 'rect',
+          pad: 8,
+          tab: 'inventario',
+          scrollTop: true,
+          tooltipPlace: 'below',
+          interactive: true,
+          interactiveHint: 'Toca + Agregar insumo para abrirlo',
+        },
+    ...(isResell
+      ? []
+      : [
+          {
+            id: 'inventario-modal',
+            badge: 'FORMULARIO DE INSUMO',
+            title: 'Control automático de stock',
+            desc: 'Define nombre, unidad de medida, stock actual, cantidad suficiente y paquete estándar de reposición. Cuando baje del 30%, te avisará en rojo.',
+            selector: '[data-tour="modal-material"]',
+            shape: 'rect',
+            pad: 6,
+            tab: 'inventario',
+            tooltipPlace: 'dock-bottom',
+            allowScrollInside: true,
+            scrollHint: 'Desliza la ventana hacia arriba o abajo para ver todo',
+          },
+          {
+            id: 'productos-btn',
+            badge: 'PASO 2 · CATÁLOGO',
+            title: '2. Crea tus Productos y Recetas',
+            desc: 'Ahora toca este botón para ver cómo configurar precio, inversión, tiempo productivo y los insumos que consume cada producto.',
+            selector: '[data-tour="btn-add-product"]',
+            shape: 'rect',
+            pad: 8,
+            tab: 'productos',
+            scrollTop: true,
+            tooltipPlace: 'below',
+            interactive: true,
+            interactiveHint: 'Toca + Agregar producto para abrirlo',
+          },
+          {
+            id: 'productos-modal',
+            badge: 'FORMULARIO DE PRODUCTO',
+            title: 'Precios, tiempos y recetas',
+            desc: 'Aquí defines precio, inversión, horas con minutos exactos, descuentos y los insumos que se descontarán solos en cada pedido.',
+            selector: '[data-tour="modal-product"]',
+            shape: 'rect',
+            pad: 6,
+            tab: 'productos',
+            tooltipPlace: 'dock-bottom',
+            allowScrollInside: true,
+            scrollHint: 'Desliza la ventana hacia arriba o abajo para ver todo',
+          },
+        ]),
     {
       id: 'cotizacion-btn',
       badge: 'PASO 3 · COTIZAR',
@@ -282,6 +299,7 @@ function buildSteps(isMobile) {
 
 export default function SpotlightTutorial({
   active,
+  businessMode = 'create',
   onClose,
   tab,
   navigateTo,
@@ -305,7 +323,7 @@ export default function SpotlightTutorial({
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : true
   )
-  const steps = useMemo(() => buildSteps(isMobile), [isMobile])
+  const steps = useMemo(() => buildSteps(isMobile, businessMode === 'resell'), [isMobile, businessMode])
   const [stepIdx, setStepIdx] = useState(0)
   const [holeBox, setHoleBox] = useState({ x: 0, y: 0, w: 0, h: 0, r: 0, hasTarget: false })
   const [tipHeight, setTipHeight] = useState(210)

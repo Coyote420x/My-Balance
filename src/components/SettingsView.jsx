@@ -10,6 +10,7 @@ import { saveOfflineAccount } from '../lib/offlineAuth'
 import { supabase } from '../lib/supabase'
 import { DEFAULT_THEME, hexToRgbString, PREMIUM_THEMES, PRESET_THEMES, rgbStringToHex } from '../lib/theme'
 import { suctionClose } from '../lib/modalSuction'
+import StorageDataSection from './StorageDataSection'
 
 const ColorPickerModal = lazy(() => import('./ColorPickerModal'))
 
@@ -187,6 +188,10 @@ function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
 
 export default function SettingsView({
   user,
+  appState,
+  businessMode = 'create',
+  onChangeBusinessMode,
+  onRestoreBackup,
   theme,
   onChangeTheme,
   addons,
@@ -911,7 +916,38 @@ export default function SettingsView({
             Eliminar cuenta
           </button>
         </div>
+
+        {onChangeBusinessMode && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+            <strong style={{ fontSize: 13 }}>Tipo de emprendimiento</strong>
+            <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>
+              Cambia entre fabricación con insumos o reventa directa de productos
+            </div>
+            <div className="chip-box">
+              <button
+                type="button"
+                className={`chip-option ${businessMode === 'create' ? 'active' : ''}`}
+                onClick={() => onChangeBusinessMode('create')}
+              >
+                Creo desde 0
+              </button>
+              <button
+                type="button"
+                className={`chip-option ${businessMode === 'resell' ? 'active' : ''}`}
+                onClick={() => onChangeBusinessMode('resell')}
+              >
+                Compro y vendo
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      <StorageDataSection
+        appState={appState}
+        onRestoreBackup={onRestoreBackup}
+        notify={notify}
+      />
         </div>
       </div>
 

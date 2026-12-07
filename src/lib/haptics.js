@@ -39,13 +39,9 @@ export function generateCustomReference(productName = 'MOV') {
     .slice(0, 3)
     .padEnd(3, 'X')
 
-  const now = new Date()
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  const hh = String(now.getHours()).padStart(2, '0')
-  const mm = String(now.getMinutes()).padStart(2, '0')
-  return `${cleanPrefix}-${y}${m}${d}-${hh}${mm}`
+  const tsTail = String(Date.now()).slice(-3)
+  const randTwo = String(Math.floor(10 + Math.random() * 90))
+  return `${cleanPrefix}-${tsTail}${randTwo}`
 }
 
 export function formatThousands(rawValue) {

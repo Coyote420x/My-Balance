@@ -4091,7 +4091,7 @@ function Dashboard({ user, onSignOut }) {
               style={{
                 background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%)',
                 color: '#ffffff',
-                padding: '18px 20px 22px',
+                padding: '18px 20px 30px',
                 textAlign: 'center',
                 position: 'relative',
               }}
@@ -4123,7 +4123,9 @@ function Dashboard({ user, onSignOut }) {
                 <div
                   className={`receipt-badge ${selectedTx.type === 'ingreso' ? 'in' : 'out'}`}
                   style={{
-                    margin: '-38px auto 10px',
+                    position: 'relative',
+                    zIndex: 2,
+                    margin: '-42px auto 10px',
                     width: 48,
                     height: 48,
                     fontSize: 20,

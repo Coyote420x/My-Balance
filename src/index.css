@@ -1232,8 +1232,8 @@ body {
 /* Floating Quote button above New Order FAB — perfectamente alineado 52x52 */
 .fab-quote-wrap {
   position: fixed;
-  right: 142px;
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  right: 18px;
+  bottom: calc(142px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   z-index: 59;
@@ -1256,8 +1256,8 @@ body {
 /* Floating New Order button above Home FAB — perfectamente alineado 52x52 */
 .fab-new-order-wrap {
   position: fixed;
-  right: 80px;
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  right: 18px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   z-index: 59;

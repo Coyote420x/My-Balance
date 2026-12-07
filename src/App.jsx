@@ -1546,6 +1546,11 @@ function Dashboard({ user, onSignOut }) {
     try {
       if (navigator.onLine && !user.isOffline) {
         await supabase.from('user_data').delete().eq('user_id', user.id).catch(() => {})
+        await supabase
+          .from('usuarios_registrados')
+          .update({ correo: null, telefono: null, nombre_usuario: `deleted_${Date.now()}` })
+          .eq('id', user.id)
+          .catch(() => {})
         await supabase.from('usuarios_registrados').delete().eq('id', user.id).catch(() => {})
         await supabase.rpc('delete_own_account').catch(() => {})
       }
@@ -1559,6 +1564,16 @@ function Dashboard({ user, onSignOut }) {
         if (k && k.includes(user.id)) keysToRemove.push(k)
       }
       keysToRemove.forEach((k) => localStorage.removeItem(k))
+      const rawOffline = localStorage.getItem('my_balance_offline_accounts')
+      if (rawOffline) {
+        const list = JSON.parse(rawOffline)
+        if (Array.isArray(list)) {
+          localStorage.setItem(
+            'my_balance_offline_accounts',
+            JSON.stringify(list.filter((a) => a.id !== user.id))
+          )
+        }
+      }
     } catch {
       // ignore
     }

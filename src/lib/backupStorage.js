@@ -130,12 +130,12 @@ export function exportBackupFile(state = {}) {
   }
 
   const json = JSON.stringify(payload, null, 2)
-  const blob = new Blob([json], { type: 'application/octet-stream' })
+  const blob = new Blob([json], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const dateStr = new Date().toISOString().slice(0, 10)
   const a = document.createElement('a')
   a.href = url
-  a.download = `respaldo-mybalance-${dateStr}.mybalance`
+  a.download = `respaldo-mybalance-${dateStr}.json`
   a.click()
   URL.revokeObjectURL(url)
   return blob.size

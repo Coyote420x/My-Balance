@@ -613,6 +613,31 @@ export default function SettingsView({
         )}
       </div>
 
+      {onChangeBusinessMode && (
+        <div className="card">
+          <h3 className="card-title">Tipo de emprendimiento</h3>
+          <div className="card-sub">
+            Cambia entre fabricación con insumos o reventa directa de productos
+          </div>
+          <div className="chip-box" style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              className={`chip-option ${businessMode === 'create' ? 'active' : ''}`}
+              onClick={() => onChangeBusinessMode('create')}
+            >
+              Creo desde 0
+            </button>
+            <button
+              type="button"
+              className={`chip-option ${businessMode === 'resell' ? 'active' : ''}`}
+              onClick={() => onChangeBusinessMode('resell')}
+            >
+              Compro y vendo
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="card" data-tour="config-complementos">
         <h3 className="card-title">Complementos</h3>
         <div className="card-sub">Activa funciones avanzadas solo cuando tu negocio las necesite</div>
@@ -922,31 +947,6 @@ export default function SettingsView({
             Eliminar cuenta
           </button>
         </div>
-
-        {onChangeBusinessMode && (
-          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-            <strong style={{ fontSize: 13 }}>Tipo de emprendimiento</strong>
-            <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>
-              Cambia entre fabricación con insumos o reventa directa de productos
-            </div>
-            <div className="chip-box">
-              <button
-                type="button"
-                className={`chip-option ${businessMode === 'create' ? 'active' : ''}`}
-                onClick={() => onChangeBusinessMode('create')}
-              >
-                Creo desde 0
-              </button>
-              <button
-                type="button"
-                className={`chip-option ${businessMode === 'resell' ? 'active' : ''}`}
-                onClick={() => onChangeBusinessMode('resell')}
-              >
-                Compro y vendo
-              </button>
-            </div>
-          </div>
-        )}
       </div>
         </div>
       </div>

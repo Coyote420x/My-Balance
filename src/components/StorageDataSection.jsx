@@ -178,11 +178,11 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
 
       {/* Almacenamiento usado en el dispositivo + Borrar caché */}
       <div className="color-row" style={{ marginTop: 10 }}>
-        <div className="row-between" style={{ gap: 10 }}>
-          <div>
+        <div className="row-between" style={{ gap: 10, alignItems: 'flex-start' }}>
+          <div style={{ flex: 1 }}>
             <strong style={{ fontSize: 13, color: 'var(--text)' }}>Almacenamiento del dispositivo</strong>
-            <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>
-              Usado por la app: <strong>{formatBytes(deviceInfo.totalUsed)}</strong> (Datos: {formatBytes(deviceInfo.localBytes)} · Caché: {formatBytes(deviceInfo.cacheBytes)})
+            <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
+              Total ocupado en este celular: <strong style={{ color: 'var(--text)' }}>{formatBytes(deviceInfo.totalUsed)}</strong>
             </div>
           </div>
           <button
@@ -194,6 +194,37 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
           >
             {clearingCache ? 'Limpiando...' : 'Borrar caché'}
           </button>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: 8,
+            marginTop: 10,
+            paddingTop: 10,
+            borderTop: '1px solid var(--border)',
+          }}
+        >
+          <div style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--surface-2, rgba(148, 163, 184, 0.08))' }}>
+            <div className="muted" style={{ fontSize: 11 }}>Almacenamiento usado</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', marginTop: 2 }}>
+              {formatBytes(deviceInfo.localBytes)}
+            </div>
+            <div className="muted" style={{ fontSize: 10, marginTop: 2 }}>
+              Tus pedidos, clientes y fotos guardados
+            </div>
+          </div>
+
+          <div style={{ padding: '8px 10px', borderRadius: 10, background: 'var(--surface-2, rgba(148, 163, 184, 0.08))' }}>
+            <div className="muted" style={{ fontSize: 11 }}>Caché</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', marginTop: 2 }}>
+              {formatBytes(deviceInfo.cacheBytes)}
+            </div>
+            <div className="muted" style={{ fontSize: 10, marginTop: 2 }}>
+              Archivos temporales (se pueden borrar sin perder datos)
+            </div>
+          </div>
         </div>
       </div>
 

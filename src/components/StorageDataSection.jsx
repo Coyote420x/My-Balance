@@ -102,7 +102,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
         }}
       >
         <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: 13 }}>Almacenamiento en la nube</strong>
+          <strong style={{ fontSize: 13, color: 'var(--text)' }}>Almacenamiento en la nube</strong>
           <span className={`badge ${cloud.pct >= 85 ? 'badge-danger' : 'badge-primary'}`}>
             {cloud.pct}% usado
           </span>
@@ -146,7 +146,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
               pointerEvents: 'none',
             }}
           >
-            <strong style={{ fontSize: 21, lineHeight: 1.1 }}>{cloud.pct}%</strong>
+            <strong style={{ fontSize: 21, lineHeight: 1.1, color: 'var(--text)' }}>{cloud.pct}%</strong>
             <span className="muted" style={{ fontSize: 10.5, marginTop: 2 }}>
               {formatBytes(cloud.totalBytes)} / {formatBytes(cloud.quotaBytes)}
             </span>
@@ -160,7 +160,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
               <span className="muted" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {s.label}
               </span>
-              <strong>{formatBytes(s.bytes)}</strong>
+              <strong style={{ color: 'var(--text)' }}>{formatBytes(s.bytes)}</strong>
             </div>
           ))}
         </div>
@@ -176,7 +176,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
       <div className="color-row" style={{ marginTop: 10 }}>
         <div className="row-between" style={{ gap: 10 }}>
           <div>
-            <strong style={{ fontSize: 13 }}>Almacenamiento del dispositivo</strong>
+            <strong style={{ fontSize: 13, color: 'var(--text)' }}>Almacenamiento del dispositivo</strong>
             <div className="muted" style={{ fontSize: 12, marginTop: 3 }}>
               Usado por la app: <strong>{formatBytes(deviceInfo.totalUsed)}</strong> (Datos: {formatBytes(deviceInfo.localBytes)} · Caché: {formatBytes(deviceInfo.cacheBytes)})
             </div>

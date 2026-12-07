@@ -56,6 +56,9 @@ export default function BusinessModeModal({ onSelect }) {
               gap: 8,
               padding: 14,
               cursor: 'pointer',
+              color: 'var(--text)',
+              background: 'var(--surface-sub)',
+              border: '1px solid var(--border)',
             }}
             onClick={(e) => handleChoose(e, 'create')}
           >
@@ -76,7 +79,7 @@ export default function BusinessModeModal({ onSelect }) {
               </svg>
             </div>
             <div>
-              <strong style={{ fontSize: 14, display: 'block' }}>Creo desde 0</strong>
+              <strong style={{ fontSize: 14, display: 'block', color: 'var(--text)' }}>Creo desde 0</strong>
               <span className="muted" style={{ fontSize: 11.5, lineHeight: 1.4, display: 'block', marginTop: 3 }}>
                 Fabricación o servicios con insumos, recetas y producción.
               </span>
@@ -94,6 +97,9 @@ export default function BusinessModeModal({ onSelect }) {
               gap: 8,
               padding: 14,
               cursor: 'pointer',
+              color: 'var(--text)',
+              background: 'var(--surface-sub)',
+              border: '1px solid var(--border)',
             }}
             onClick={(e) => handleChoose(e, 'resell')}
           >
@@ -102,7 +108,7 @@ export default function BusinessModeModal({ onSelect }) {
                 width: 42,
                 height: 42,
                 borderRadius: 12,
-                background: 'rgba(16, 185, 129, 0.14)',
+                background: 'var(--success-soft)',
                 color: 'var(--success-text)',
                 display: 'flex',
                 alignItems: 'center',
@@ -116,7 +122,7 @@ export default function BusinessModeModal({ onSelect }) {
               </svg>
             </div>
             <div>
-              <strong style={{ fontSize: 14, display: 'block' }}>Compro y vendo</strong>
+              <strong style={{ fontSize: 14, display: 'block', color: 'var(--text)' }}>Compro y vendo</strong>
               <span className="muted" style={{ fontSize: 11.5, lineHeight: 1.4, display: 'block', marginTop: 3 }}>
                 Reventa de productos listos con control directo de unidades.
               </span>

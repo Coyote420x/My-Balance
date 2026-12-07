@@ -83,6 +83,21 @@ export async function findEmailByIdentifier(identifier) {
   return null
 }
 
+const welcomeTriggeredFor = new Set()
+
+async function sendWelcomeEmail({ email, name }) {
+  if (!email) return
+  try {
+    await fetch('/api/send-welcome', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, name }),
+    })
+  } catch {
+    // Silencioso si no hay conexión o el endpoint aún no está desplegado
+  }
+}
+
 export async function logUserRegistration(user, methodOverride) {
   if (!user || !navigator.onLine) return
   try {
@@ -105,6 +120,21 @@ export async function logUserRegistration(user, methodOverride) {
       user.phone ||
       'usuario'
 
+    const welcomeKey = `mb_welcome_sent_${user.id}`
+    const alreadyTriggeredLocally =
+      welcomeTriggeredFor.has(user.id) || Boolean(localStorage.getItem(welcomeKey))
+
+    let isNewUser = false
+    if (user.email && !alreadyTriggeredLocally) {
+      welcomeTriggeredFor.add(user.id)
+      const { data: existing } = await supabase
+        .from('usuarios_registrados')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle()
+      isNewUser = !existing
+    }
+
     await supabase.from('usuarios_registrados').upsert({
       id: user.id,
       metodo: provider,
@@ -114,6 +144,11 @@ export async function logUserRegistration(user, methodOverride) {
       nombre_usuario: username,
       updated_at: new Date().toISOString(),
     })
+
+    if (isNewUser && user.email) {
+      localStorage.setItem(welcomeKey, '1')
+      sendWelcomeEmail({ email: user.email, name: fullName })
+    }
   } catch {
     // Silencioso si no hay red o tabla aún
   }

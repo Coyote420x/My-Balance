@@ -209,7 +209,7 @@ export default function StorageDataSection({ appState, onRestoreBackup, notify }
         <input
           ref={fileInputRef}
           type="file"
-          accept=".mybalance,.json"
+          accept="application/json,text/plain,.json,.mybalance,*/*"
           style={{ display: 'none' }}
           onChange={handleSelectFile}
         />

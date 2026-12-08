@@ -97,8 +97,6 @@ export default function PublicCatalogView({ slug }) {
           background: `linear-gradient(135deg, ${accent}, #0f172a)`,
           color: '#ffffff',
           padding: '28px 18px 24px',
-          borderBottomLeftRadius: 24,
-          borderBottomRightRadius: 24,
           boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
         }}
       >

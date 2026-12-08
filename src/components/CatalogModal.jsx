@@ -26,11 +26,10 @@ export default function CatalogModal({
   const slug = useMemo(() => getCatalogSlug(user), [user])
   const catalogUrl = useMemo(() => getPublicCatalogUrl(slug), [slug])
 
-  const [activeSubTab, setActiveSubTab] = useState('productos') // 'productos' | 'preview' | 'qr'
+  const [activeSubTab, setActiveSubTab] = useState('productos') // 'productos' | 'qr'
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [uploadingId, setUploadingId] = useState(null)
   const [generatingPdf, setGeneratingPdf] = useState(false)
-  const [syncStatus, setSyncStatus] = useState('idle') // 'idle' | 'syncing' | 'synced' | 'local'
   const fileInputRef = useRef(null)
   const targetProdIdRef = useRef(null)
 
@@ -77,8 +76,6 @@ export default function CatalogModal({
   }, [catalogUrl, primaryColor])
 
   useEffect(() => {
-    let active = true
-    setSyncStatus('syncing')
     syncPublicCatalog({
       user,
       companyName: brandTitle,
@@ -87,13 +84,7 @@ export default function CatalogModal({
       catalogImages,
       hiddenIds: catalogHidden,
       themeColor: primaryColor,
-    }).then((res) => {
-      if (!active) return
-      setSyncStatus(res.ok ? 'synced' : 'local')
-    })
-    return () => {
-      active = false
-    }
+    }).catch(() => {})
   }, [user, brandTitle, phone, productsList, catalogImages, catalogHidden, primaryColor])
 
   const handlePickImage = (prodId) => {
@@ -252,22 +243,6 @@ export default function CatalogModal({
                 >
                   {visibleItems.length} producto{visibleItems.length === 1 ? '' : 's'} visibles
                 </span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    background: syncStatus === 'synced' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255,255,255,0.12)',
-                    color: '#ffffff',
-                  }}
-                >
-                  {syncStatus === 'synced'
-                    ? 'En línea'
-                    : syncStatus === 'syncing'
-                    ? 'Sincronizando...'
-                    : 'Guardado local'}
-                </span>
               </div>
             </div>
             <button
@@ -312,16 +287,6 @@ export default function CatalogModal({
             </button>
             <button
               type="button"
-              className={`chip-option ${activeSubTab === 'preview' ? 'active' : ''}`}
-              onClick={() => {
-                vibrateSoft(6)
-                setActiveSubTab('preview')
-              }}
-            >
-              Vista previa
-            </button>
-            <button
-              type="button"
               className={`chip-option ${activeSubTab === 'qr' ? 'active' : ''}`}
               onClick={() => {
                 vibrateSoft(6)
@@ -354,9 +319,7 @@ export default function CatalogModal({
                     gap: 10,
                     maxHeight: 330,
                     overflowY: 'auto',
-                    paddingRight: 4,
-                    scrollbarWidth: 'thin',
-                    scrollbarColor: 'var(--border) transparent',
+                    scrollbarWidth: 'none',
                   }}
                 >
                   {productsList.map((p) => {
@@ -453,110 +416,6 @@ export default function CatalogModal({
                 </div>
               )}
             </>
-          )}
-
-          {activeSubTab === 'preview' && (
-            <div
-              style={{
-                borderRadius: 16,
-                overflow: 'hidden',
-                border: '1px solid var(--border)',
-                background: '#f3f5fb',
-                color: '#0f172a',
-                maxHeight: 340,
-                overflowY: 'auto',
-                scrollbarWidth: 'thin',
-              }}
-            >
-              <div
-                style={{
-                  background: `linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, ${primaryColor} 100%)`,
-                  color: '#ffffff',
-                  padding: '14px 14px 12px',
-                }}
-              >
-                <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', opacity: 0.78 }}>
-                  CATÁLOGO OFICIAL DE LA EMPRESA
-                </div>
-                <div style={{ fontSize: 17, fontWeight: 800, marginTop: 2 }}>{brandTitle}</div>
-                <div style={{ fontSize: 10, opacity: 0.88, marginTop: 4 }}>
-                  {visibleItems.length} producto{visibleItems.length === 1 ? '' : 's'}
-                  {phone ? ` · WhatsApp: ${phone}` : ''}
-                </div>
-              </div>
-
-              {visibleItems.length === 0 ? (
-                <div style={{ padding: 24, textAlign: 'center', fontSize: 12, color: '#64748b' }}>
-                  No hay productos visibles para mostrar en la vista previa.
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(2, 1fr)',
-                    gap: 8,
-                    padding: 10,
-                  }}
-                >
-                  {visibleItems.map((it) => {
-                    const hasDiscount = it.discountEnabled && Number(it.discountPrice) > 0
-                    const finalPrice = hasDiscount ? Number(it.discountPrice) : Number(it.price)
-                    return (
-                      <div
-                        key={it.id}
-                        style={{
-                          background: '#ffffff',
-                          borderRadius: 12,
-                          padding: 8,
-                          border: '1px solid rgba(15,23,42,0.06)',
-                          boxShadow: '0 4px 12px rgba(15,23,42,0.05)',
-                          display: 'flex',
-                          gap: 8,
-                          alignItems: 'center',
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 9,
-                            overflow: 'hidden',
-                            background: '#eef2ff',
-                            flexShrink: 0,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 800,
-                            color: primaryColor,
-                            position: 'relative',
-                          }}
-                        >
-                          {it.imageUrl ? (
-                            <img src={it.imageUrl} alt={it.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          ) : (
-                            String(it.name || 'P').charAt(0).toUpperCase()
-                          )}
-                        </div>
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {it.name}
-                          </div>
-                          {hasDiscount && (
-                            <div style={{ fontSize: 9, color: '#94a3b8', textDecoration: 'line-through' }}>
-                              {formatCOP(it.price)}
-                            </div>
-                          )}
-                          <div style={{ fontSize: 12, fontWeight: 800, color: primaryColor }}>
-                            {formatCOP(finalPrice)}
-                            {it.unit ? <span style={{ fontSize: 9, fontWeight: 500, color: '#64748b' }}> / {it.unit}</span> : null}
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
           )}
 
           {activeSubTab === 'qr' && (

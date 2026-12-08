@@ -69,7 +69,7 @@ export function compressProductImage(file, maxSize = 640, quality = 0.76) {
 }
 
 export async function uploadCatalogProductImage(userId, productId, file) {
-  const { blob, dataUrl } = await compressProductImage(file, 640, 0.76)
+  const { blob } = await compressProductImage(file, 640, 0.76)
 
   if (supabase && navigator.onLine && userId && !String(userId).startsWith('local-')) {
     try {
@@ -173,21 +173,15 @@ function hexToRgb(hex) {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255]
 }
 
-async function loadImageAsDataUrl(url) {
-  if (!url) return null
-  if (url.startsWith('data:image/')) return url
-  try {
-    const res = await fetch(url, { mode: 'cors' })
-    const blob = await res.blob()
-    return await new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result)
-      reader.onerror = () => resolve(null)
-      reader.readAsDataURL(blob)
-    })
-  } catch {
-    return null
-  }
+function loadHtmlImage(url) {
+  return new Promise((resolve) => {
+    if (!url) return resolve(null)
+    const img = new Image()
+    if (!url.startsWith('data:')) img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
 }
 
 export async function generateCatalogPdfBlob({ companyName, phone, items = [], primaryColor = '#4f46e5', catalogUrl = '' }) {
@@ -196,127 +190,246 @@ export async function generateCatalogPdfBlob({ companyName, phone, items = [], p
   const pageH = doc.internal.pageSize.getHeight()
   const [r, g, b] = hexToRgb(primaryColor)
   const brand = String(companyName || '').trim() || 'Mi Negocio'
+  const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
 
-  const drawHeader = (pageNum) => {
-    doc.setFillColor(r, g, b)
-    doc.rect(0, 0, pageW, pageNum === 1 ? 34 : 18, 'F')
+  // Pre-cargar imágenes en paralelo
+  const loadedImgs = await Promise.all(items.map((it) => loadHtmlImage(it.imageUrl)))
 
-    doc.setTextColor(255, 255, 255)
-    if (pageNum === 1) {
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(10)
-      doc.text('CATÁLOGO DE PRODUCTOS', 14, 11)
-      doc.setFontSize(20)
-      doc.text(brand, 14, 21)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(10)
-      const sub = [phone ? `WhatsApp: ${phone}` : '', `${items.length} productos disponibles`]
+  const W = 1240
+  const H = 1754
+  const itemsPerPageFirst = 8
+  const itemsPerPageNext = 10
+
+  const pages = []
+  let cursor = 0
+  while (cursor < items.length || pages.length === 0) {
+    const take = pages.length === 0 ? itemsPerPageFirst : itemsPerPageNext
+    pages.push({
+      entries: items.slice(cursor, cursor + take),
+      imgs: loadedImgs.slice(cursor, cursor + take),
+      pageIndex: pages.length,
+    })
+    cursor += take
+  }
+
+  const roundRect = (ctx, x, y, rw, rh, rad) => {
+    const rr = Math.min(rad, rw / 2, rh / 2)
+    ctx.beginPath()
+    ctx.moveTo(x + rr, y)
+    ctx.arcTo(x + rw, y, x + rw, y + rh, rr)
+    ctx.arcTo(x + rw, y + rh, x, y + rh, rr)
+    ctx.arcTo(x, y + rh, x, y, rr)
+    ctx.arcTo(x, y, x + rw, y, rr)
+    ctx.closePath()
+  }
+
+  const drawCard = (ctx, x, y, rw, rh, rad = 24, bg = '#ffffff') => {
+    ctx.save()
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.08)'
+    ctx.shadowBlur = 24
+    ctx.shadowOffsetY = 8
+    roundRect(ctx, x, y, rw, rh, rad)
+    ctx.fillStyle = bg
+    ctx.fill()
+    ctx.restore()
+    roundRect(ctx, x, y, rw, rh, rad)
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+  }
+
+  const todayLabel = new Date().toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+
+  pages.forEach(({ entries, imgs, pageIndex }, pIdx) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = H
+    const ctx = canvas.getContext('2d')
+
+    // Fondo estilo BalanceExportModal
+    ctx.fillStyle = '#f3f5fb'
+    ctx.fillRect(0, 0, W, H)
+
+    const isFirst = pageIndex === 0
+    const headerH = isFirst ? 280 : 120
+
+    // Encabezado con degradado profundo
+    const grad = ctx.createLinearGradient(0, 0, W, headerH)
+    grad.addColorStop(0, '#0f172a')
+    grad.addColorStop(0.55, '#1e1b4b')
+    grad.addColorStop(1, `rgb(${r}, ${g}, ${b})`)
+    ctx.fillStyle = grad
+    ctx.fillRect(0, 0, W, headerH)
+
+    if (isFirst) {
+      ctx.fillStyle = 'rgba(255,255,255,0.72)'
+      ctx.font = `700 20px ${font}`
+      ctx.fillText('CATÁLOGO OFICIAL DE LA EMPRESA', 64, 72)
+
+      ctx.fillStyle = '#ffffff'
+      ctx.font = `800 54px ${font}`
+      ctx.fillText(brand, 64, 136)
+
+      // Píldora de información
+      const pillText = [
+        `${items.length} producto${items.length === 1 ? '' : 's'}`,
+        phone ? `WhatsApp: ${phone}` : '',
+      ]
         .filter(Boolean)
         .join('  ·  ')
-      doc.text(sub, 14, 28)
+      ctx.font = `600 22px ${font}`
+      const pillW = Math.min(820, ctx.measureText(pillText).width + 48)
+      roundRect(ctx, 64, 162, pillW, 46, 23)
+      ctx.fillStyle = 'rgba(255,255,255,0.14)'
+      ctx.fill()
+      ctx.fillStyle = '#ffffff'
+      ctx.fillText(pillText, 88, 192)
+
+      ctx.fillStyle = 'rgba(255,255,255,0.72)'
+      ctx.font = `500 20px ${font}`
+      ctx.textAlign = 'right'
+      ctx.fillText(`Actualizado: ${todayLabel}`, W - 64, 192)
+      ctx.textAlign = 'left'
     } else {
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(11)
-      doc.text(`CATÁLOGO · ${brand}`, 14, 11.5)
-    }
-  }
-
-  drawHeader(1)
-
-  let y = 42
-  const cardH = 34
-  const gap = 5
-  const colW = (pageW - 28 - gap) / 2
-  let col = 0
-  let pageNum = 1
-
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i]
-    if (y + cardH > pageH - 18) {
-      doc.addPage()
-      pageNum += 1
-      drawHeader(pageNum)
-      y = 26
-      col = 0
+      ctx.fillStyle = '#ffffff'
+      ctx.font = `800 30px ${font}`
+      ctx.fillText(`CATÁLOGO · ${brand}`, 64, 72)
+      ctx.fillStyle = 'rgba(255,255,255,0.72)'
+      ctx.font = `600 20px ${font}`
+      ctx.textAlign = 'right'
+      ctx.fillText(`Página ${pageIndex + 1} de ${pages.length}`, W - 64, 72)
+      ctx.textAlign = 'left'
     }
 
-    const x = 14 + col * (colW + gap)
+    // Grilla de 2 columnas con tarjetas flotantes
+    const marginX = 64
+    const colGap = 28
+    const rowGap = 26
+    const colW = (W - marginX * 2 - colGap) / 2
+    const cardH = 310
+    const startY = isFirst ? 236 : 148
 
-    // Tarjeta estilo comprobante
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(226, 232, 240)
-    doc.roundedRect(x, y, colW, cardH, 3, 3, 'FD')
+    entries.forEach((item, idx) => {
+      const col = idx % 2
+      const row = Math.floor(idx / 2)
+      const x = marginX + col * (colW + colGap)
+      const y = startY + row * (cardH + rowGap)
 
-    // Imagen o placeholder
-    const imgSize = 26
-    const imgX = x + 4
-    const imgY = y + 4
-    const imgData = await loadImageAsDataUrl(item.imageUrl)
-    if (imgData) {
-      try {
-        doc.addImage(imgData, 'JPEG', imgX, imgY, imgSize, imgSize)
-      } catch {
-        doc.setFillColor(238, 242, 255)
-        doc.roundedRect(imgX, imgY, imgSize, imgSize, 2, 2, 'F')
+      drawCard(ctx, x, y, colW, cardH, 26, '#ffffff')
+
+      const imgSize = 230
+      const imgX = x + 28
+      const imgY = y + 40
+
+      // Marco de imagen redondeado
+      ctx.save()
+      roundRect(ctx, imgX, imgY, imgSize, imgSize, 20)
+      ctx.clip()
+      const imgEl = imgs[idx]
+      if (imgEl) {
+        const scale = Math.max(imgSize / imgEl.width, imgSize / imgEl.height)
+        const dw = imgEl.width * scale
+        const dh = imgEl.height * scale
+        ctx.drawImage(imgEl, imgX + (imgSize - dw) / 2, imgY + (imgSize - dh) / 2, dw, dh)
+      } else {
+        const phGrad = ctx.createLinearGradient(imgX, imgY, imgX + imgSize, imgY + imgSize)
+        phGrad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.14)`)
+        phGrad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.04)`)
+        ctx.fillStyle = phGrad
+        ctx.fillRect(imgX, imgY, imgSize, imgSize)
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`
+        ctx.font = `800 72px ${font}`
+        ctx.textAlign = 'center'
+        ctx.fillText(String(item.name || 'P').charAt(0).toUpperCase(), imgX + imgSize / 2, imgY + 138)
+        ctx.textAlign = 'left'
       }
-    } else {
-      doc.setFillColor(238, 242, 255)
-      doc.roundedRect(imgX, imgY, imgSize, imgSize, 2, 2, 'F')
-      doc.setTextColor(r, g, b)
-      doc.setFont('helvetica', 'bold')
-      doc.setFontSize(12)
-      doc.text(String(item.name || 'P').charAt(0).toUpperCase(), imgX + imgSize / 2, imgY + 15, { align: 'center' })
-    }
+      ctx.restore()
 
-    const textX = imgX + imgSize + 4
-    const maxTextW = colW - imgSize - 11
+      const hasDiscount = item.discountEnabled && Number(item.discountPrice) > 0
+      if (hasDiscount) {
+        roundRect(ctx, imgX + 12, imgY + 12, 108, 34, 17)
+        ctx.fillStyle = '#ef4444'
+        ctx.fill()
+        ctx.fillStyle = '#ffffff'
+        ctx.font = `800 17px ${font}`
+        ctx.fillText('OFERTA', imgX + 30, imgY + 35)
+      }
 
-    doc.setTextColor(15, 23, 42)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(10.5)
-    const nameLines = doc.splitTextToSize(String(item.name || ''), maxTextW).slice(0, 2)
-    doc.text(nameLines, textX, y + 9)
+      const tx = imgX + imgSize + 24
+      const maxTw = colW - imgSize - 76
 
-    let infoY = y + 9 + nameLines.length * 4.2
-    if (item.desc) {
-      doc.setTextColor(100, 116, 139)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      const descLines = doc.splitTextToSize(String(item.desc), maxTextW).slice(0, 1)
-      doc.text(descLines, textX, infoY)
-      infoY += 4.2
-    }
+      // Nombre del producto (hasta 2 líneas)
+      ctx.fillStyle = '#0f172a'
+      ctx.font = `800 28px ${font}`
+      const words = String(item.name || '').split(/\s+/)
+      const lines = []
+      let cur = ''
+      for (const w of words) {
+        const test = cur ? `${cur} ${w}` : w
+        if (ctx.measureText(test).width > maxTw && cur) {
+          lines.push(cur)
+          cur = w
+        } else {
+          cur = test
+        }
+      }
+      if (cur) lines.push(cur)
+      lines.slice(0, 2).forEach((ln, li) => {
+        ctx.fillText(ln, tx, y + 84 + li * 34)
+      })
 
-    const hasDiscount = item.discountEnabled && Number(item.discountPrice) > 0
-    const finalPrice = hasDiscount ? Number(item.discountPrice) : Number(item.price)
-    const unitTag = item.unit ? ` / ${item.unit}` : ''
+      // Descripción corta
+      if (item.desc) {
+        ctx.fillStyle = '#64748b'
+        ctx.font = `500 20px ${font}`
+        let desc = String(item.desc)
+        while (desc.length > 3 && ctx.measureText(desc + '…').width > maxTw) {
+          desc = desc.slice(0, -1)
+        }
+        ctx.fillText(desc.length < String(item.desc).length ? `${desc}…` : desc, tx, y + 162)
+      }
 
-    if (hasDiscount) {
-      doc.setTextColor(148, 163, 184)
-      doc.setFont('helvetica', 'normal')
-      doc.setFontSize(8)
-      doc.text(`Antes: ${formatCOP(item.price)}`, textX, y + cardH - 9)
-    }
+      // Línea sutil divisoria antes del precio
+      ctx.strokeStyle = '#eef2f7'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(tx, y + 204)
+      ctx.lineTo(x + colW - 26, y + 204)
+      ctx.stroke()
 
-    doc.setTextColor(r, g, b)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(11.5)
-    doc.text(`${formatCOP(finalPrice)}${unitTag}`, textX, y + cardH - 4.2)
+      const finalPrice = hasDiscount ? Number(item.discountPrice) : Number(item.price)
+      const unitTag = item.unit ? ` / ${item.unit}` : ''
 
-    if (col === 0) {
-      col = 1
-    } else {
-      col = 0
-      y += cardH + gap
-    }
-  }
+      if (hasDiscount) {
+        ctx.fillStyle = '#94a3b8'
+        ctx.font = `600 20px ${font}`
+        const oldStr = `Antes: ${formatCOP(item.price)}`
+        ctx.fillText(oldStr, tx, y + 236)
+      }
 
-  // Pie de página
-  doc.setTextColor(148, 163, 184)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  const footerText = catalogUrl ? `Catálogo digital: ${catalogUrl}` : `Generado con My Balance · ${brand}`
-  doc.text(footerText, pageW / 2, pageH - 8, { align: 'center' })
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`
+      ctx.font = `800 36px ${font}`
+      ctx.fillText(`${formatCOP(finalPrice)}${unitTag}`, tx, y + 278)
+    })
+
+    // Pie de página elegante
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = `600 18px ${font}`
+    ctx.textAlign = 'center'
+    const footerStr = catalogUrl
+      ? `Catálogo oficial generado con My Balance · ${catalogUrl}`
+      : `Catálogo oficial generado con My Balance · ${brand}`
+    ctx.fillText(footerStr, W / 2, H - 36)
+    ctx.textAlign = 'left'
+
+    const pageImg = canvas.toDataURL('image/jpeg', 0.92)
+    if (pIdx > 0) doc.addPage()
+    doc.addImage(pageImg, 'JPEG', 0, 0, pageW, pageH)
+  })
 
   const blob = doc.output('blob')
   const safeName = brand.replace(/[^a-zA-Z0-9_-]+/g, '-')

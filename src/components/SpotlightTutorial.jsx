@@ -147,7 +147,7 @@ function buildSteps(isMobile, isResell = false) {
       id: 'cotizacion-modal',
       badge: 'ENVÍO A WHATSAPP',
       title: 'Cotiza, catálogo PDF y QR',
-      desc: 'Suma productos para cotizar por WhatsApp o toca "Catálogo de productos (PDF y QR)" arriba para subir fotos, compartir tu catálogo en PDF o generar tu QR público.',
+      desc: 'Suma productos para cotizar por WhatsApp o toca "Catálogo" arriba para subir fotos, compartir tu catálogo en PDF o generar tu QR público.',
       selector: '[data-tour="modal-quote"]',
       shape: 'rect',
       pad: 6,

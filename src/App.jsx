@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import defaultAvatarImg from './assets/avatars/1.jpg'
 import AnimatedCounter from './components/AnimatedCounter'
+import AnimatedList from './components/AnimatedList'
 import AppIntroSplash from './components/AppIntroSplash'
 import AppLoadingOverlay from './components/AppLoadingOverlay'
 import DurationPicker, { formatDurationHours } from './components/DurationPicker'
@@ -1887,7 +1888,13 @@ function Dashboard({ user, onSignOut }) {
         })()
       ) : (
         <div className="timeline">
-          {activeOrders.map((order, idx) => {
+          <AnimatedList
+            items={activeOrders}
+            keyExtractor={(o) => o.id}
+            gap={10}
+            radius={14}
+            showGradients={false}
+            renderItem={(order, idx) => {
             const product = state.products[order.productId]
             const pendingPay = order.totalPrice - order.paidAmount
             const dotColor = idx === 0 ? '#10b981' : idx === 1 ? '#5b5ce6' : '#9ca3af'
@@ -2051,7 +2058,8 @@ function Dashboard({ user, onSignOut }) {
                 )}
               </div>
             )
-          })}
+          }}
+          />
         </div>
       )}
     </div>
@@ -2097,7 +2105,13 @@ function Dashboard({ user, onSignOut }) {
               Aún no hay productos en tu inventario. Toca <strong>+ Agregar producto</strong> para registrar el primero.
             </div>
           ) : (
-            productsList.map((p) => {
+            <AnimatedList
+              items={productsList}
+              keyExtractor={(p) => p.id}
+              gap={8}
+              radius={12}
+              showGradients={false}
+              renderItem={(p) => {
               const refAmt = Math.max(1, Number(p.sufficientAmount) || 10)
               const curStock = Number(p.stock ?? 0)
               const pct = Math.min(100, Math.round((curStock / refAmt) * 100))
@@ -2187,7 +2201,8 @@ function Dashboard({ user, onSignOut }) {
                   </div>
                 </div>
               )
-            })
+            }}
+            />
           )}
         </div>
       )
@@ -2226,7 +2241,13 @@ function Dashboard({ user, onSignOut }) {
           Aún no hay insumos definidos. Toca <strong>+ Agregar insumo</strong> para registrar el primero.
         </div>
       ) : (
-        materialsList.map((m) => {
+        <AnimatedList
+          items={materialsList}
+          keyExtractor={(m) => m.id}
+          gap={8}
+          radius={12}
+          showGradients={false}
+          renderItem={(m) => {
           const refAmt = Math.max(1, Number(m.sufficientAmount) || Number(m.minAlert) || 10)
           const pct = Math.min(100, Math.round((Number(m.stock) / refAmt) * 100))
           const { bar, badge, label } = getStockBarColors(pct)
@@ -2307,7 +2328,8 @@ function Dashboard({ user, onSignOut }) {
               </div>
             </div>
           )
-        })
+        }}
+        />
       )}
     </div>
     )
@@ -2946,8 +2968,14 @@ function Dashboard({ user, onSignOut }) {
                   Aún no hay pedidos entregados.
                 </div>
               ) : (
-                deliveredOrders.map((o) => (
-                  <div key={o.id} className="row-between" style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                <AnimatedList
+                  items={deliveredOrders}
+                  keyExtractor={(o) => o.id}
+                  gap={6}
+                  radius={12}
+                  showGradients={false}
+                  renderItem={(o) => (
+                  <div className="row-between" style={{ padding: '10px 6px', borderBottom: '1px solid var(--border)' }}>
                     <div>
                       <div><strong>{o.clientName}</strong> — {o.productName}{o.quantity > 1 ? ` ×${o.quantity}` : ''}</div>
                       <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
@@ -2970,7 +2998,8 @@ function Dashboard({ user, onSignOut }) {
                       </button>
                     </div>
                   </div>
-                ))
+                  )}
+                />
               )}
             </div>
           )}
@@ -3121,9 +3150,15 @@ function Dashboard({ user, onSignOut }) {
                   if (filtered.length === 0) {
                     return <div className="muted" style={{ padding: '14px 0' }}>Sin movimientos encontrados.</div>
                   }
-                  return filtered.slice(0, 30).map((tx) => (
+                  return (
+                    <AnimatedList
+                      items={filtered.slice(0, 30)}
+                      keyExtractor={(tx) => tx.id}
+                      gap={4}
+                      radius={10}
+                      showGradients={false}
+                      renderItem={(tx) => (
                     <div
-                      key={tx.id}
                       className="row-between tx-row"
                       style={{ borderBottom: '1px solid var(--border)' }}
                       onClick={() => {
@@ -3136,7 +3171,9 @@ function Dashboard({ user, onSignOut }) {
                         {tx.type === 'ingreso' ? '+' : '-'}{formatCOP(tx.amount)}
                       </strong>
                     </div>
-                  ))
+                      )}
+                    />
+                  )
                 })()}
                 </div>
               </div>
@@ -3177,9 +3214,14 @@ function Dashboard({ user, onSignOut }) {
                   No hay productos registrados. Toca <strong>+ Agregar producto</strong> para crear el primero.
                 </div>
               ) : (
-                productsList.map((p) => (
+                <AnimatedList
+                  items={productsList}
+                  keyExtractor={(p) => p.id}
+                  gap={6}
+                  radius={12}
+                  showGradients={false}
+                  renderItem={(p) => (
                   <div
-                    key={p.id}
                     className="tx-row"
                     style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}
                     onClick={() => {
@@ -3273,7 +3315,8 @@ function Dashboard({ user, onSignOut }) {
                       </div>
                     )}
                   </div>
-                ))
+                  )}
+                />
               )}
             </div>
           )}

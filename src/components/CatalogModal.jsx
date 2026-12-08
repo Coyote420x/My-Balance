@@ -10,6 +10,7 @@ import {
 import { vibrateSoft } from '../lib/haptics'
 import { suctionClose } from '../lib/modalSuction'
 import { formatCOP } from '../lib/storage'
+import AnimatedList from './AnimatedList'
 
 export default function CatalogModal({
   user,
@@ -312,24 +313,22 @@ export default function CatalogModal({
                   Aún no has creado productos. Crea tus productos primero para armar tu catálogo.
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                    maxHeight: 330,
-                    overflowY: 'auto',
-                    scrollbarWidth: 'none',
-                  }}
-                >
-                  {productsList.map((p) => {
+                <AnimatedList
+                  items={productsList}
+                  keyExtractor={(p) => p.id}
+                  maxHeight="330px"
+                  gap={10}
+                  radius={14}
+                  fadeSize={34}
+                  showGradients
+                  displayScrollbar={false}
+                  renderItem={(p) => {
                     const imgUrl = catalogImages[p.id] || p.imageUrl || ''
                     const isVisible = !catalogHidden[p.id]
                     const hasDiscount = p.discountEnabled && Number(p.discountPrice) > 0
                     const displayPrice = hasDiscount ? Number(p.discountPrice) : Number(p.price)
                     return (
                       <div
-                        key={p.id}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -412,8 +411,8 @@ export default function CatalogModal({
                         </label>
                       </div>
                     )
-                  })}
-                </div>
+                  }}
+                />
               )}
             </>
           )}

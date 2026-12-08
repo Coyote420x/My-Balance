@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import SmoothScrollProvider from './components/SmoothScrollProvider.jsx'
 import { initButtonHaptics } from './lib/haptics'
+import { initMagicBento } from './lib/magicBento'
 
 const PublicCatalogView = lazy(() => import('./components/PublicCatalogView.jsx'))
 
@@ -14,6 +15,7 @@ const catalogSlug =
 
 if (!catalogSlug) {
   initButtonHaptics()
+  initMagicBento()
 }
 
 createRoot(document.getElementById('root')).render(

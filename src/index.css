@@ -2555,3 +2555,115 @@ body,
     gap: 12px;
   }
 }
+
+/* =========================================================
+   MagicBento Global Interactive Surfaces (Spotlight, Border Glow, Click Wave, 3D Tilt)
+   ========================================================= */
+.kpi-card,
+.card,
+.color-row,
+.btn-primary,
+.btn-outline,
+.chip-option {
+  position: relative;
+  --mb-x: 50%;
+  --mb-y: 50%;
+  --mb-near: 0;
+  --mb-hot: 0;
+  --mb-wx: 50%;
+  --mb-wy: 50%;
+  --mb-wr: 0px;
+  --mb-wa: 0;
+  --mb-rx: 0deg;
+  --mb-ry: 0deg;
+  --mb-tx: 0px;
+  --mb-ty: 0px;
+  --mb-press: 1;
+}
+
+.kpi-card,
+.color-row,
+.btn-primary,
+.btn-outline {
+  transform: perspective(900px)
+    translate3d(var(--mb-tx), var(--mb-ty), 0)
+    rotateX(var(--mb-rx))
+    rotateY(var(--mb-ry))
+    scale(var(--mb-press));
+  will-change: transform;
+}
+
+/* Spotlight radial suave dentro de tarjetas y botones */
+.kpi-card::before,
+.card::before,
+.color-row::before,
+.btn-primary::before,
+.btn-outline::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--mb-hot, 0);
+  background: radial-gradient(
+    240px circle at var(--mb-x) var(--mb-y),
+    rgba(var(--primary-rgb, 91, 92, 230), 0.11),
+    rgba(var(--primary-rgb, 91, 92, 230), 0.03) 48%,
+    transparent 75%
+  );
+  transition: opacity 220ms ease;
+}
+
+/* Brillo en borde 1px compartido + onda radial al hacer clic */
+.kpi-card::after,
+.card::after,
+.color-row::after,
+.btn-primary::after,
+.btn-outline::after,
+.chip-option::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(
+      200px circle at var(--mb-x) var(--mb-y),
+      rgba(var(--primary-rgb, 91, 92, 230), calc(var(--mb-near, 0) * 0.72)),
+      transparent 72%
+    ),
+    radial-gradient(
+      circle at var(--mb-wx) var(--mb-wy),
+      transparent calc(max(0px, var(--mb-wr) - 24px)),
+      rgba(var(--primary-rgb, 91, 92, 230), var(--mb-wa)) var(--mb-wr),
+      transparent calc(var(--mb-wr) + 28px)
+    );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card,
+  .color-row,
+  .btn-primary,
+  .btn-outline {
+    transform: none !important;
+  }
+  .kpi-card::before,
+  .kpi-card::after,
+  .card::before,
+  .card::after,
+  .color-row::before,
+  .color-row::after,
+  .btn-primary::before,
+  .btn-primary::after,
+  .btn-outline::before,
+  .btn-outline::after,
+  .chip-option::after {
+    display: none !important;
+  }
+}

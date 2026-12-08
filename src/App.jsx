@@ -41,6 +41,7 @@ const HelpGuideModal = lazy(() => import('./components/HelpGuideModal'))
 const PermissionsModal = lazy(() => import('./components/PermissionsModal'))
 const ProfileView = lazy(() => import('./components/ProfileView'))
 const QuoteModal = lazy(() => import('./components/QuoteModal'))
+const CatalogModal = lazy(() => import('./components/CatalogModal'))
 const SettingsView = lazy(() => import('./components/SettingsView'))
 const SpotlightTutorial = lazy(() => import('./components/SpotlightTutorial'))
 
@@ -733,6 +734,7 @@ function Dashboard({ user, onSignOut }) {
   const [clientPhone, setClientPhone] = useState('')
   const [showHelpModal, setShowHelpModal] = useState(false)
   const [showQuoteModal, setShowQuoteModal] = useState(false)
+  const [showCatalogModal, setShowCatalogModal] = useState(false)
   const [productId, setProductId] = useState('')
   const [orderCart, setOrderCart] = useState([]) // [{ productId, quantity }]
   const [deposit, setDeposit] = useState('')
@@ -924,20 +926,27 @@ function Dashboard({ user, onSignOut }) {
     })
   }, [state.businessMode, state.materials, state.products])
 
-  // Cálculo real de saldos: primero cubre la inversión del pedido y lo restante va a ganancia neta
+  // Cálculo real de saldos: primero cubre la inversión del pedido, luego mano de obra y lo restante va a ganancia neta
   const balances = useMemo(() => {
     let inversionTransferencia = 0
     let inversionEfectivo = 0
+    let manoObraTransferencia = 0
+    let manoObraEfectivo = 0
     let gananciaTransferencia = 0
     let gananciaEfectivo = 0
 
     const invRemByOrderId = {}
     const invRemByKey = {}
+    const laborRemByOrderId = {}
+    const laborRemByKey = {}
     for (const o of state.orders) {
       const invCost = Math.max(0, Number(o.investmentCost) || 0)
+      const laborCost = Math.max(0, Number(o.laborCost) || 0)
       invRemByOrderId[o.id] = invCost
+      laborRemByOrderId[o.id] = laborCost
       const legacyKey = `${o.clientName}__${o.productName}`
       invRemByKey[legacyKey] = (invRemByKey[legacyKey] || 0) + invCost
+      laborRemByKey[legacyKey] = (laborRemByKey[legacyKey] || 0) + laborCost
     }
 
     const chronological = [...state.transactions].reverse()
@@ -948,22 +957,33 @@ function Dashboard({ user, onSignOut }) {
 
       if (isOrderTx && tx.type === 'ingreso') {
         let invPart = 0
+        let laborPart = 0
         if (tx.orderId && invRemByOrderId[tx.orderId] !== undefined) {
           invPart = Math.min(tx.amount, invRemByOrderId[tx.orderId])
           invRemByOrderId[tx.orderId] -= invPart
+          const remAfterInv = tx.amount - invPart
+          const availLabor = laborRemByOrderId[tx.orderId] || 0
+          laborPart = Math.min(remAfterInv, availLabor)
+          laborRemByOrderId[tx.orderId] = availLabor - laborPart
         } else {
           const baseProd = String(tx.productName || '').replace(/\s×\d+$/, '')
           const legacyKey = `${tx.clientName}__${baseProd}`
-          const avail = invRemByKey[legacyKey] || 0
-          invPart = Math.min(tx.amount, avail)
-          invRemByKey[legacyKey] = avail - invPart
+          const availInv = invRemByKey[legacyKey] || 0
+          invPart = Math.min(tx.amount, availInv)
+          invRemByKey[legacyKey] = availInv - invPart
+          const remAfterInv = tx.amount - invPart
+          const availLabor = laborRemByKey[legacyKey] || 0
+          laborPart = Math.min(remAfterInv, availLabor)
+          laborRemByKey[legacyKey] = availLabor - laborPart
         }
-        const ganPart = tx.amount - invPart
+        const ganPart = Math.max(0, tx.amount - invPart - laborPart)
         if (isTransf) {
           inversionTransferencia += invPart
+          manoObraTransferencia += laborPart
           gananciaTransferencia += ganPart
         } else {
           inversionEfectivo += invPart
+          manoObraEfectivo += laborPart
           gananciaEfectivo += ganPart
         }
       } else {
@@ -971,6 +991,9 @@ function Dashboard({ user, onSignOut }) {
         if (targetBucket === 'inversion') {
           if (isTransf) inversionTransferencia += sign * tx.amount
           else inversionEfectivo += sign * tx.amount
+        } else if (targetBucket === 'mano_obra') {
+          if (isTransf) manoObraTransferencia += sign * tx.amount
+          else manoObraEfectivo += sign * tx.amount
         } else {
           if (isTransf) gananciaTransferencia += sign * tx.amount
           else gananciaEfectivo += sign * tx.amount
@@ -980,12 +1003,15 @@ function Dashboard({ user, onSignOut }) {
     return {
       inversionTransferencia,
       inversionEfectivo,
+      manoObraTransferencia,
+      manoObraEfectivo,
       gananciaTransferencia,
       gananciaEfectivo,
     }
   }, [state.transactions, state.orders])
 
   const totalInversion = balances.inversionTransferencia + balances.inversionEfectivo
+  const totalManoObra = balances.manoObraTransferencia + balances.manoObraEfectivo
   const totalGanancia = balances.gananciaTransferencia + balances.gananciaEfectivo
 
   const activeOrders = useMemo(
@@ -1068,6 +1094,7 @@ function Dashboard({ user, onSignOut }) {
 
     let total = 0
     let invTarget = 0
+    let laborTarget = 0
     const normalizedItems = []
     const recipeUsed = {}
     const updatedMaterials = { ...state.materials }
@@ -1082,6 +1109,7 @@ function Dashboard({ user, onSignOut }) {
       const subtotal = unitPrice * qty
       total += subtotal
       invTarget += (Number(prod.investmentCost) || 0) * qty
+      laborTarget += (Number(prod.laborCost) || 0) * qty
       normalizedItems.push({
         productId: prod.id,
         productName: prod.name,
@@ -1185,6 +1213,7 @@ function Dashboard({ user, onSignOut }) {
       recipeUsed,
       totalPrice: total,
       investmentCost: invTarget,
+      laborCost: laborTarget,
       paidAmount: paid,
       status: 'pendiente',
       queueIndex: maxQueue + 1,
@@ -1470,6 +1499,7 @@ function Dashboard({ user, onSignOut }) {
       desc: String(productModal.desc || '').trim(),
       price: Number(productModal.price) || 0,
       investmentCost: Number(productModal.investmentCost) || 0,
+      laborCost: Number(productModal.laborCost) || 0,
       durationHours: isResellMode ? 0 : Number(productModal.durationHours) || 5,
       unit: isResellMode ? (productModal.unit || 'uds') : undefined,
       stock: productModal.stock !== undefined && productModal.stock !== '' ? Math.max(0, Number(productModal.stock) || 0) : Number(state.products[id]?.stock ?? 0),
@@ -2048,6 +2078,7 @@ function Dashboard({ user, onSignOut }) {
                   desc: '',
                   price: '',
                   investmentCost: '',
+                  laborCost: '',
                   durationHours: '0.5',
                   unit: 'uds',
                   stock: '',
@@ -2084,6 +2115,7 @@ function Dashboard({ user, onSignOut }) {
                       desc: p.desc || '',
                       price: String(p.price ?? ''),
                       investmentCost: String(p.investmentCost ?? ''),
+                      laborCost: p.laborCost ? String(p.laborCost) : '',
                       durationHours: String(p.durationHours ?? '0.5'),
                       unit: p.unit || 'uds',
                       stock: String(curStock),
@@ -2102,6 +2134,7 @@ function Dashboard({ user, onSignOut }) {
                       <strong>{p.name}</strong>
                       <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
                         Venta: <strong>{formatCOP(p.price)}</strong> · Compra: <strong>{formatCOP(p.investmentCost)}</strong>
+                        {Number(p.laborCost) > 0 ? ` · Mano de obra: ${formatCOP(p.laborCost)}` : ''}
                         {p.desc ? ` · ${p.desc}` : ''}
                       </div>
                     </div>
@@ -2797,6 +2830,15 @@ function Dashboard({ user, onSignOut }) {
                 </div>
                 <div className="kpi-card">
                   <div className="kpi-top">
+                    <span>Mano de Obra</span>
+                    <span className="badge badge-neutral">Equipo</span>
+                  </div>
+                  <div className="kpi-val">
+                    <AnimatedCounter value={totalManoObra} formatter={formatCOP} />
+                  </div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-top">
                     <span>Ganancias Netas</span>
                     <span className="badge badge-success">Utilidad</span>
                   </div>
@@ -2937,7 +2979,7 @@ function Dashboard({ user, onSignOut }) {
 
           {tab === 'finanzas' && (
             <>
-              <div className="kpi-grid" data-tour="finanzas-kpis" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+              <div className="kpi-grid" data-tour="finanzas-kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))' }}>
                 <div className="kpi-card">
                   <div className="kpi-top">
                     <span>Inversión Disponible</span>
@@ -2947,6 +2989,17 @@ function Dashboard({ user, onSignOut }) {
                   </div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                     Transferencia: {formatCOP(balances.inversionTransferencia)} · Efectivo: {formatCOP(balances.inversionEfectivo)}
+                  </div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-top">
+                    <span>Mano de Obra</span>
+                  </div>
+                  <div className="kpi-val">
+                    <AnimatedCounter value={totalManoObra} formatter={formatCOP} />
+                  </div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                    Transferencia: {formatCOP(balances.manoObraTransferencia)} · Efectivo: {formatCOP(balances.manoObraEfectivo)}
                   </div>
                 </div>
                 <div className="kpi-card">
@@ -2989,6 +3042,7 @@ function Dashboard({ user, onSignOut }) {
                 <div className="chip-box">
                   {[
                     { id: 'inversion', label: 'Inversión' },
+                    { id: 'mano_obra', label: 'Mano de obra' },
                     { id: 'ganancia', label: 'Ganancia' },
                   ].map((b) => (
                     <button
@@ -3108,6 +3162,7 @@ function Dashboard({ user, onSignOut }) {
                       name: '',
                       price: '',
                       investmentCost: '',
+                      laborCost: '',
                       durationHours: '',
                       recipe: {},
                     })
@@ -3134,6 +3189,7 @@ function Dashboard({ user, onSignOut }) {
                         name: p.name,
                         price: String(p.price ?? ''),
                         investmentCost: String(p.investmentCost ?? ''),
+                        laborCost: p.laborCost ? String(p.laborCost) : '',
                         durationHours: String(p.durationHours ?? ''),
                         wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
                         wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
@@ -3161,6 +3217,7 @@ function Dashboard({ user, onSignOut }) {
                               name: `${p.name} (copia)`,
                               price: String(p.price ?? ''),
                               investmentCost: String(p.investmentCost ?? ''),
+                              laborCost: p.laborCost ? String(p.laborCost) : '',
                               durationHours: String(p.durationHours ?? ''),
                               wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
                               wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
@@ -3355,6 +3412,7 @@ function Dashboard({ user, onSignOut }) {
                 name: '',
                 price: '',
                 investmentCost: '',
+                laborCost: '',
                 durationHours: '',
                 recipe: {},
               })
@@ -3382,7 +3440,34 @@ function Dashboard({ user, onSignOut }) {
             activeOrders={activeOrders}
             workSchedule={workSchedule}
             getEffectiveUnitPrice={getEffectiveUnitPrice}
+            onOpenCatalog={() => {
+              vibrateSoft(8)
+              setShowQuoteModal(false)
+              setShowCatalogModal(true)
+            }}
             onClose={() => setShowQuoteModal(false)}
+            notify={notify}
+          />
+        </Suspense>
+      )}
+
+      {showCatalogModal && (
+        <Suspense fallback={null}>
+          <CatalogModal
+            user={user}
+            companyName={user.user_metadata?.company_name || 'My Balance'}
+            phone={user.user_metadata?.phone_number || user.phone || ''}
+            productsList={productsList}
+            catalogImages={state.catalogImages || {}}
+            catalogHidden={state.catalogHidden || {}}
+            onUpdateCatalogMeta={(patch) =>
+              setState((prev) => ({
+                ...prev,
+                ...patch,
+                pendingSync: true,
+              }))
+            }
+            onClose={() => setShowCatalogModal(false)}
             notify={notify}
           />
         </Suspense>
@@ -3917,6 +4002,14 @@ function Dashboard({ user, onSignOut }) {
                 />
               </div>
             </div>
+
+            <label className="label">Mano de obra (c/u, opcional)</label>
+            <NumericInput
+              prefix="$"
+              value={productModal.laborCost ?? ''}
+              onChange={(v) => setProductModal({ ...productModal, laborCost: v })}
+              placeholder="0 si trabajas solo"
+            />
 
             {isResellMode && (
               <>

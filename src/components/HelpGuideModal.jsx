@@ -15,13 +15,13 @@ const GUIDE_ITEMS = [
   },
   {
     id: 'prod',
-    title: '3. Productos, Recetas y Duplicado',
-    body: 'Configura precio, valor de inversión, horas con minutos exactos (15/30/45m), descuentos, precio al por mayor y los insumos que consume cada producto. Puedes duplicar un producto con 1 toque para crear variantes rápidamente.',
+    title: '3. Productos, Mano de obra y Duplicado',
+    body: 'Configura precio, valor de inversión, costo opcional de mano de obra, horas con minutos exactos (15/30/45m), descuentos, precio al por mayor y los insumos que consume cada producto. Puedes duplicar un producto con 1 toque para crear variantes rápidamente.',
   },
   {
     id: 'quote',
-    title: '4. Cotización rápida para WhatsApp',
-    body: 'Arma cotizaciones con uno o varios productos, elige el abono sugerido para asegurar el pedido, agrega la fecha estimada de entrega y compártelo directo a WhatsApp sin descontar insumos ni agendar.',
+    title: '4. Cotización rápida, Catálogo PDF y QR',
+    body: 'Arma cotizaciones con uno o varios productos para WhatsApp sin descontar insumos. Arriba dentro de Cotización tienes el botón Catálogo de productos para subir fotos, generar tu catálogo en PDF y compartir tu código QR público.',
   },
   {
     id: 'orders',
@@ -40,8 +40,8 @@ const GUIDE_ITEMS = [
   },
   {
     id: 'finance',
-    title: '8. Finanzas, Comprobantes y Exportar Balance',
-    body: 'Tu dinero se divide automáticamente entre Inversión Disponible y Ganancias Netas. Toca cualquier movimiento del historial para descargar o compartir su comprobante oficial, y en Producción exporta tu Balance completo en imagen ejecutiva o Excel (.csv).',
+    title: '8. Finanzas, Mano de obra y Balance',
+    body: 'Tu dinero se divide automáticamente entre Inversión Disponible, Mano de Obra y Ganancias Netas. Toca cualquier movimiento del historial para descargar o compartir su comprobante oficial, y en Producción exporta tu Balance completo en imagen ejecutiva o Excel (.csv).',
   },
   {
     id: 'config',
@@ -68,8 +68,8 @@ const FAQ_ITEMS = [
   },
   {
     id: 'faq-split',
-    title: '¿Cómo se reparte el dinero entre Inversión y Ganancias?',
-    body: 'Cada abono o pago de pedido cubre primero el costo de inversión del producto y el excedente suma a Ganancias Netas. En la sección Finanzas también puedes tocar las cajas para ajustar porcentajes o registrar ingresos/egresos manuales.',
+    title: '¿Cómo se reparte el dinero entre Inversión, Mano de obra y Ganancias?',
+    body: 'Cada abono o pago de pedido cubre primero el costo de inversión del producto, luego separa el valor de mano de obra (si lo configuraste) y el excedente suma a Ganancias Netas. En Finanzas puedes registrar egresos o ingresos manuales en cualquiera de las 3 cajas.',
   },
   {
     id: 'faq-offline',

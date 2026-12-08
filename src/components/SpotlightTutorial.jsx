@@ -118,8 +118,8 @@ function buildSteps(isMobile, isResell = false) {
           {
             id: 'productos-modal',
             badge: 'FORMULARIO DE PRODUCTO',
-            title: 'Precios, tiempos y recetas',
-            desc: 'Aquí defines precio, inversión, horas con minutos exactos, descuentos y los insumos que se descontarán solos en cada pedido.',
+            title: 'Precios, mano de obra y recetas',
+            desc: 'Aquí defines precio, inversión, mano de obra opcional, horas con minutos exactos, descuentos y los insumos que se descontarán solos en cada pedido.',
             selector: '[data-tour="modal-product"]',
             shape: 'rect',
             pad: 6,
@@ -146,8 +146,8 @@ function buildSteps(isMobile, isResell = false) {
     {
       id: 'cotizacion-modal',
       badge: 'ENVÍO A WHATSAPP',
-      title: 'Cotiza con abono y fecha',
-      desc: 'Suma varios productos, elige el abono para asegurar el pedido y la fecha estimada de entrega para compartirlo directo en WhatsApp.',
+      title: 'Cotiza, catálogo PDF y QR',
+      desc: 'Suma productos para cotizar por WhatsApp o toca "Catálogo de productos (PDF y QR)" arriba para subir fotos, compartir tu catálogo en PDF o generar tu QR público.',
       selector: '[data-tour="modal-quote"]',
       shape: 'rect',
       pad: 6,
@@ -234,8 +234,8 @@ function buildSteps(isMobile, isResell = false) {
     {
       id: 'finanzas',
       badge: 'DINERO REAL',
-      title: '8. Inversión, Ganancias y Balance',
-      desc: 'Cada ingreso cubre primero tu inversión y el resto suma a Ganancias Netas. Toca cualquier movimiento para su comprobante oficial y exporta tu Balance desde Producción.',
+      title: '8. Inversión, Mano de Obra y Ganancias',
+      desc: 'Cada ingreso cubre primero tu inversión, luego la mano de obra y el resto suma a Ganancias Netas. Toca cualquier movimiento para su comprobante oficial y exporta tu Balance desde Producción.',
       selector: '[data-tour="finanzas-kpis"]',
       shape: 'rect',
       pad: 6,

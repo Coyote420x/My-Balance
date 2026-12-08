@@ -1,4 +1,4 @@
-const BENTO_SELECTOR = '.kpi-card, .card, .color-row, .btn-primary, .btn-outline, .chip-option'
+const BENTO_SELECTOR = '.kpi-card, .card:not(:has(.animated-list)), .color-row, .btn-primary, .btn-outline, .chip-option'
 const TILT_SELECTOR = '.kpi-card, .color-row, .btn-primary, .btn-outline'
 const SPOTLIGHT_RADIUS = 260
 

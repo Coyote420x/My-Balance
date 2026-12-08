@@ -26,6 +26,9 @@ function ExecutiveAnalytics({
   const chartOriginRectRef = useRef(null)
   const linePathRef = useRef(null)
   const areaPathRef = useRef(null)
+  const fsChartSvgRef = useRef(null)
+  const fsLinePathRef = useRef(null)
+  const fsAreaPathRef = useRef(null)
   const fsOverlayRef = useRef(null)
   const fsStageRef = useRef(null)
   const closingFsRef = useRef(false)
@@ -361,6 +364,33 @@ function ExecutiveAnalytics({
           )
         }
       }
+      if (fullscreenMode === 'chart') {
+        if (fsLinePathRef.current) {
+          const lenFs = fsLinePathRef.current.getTotalLength?.() || 600
+          gsap.fromTo(
+            fsLinePathRef.current,
+            { strokeDasharray: lenFs, strokeDashoffset: lenFs },
+            { strokeDashoffset: 0, duration: 0.75, ease: 'power3.out' }
+          )
+        }
+        if (fsAreaPathRef.current) {
+          gsap.fromTo(
+            fsAreaPathRef.current,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.6, delay: 0.12, ease: 'power2.out' }
+          )
+        }
+        if (fsChartSvgRef.current) {
+          const fsPts = fsChartSvgRef.current.querySelectorAll('.exec-fs-data-pt')
+          if (fsPts.length > 0) {
+            gsap.fromTo(
+              fsPts,
+              { scale: 0.3, opacity: 0, transformOrigin: 'center center' },
+              { scale: 1, opacity: 1, duration: 0.34, stagger: 0.035, delay: 0.14, ease: 'back.out(2)' }
+            )
+          }
+        }
+      }
     },
     { dependencies: [range, totalPeriod, fullscreenMode] }
   )
@@ -617,7 +647,7 @@ function ExecutiveAnalytics({
             </div>
 
             <div className="exec-fs-chart-body">
-              <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+              <svg ref={fsChartSvgRef} viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
                 <defs>
                   <linearGradient id="execAreaGradFs" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.38" />
@@ -632,12 +662,12 @@ function ExecutiveAnalytics({
                     </text>
                   </g>
                 ))}
-                {areaPath && <path d={areaPath} fill="url(#execAreaGradFs)" />}
-                {linePath && <path d={linePath} fill="none" stroke="var(--primary)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+                {areaPath && <path ref={fsAreaPathRef} d={areaPath} fill="url(#execAreaGradFs)" />}
+                {linePath && <path ref={fsLinePathRef} d={linePath} fill="none" stroke="var(--primary)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
                 {points.map((p, idx) => {
                   const isPeak = idx === peakPoint.idx && p.value > 0
                   return (
-                    <g key={p.label}>
+                    <g key={p.label} className="exec-fs-data-pt">
                       <circle cx={p.x} cy={p.y} r={isPeak ? 6.5 : 4.5} fill="var(--card)" stroke="var(--primary)" strokeWidth="3" />
                       {p.value > 0 && (
                         <text x={p.x} y={p.y - 12} textAnchor="middle" fontSize="11.5" fontWeight="800" fill={isPeak ? 'var(--primary)' : 'var(--text)'}>

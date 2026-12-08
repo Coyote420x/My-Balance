@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fetchPublicCatalog } from '../lib/catalog'
 import { formatCOP } from '../lib/storage'
+import CircularGallery from './CircularGallery'
+import FlipCard from './FlipCard'
 
 export default function PublicCatalogView({ slug }) {
   const [loading, setLoading] = useState(true)
   const [catalog, setCatalog] = useState(null)
   const [search, setSearch] = useState('')
+  const [highlightedId, setHighlightedId] = useState(null)
+  const cardRefs = useRef({})
 
   useEffect(() => {
     let active = true
@@ -25,18 +29,48 @@ export default function PublicCatalogView({ slug }) {
   }, [slug])
 
   const accent = catalog?.theme_color || '#4f46e5'
+  const allItems = useMemo(
+    () => (Array.isArray(catalog?.items) ? catalog.items : []),
+    [catalog]
+  )
+
   const items = useMemo(() => {
-    const list = Array.isArray(catalog?.items) ? catalog.items : []
     const q = search.trim().toLowerCase()
-    if (!q) return list
-    return list.filter(
+    if (!q) return allItems
+    return allItems.filter(
       (it) =>
         String(it.name || '').toLowerCase().includes(q) ||
         String(it.desc || '').toLowerCase().includes(q)
     )
-  }, [catalog, search])
+  }, [allItems, search])
+
+  const galleryItems = useMemo(
+    () =>
+      allItems.map((it) => {
+        const hasDiscount = it.discountEnabled && Number(it.discountPrice) > 0
+        const finalPrice = hasDiscount ? Number(it.discountPrice) : Number(it.price)
+        return {
+          id: it.id,
+          text: `${it.name} · ${formatCOP(finalPrice)}`,
+          name: it.name,
+          priceLabel: formatCOP(finalPrice),
+          image: it.imageUrl || '',
+        }
+      }),
+    [allItems]
+  )
 
   const cleanPhone = String(catalog?.phone || '').replace(/\D/g, '')
+
+  const handleGalleryClick = (it) => {
+    if (!it?.id) return
+    setHighlightedId(it.id)
+    const el = cardRefs.current[it.id]
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    setTimeout(() => setHighlightedId((cur) => (cur === it.id ? null : cur)), 1800)
+  }
 
   if (loading) {
     return (
@@ -89,7 +123,7 @@ export default function PublicCatalogView({ slug }) {
         background: '#f4f6fb',
         color: '#0f172a',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        paddingBottom: 40,
+        paddingBottom: 48,
       }}
     >
       <header
@@ -100,7 +134,7 @@ export default function PublicCatalogView({ slug }) {
           boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
         }}
       >
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>
+        <div style={{ maxWidth: 820, margin: '0 auto' }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', opacity: 0.85, textTransform: 'uppercase' }}>
             Catálogo Oficial
           </div>
@@ -108,14 +142,27 @@ export default function PublicCatalogView({ slug }) {
             {catalog.company_name || 'Mi Negocio'}
           </h1>
           <div style={{ fontSize: 13, opacity: 0.9, marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-            <span>{(catalog.items || []).length} productos disponibles</span>
+            <span>{allItems.length} productos disponibles</span>
             {catalog.phone && <span>· Tel: {catalog.phone}</span>}
           </div>
         </div>
       </header>
 
-      <main style={{ maxWidth: 760, margin: '0 auto', padding: '16px 14px 0' }}>
-        {(catalog.items || []).length > 4 && (
+      {galleryItems.length > 0 && (
+        <section style={{ maxWidth: 880, margin: '8px auto 0', padding: '0 6px' }}>
+          <CircularGallery
+            items={galleryItems}
+            accentColor={accent}
+            textColor="#0f172a"
+            height={275}
+            bend={2.4}
+            onItemClick={handleGalleryClick}
+          />
+        </section>
+      )}
+
+      <main style={{ maxWidth: 820, margin: '8px auto 0', padding: '0 14px' }}>
+        {allItems.length > 4 && (
           <input
             type="search"
             value={search}
@@ -128,7 +175,7 @@ export default function PublicCatalogView({ slug }) {
               border: '1px solid #cbd5e1',
               background: '#ffffff',
               fontSize: 14,
-              marginBottom: 14,
+              marginBottom: 16,
               outline: 'none',
               boxSizing: 'border-box',
             }}
@@ -143,8 +190,8 @@ export default function PublicCatalogView({ slug }) {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))',
-              gap: 12,
+              gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
+              gap: 16,
             }}
           >
             {items.map((item) => {
@@ -153,29 +200,21 @@ export default function PublicCatalogView({ slug }) {
               const waText = encodeURIComponent(
                 `Hola ${catalog.company_name}, me interesa el producto "${item.name}" (${formatCOP(finalPrice)}).`
               )
-              return (
-                <article
-                  key={item.id}
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: 16,
-                    overflow: 'hidden',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                  }}
-                >
+              const isHighlighted = highlightedId === item.id
+
+              const frontFace = (
+                <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                   <div
                     style={{
                       width: '100%',
-                      aspectRatio: '1 / 1',
+                      height: 168,
                       background: '#eef2ff',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       overflow: 'hidden',
                       position: 'relative',
+                      flexShrink: 0,
                     }}
                   >
                     {item.imageUrl ? (
@@ -185,7 +224,7 @@ export default function PublicCatalogView({ slug }) {
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     ) : (
-                      <span style={{ fontSize: 34, fontWeight: 800, color: accent }}>
+                      <span style={{ fontSize: 38, fontWeight: 800, color: accent }}>
                         {String(item.name || 'P').charAt(0).toUpperCase()}
                       </span>
                     )}
@@ -209,16 +248,10 @@ export default function PublicCatalogView({ slug }) {
                   </div>
 
                   <div style={{ padding: 12, display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>
+                    <h2 style={{ margin: 0, fontSize: 14, fontWeight: 700, lineHeight: 1.25 }}>
                       {item.name}
                     </h2>
-                    {item.desc && (
-                      <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b', lineHeight: 1.35 }}>
-                        {item.desc}
-                      </p>
-                    )}
-
-                    <div style={{ marginTop: 'auto', paddingTop: 10 }}>
+                    <div style={{ marginTop: 'auto', paddingTop: 8 }}>
                       {hasDiscount && (
                         <div style={{ fontSize: 11, color: '#94a3b8', textDecoration: 'line-through' }}>
                           {formatCOP(item.price)}
@@ -233,31 +266,82 @@ export default function PublicCatalogView({ slug }) {
                           </span>
                         ) : null}
                       </div>
-
-                      {cleanPhone && (
-                        <a
-                          href={`https://wa.me/${cleanPhone}?text=${waText}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            display: 'block',
-                            marginTop: 8,
-                            textAlign: 'center',
-                            padding: '7px 10px',
-                            borderRadius: 10,
-                            background: '#10b981',
-                            color: '#ffffff',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            textDecoration: 'none',
-                          }}
-                        >
-                          Pedir por WhatsApp
-                        </a>
-                      )}
+                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 4 }}>
+                        Toca para girar y ver detalles
+                      </div>
                     </div>
                   </div>
-                </article>
+                </div>
+              )
+
+              const backFace = (
+                <div
+                  style={{
+                    height: '100%',
+                    padding: 14,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    background: `linear-gradient(160deg, #0f172a 0%, #1e1b4b 65%, ${accent} 100%)`,
+                    color: '#ffffff',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.07em', opacity: 0.72, textTransform: 'uppercase' }}>
+                    Detalle del producto
+                  </div>
+                  <h3 style={{ margin: '4px 0 0', fontSize: 15, fontWeight: 800, lineHeight: 1.3 }}>
+                    {item.name}
+                  </h3>
+                  <p style={{ margin: '8px 0 0', fontSize: 12.5, opacity: 0.88, lineHeight: 1.45, flex: 1, overflow: 'hidden' }}>
+                    {item.desc || 'Producto disponible en nuestro catálogo oficial.'}
+                  </p>
+
+                  <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.16)' }}>
+                    <div style={{ fontSize: 17, fontWeight: 800, color: '#ffffff' }}>
+                      {formatCOP(finalPrice)}
+                      {item.unit ? <span style={{ fontSize: 11, fontWeight: 500, opacity: 0.8 }}> / {item.unit}</span> : null}
+                    </div>
+                    {cleanPhone && (
+                      <a
+                        href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          display: 'block',
+                          marginTop: 8,
+                          textAlign: 'center',
+                          padding: '8px 10px',
+                          borderRadius: 10,
+                          background: '#10b981',
+                          color: '#ffffff',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        Pedir por WhatsApp
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )
+
+              return (
+                <div
+                  key={item.id}
+                  ref={(el) => {
+                    cardRefs.current[item.id] = el
+                  }}
+                  style={{
+                    borderRadius: 18,
+                    outline: isHighlighted ? `3px solid ${accent}` : 'none',
+                    outlineOffset: 4,
+                    transition: 'outline 0.25s ease',
+                  }}
+                >
+                  <FlipCard front={frontFace} back={backFace} height={292} radius={16} />
+                </div>
               )
             })}
           </div>

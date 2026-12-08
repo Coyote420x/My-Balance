@@ -1888,13 +1888,7 @@ function Dashboard({ user, onSignOut }) {
         })()
       ) : (
         <div className="timeline">
-          <AnimatedList
-            items={activeOrders}
-            keyExtractor={(o) => o.id}
-            gap={10}
-            radius={14}
-            showGradients={false}
-            renderItem={(order, idx) => {
+          {activeOrders.map((order, idx) => {
             const product = state.products[order.productId]
             const pendingPay = order.totalPrice - order.paidAmount
             const dotColor = idx === 0 ? '#10b981' : idx === 1 ? '#5b5ce6' : '#9ca3af'
@@ -2058,8 +2052,7 @@ function Dashboard({ user, onSignOut }) {
                 )}
               </div>
             )
-          }}
-          />
+          })}
         </div>
       )}
     </div>
@@ -2108,8 +2101,7 @@ function Dashboard({ user, onSignOut }) {
             <AnimatedList
               items={productsList}
               keyExtractor={(p) => p.id}
-              gap={8}
-              radius={12}
+              gap={0}
               showGradients={false}
               renderItem={(p) => {
               const refAmt = Math.max(1, Number(p.sufficientAmount) || 10)
@@ -2244,8 +2236,7 @@ function Dashboard({ user, onSignOut }) {
         <AnimatedList
           items={materialsList}
           keyExtractor={(m) => m.id}
-          gap={8}
-          radius={12}
+          gap={0}
           showGradients={false}
           renderItem={(m) => {
           const refAmt = Math.max(1, Number(m.sufficientAmount) || Number(m.minAlert) || 10)
@@ -2254,10 +2245,8 @@ function Dashboard({ user, onSignOut }) {
 
           return (
             <div
-              key={m.id}
               style={{
-                paddingBottom: 12,
-                marginBottom: 12,
+                padding: '12px 4px',
                 borderBottom: '1px solid var(--border)',
                 cursor: 'pointer',
               }}
@@ -2971,11 +2960,10 @@ function Dashboard({ user, onSignOut }) {
                 <AnimatedList
                   items={deliveredOrders}
                   keyExtractor={(o) => o.id}
-                  gap={6}
-                  radius={12}
+                  gap={0}
                   showGradients={false}
                   renderItem={(o) => (
-                  <div className="row-between" style={{ padding: '10px 6px', borderBottom: '1px solid var(--border)' }}>
+                  <div className="row-between" style={{ padding: '12px 4px', borderBottom: '1px solid var(--border)' }}>
                     <div>
                       <div><strong>{o.clientName}</strong> — {o.productName}{o.quantity > 1 ? ` ×${o.quantity}` : ''}</div>
                       <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
@@ -3154,13 +3142,12 @@ function Dashboard({ user, onSignOut }) {
                     <AnimatedList
                       items={filtered.slice(0, 30)}
                       keyExtractor={(tx) => tx.id}
-                      gap={4}
-                      radius={10}
+                      gap={0}
                       showGradients={false}
                       renderItem={(tx) => (
                     <div
                       className="row-between tx-row"
-                      style={{ borderBottom: '1px solid var(--border)' }}
+                      style={{ margin: 0, padding: '10px 6px', borderRadius: 0, borderBottom: '1px solid var(--border)' }}
                       onClick={() => {
                         vibrateSoft(8)
                         setSelectedTx(tx)
@@ -3217,13 +3204,12 @@ function Dashboard({ user, onSignOut }) {
                 <AnimatedList
                   items={productsList}
                   keyExtractor={(p) => p.id}
-                  gap={6}
-                  radius={12}
+                  gap={0}
                   showGradients={false}
                   renderItem={(p) => (
                   <div
                     className="tx-row"
-                    style={{ padding: '12px 8px', borderBottom: '1px solid var(--border)' }}
+                    style={{ margin: 0, padding: '12px 6px', borderRadius: 0, borderBottom: '1px solid var(--border)' }}
                     onClick={() => {
                       vibrateSoft(8)
                       setProductModal({

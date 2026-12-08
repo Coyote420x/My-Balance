@@ -225,7 +225,12 @@ export default function CircularGallery({
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false })
     if (!gl) return
 
-    const program = createProgram(gl)
+    let program
+    try {
+      program = createProgram(gl)
+    } catch {
+      return
+    }
     const mesh = createSubdividedQuad(32, 24)
 
     const vao = gl.createVertexArray()

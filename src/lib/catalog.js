@@ -122,7 +122,19 @@ export async function syncPublicCatalog({ user, companyName, phone, productsList
   try {
     localStorage.setItem(`my_balance_public_catalog_${slug}`, JSON.stringify(payload))
   } catch {
-    // ignore storage quota
+    // Si la cuota de localStorage está llena por fotos base64, guardar sin base64 para que la vista previa funcione igual
+    try {
+      const litePayload = {
+        ...payload,
+        items: payload.items.map((it) => ({
+          ...it,
+          imageUrl: String(it.imageUrl || '').startsWith('data:') ? '' : it.imageUrl,
+        })),
+      }
+      localStorage.setItem(`my_balance_public_catalog_${slug}`, JSON.stringify(litePayload))
+    } catch {
+      // ignore storage quota
+    }
   }
 
   if (supabase && navigator.onLine && user?.id && !String(user.id).startsWith('local-')) {

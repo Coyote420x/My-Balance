@@ -4,17 +4,23 @@ import './FlipCard.css'
 export default function FlipCard({
   front,
   back,
-  radius = 16,
+  flipped: controlledFlipped,
+  onFlipChange,
+  radius = 18,
   tiltMax = 10,
   hoverScale = 1.025,
   height = 290,
+  width = '100%',
+  draggable = true,
   className = '',
   style,
 }) {
   const rootRef = useRef(null)
   const rotorRef = useRef(null)
   const shadowRef = useRef(null)
-  const [flipped, setFlipped] = useState(false)
+  const [uncontrolledFlipped, setUncontrolledFlipped] = useState(false)
+  const isControlled = controlledFlipped !== undefined
+  const flipped = isControlled ? controlledFlipped : uncontrolledFlipped
 
   const physRef = useRef({
     turn: 0,
@@ -97,6 +103,13 @@ export default function FlipCard({
   }
 
   useEffect(() => {
+    if (isControlled) {
+      physRef.current.targetTurn = controlledFlipped ? 180 : 0
+      runSpring()
+    }
+  }, [controlledFlipped, isControlled])
+
+  useEffect(() => {
     return () => {
       if (physRef.current.rafId) cancelAnimationFrame(physRef.current.rafId)
     }
@@ -108,7 +121,7 @@ export default function FlipCard({
     const rect = el.getBoundingClientRect()
     const p = physRef.current
 
-    if (p.dragging) {
+    if (p.dragging && draggable) {
       const dx = e.clientX - p.startX
       p.moved = Math.max(p.moved, Math.abs(dx))
       if (p.moved > 6) {
@@ -139,8 +152,15 @@ export default function FlipCard({
     runSpring()
   }
 
+  const setFlipState = (next) => {
+    if (!isControlled) setUncontrolledFlipped(next)
+    onFlipChange?.(next)
+    physRef.current.targetTurn = next ? 180 : 0
+    runSpring()
+  }
+
   const onPointerDown = (e) => {
-    if (e.target.closest('a, button')) return
+    if (!draggable || e.target.closest('a, button')) return
     const p = physRef.current
     p.dragging = true
     p.startX = e.clientX
@@ -148,43 +168,43 @@ export default function FlipCard({
     p.startTurn = p.turn
   }
 
-  const onPointerUp = (e) => {
+  const onPointerUp = () => {
     const p = physRef.current
     if (!p.dragging) return
     p.dragging = false
     if (p.moved <= 6) {
-      const next = !flipped
-      setFlipped(next)
-      p.targetTurn = next ? 180 : 0
+      setFlipState(!flipped)
     } else {
       const snapped = Math.round(p.turn / 180) * 180
       const next = ((snapped / 180) % 2 + 2) % 2 === 1
-      setFlipped(next)
+      if (!isControlled) setUncontrolledFlipped(next)
+      onFlipChange?.(next)
       p.targetTurn = snapped
+      runSpring()
     }
-    runSpring()
   }
 
   return (
     <div
       ref={rootRef}
       className={`flip-card ${className}`.trim()}
-      style={{ '--fc-radius': `${radius}px`, height, ...style }}
+      style={{ '--fc-radius': `${radius}px`, width, height, ...style }}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerDown={draggable ? onPointerDown : undefined}
+      onPointerUp={draggable ? onPointerUp : undefined}
+      onPointerCancel={draggable ? onPointerUp : undefined}
+      onClick={!draggable ? (e) => {
+        if (e.target.closest('a, button')) return
+        setFlipState(!flipped)
+      } : undefined}
       role="button"
       tabIndex={0}
       aria-pressed={flipped}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          const next = !flipped
-          setFlipped(next)
-          physRef.current.targetTurn = next ? 180 : 0
-          runSpring()
+          setFlipState(!flipped)
         }
       }}
     >

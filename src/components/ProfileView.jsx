@@ -106,12 +106,17 @@ export default function ProfileView({ user, avatarSrc, isPro = false, onRequireP
 
         {PRESET_AVATARS.map((av) => {
           const isSelected = currentSrc === av.src
-          return (
+          const btn = (
             <button
               key={av.id}
               type="button"
               className={`avatar-option ${isSelected ? 'selected' : ''}`}
+              style={av.isPro ? { width: '100%', height: '100%' } : undefined}
               onClick={() => {
+                if (av.isPro && !isPro) {
+                  onRequirePro?.('Los personajes exclusivos de perfil')
+                  return
+                }
                 onSelectAvatar(av.src)
                 notify('Foto de perfil actualizada')
               }}
@@ -125,6 +130,20 @@ export default function ProfileView({ user, avatarSrc, isPro = false, onRequireP
                 </span>
               )}
             </button>
+          )
+
+          if (!av.isPro) return btn
+
+          return (
+            <ProLockedWrap
+              key={av.id}
+              locked={!isPro}
+              reflectiveWhenUnlocked
+              onLockedClick={() => onRequirePro?.('Los personajes exclusivos de perfil')}
+              style={{ borderRadius: 12 }}
+            >
+              {btn}
+            </ProLockedWrap>
           )
         })}
       </div>

@@ -3,12 +3,21 @@ const avatarModules = import.meta.glob('../assets/avatars/*.{png,jpg,jpeg,webp,s
   import: 'default',
 })
 
-export const PRESET_AVATARS = Object.entries(avatarModules)
-  .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-  .map(([path, src]) => ({
-    id: path.split('/').pop(),
-    src,
-  }))
+const sortedAvatarEntries = Object.entries(avatarModules).sort(([a], [b]) =>
+  a.localeCompare(b, undefined, { numeric: true })
+)
+const PRO_AVATAR_START = Math.max(0, sortedAvatarEntries.length - 18)
+
+export const PRESET_AVATARS = sortedAvatarEntries.map(([path, src], idx) => ({
+  id: path.split('/').pop(),
+  src,
+  isPro: idx >= PRO_AVATAR_START,
+}))
+
+export function isProAvatarSrc(src) {
+  if (!src) return false
+  return PRESET_AVATARS.some((av) => av.isPro && av.src === src)
+}
 
 export function compressImageToDataUrl(file, maxSize = 256) {
   return new Promise((resolve, reject) => {

@@ -15,6 +15,7 @@ import ProLockedWrap from './components/ProLockedWrap'
 import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
+import { isProAvatarSrc } from './lib/avatars'
 import { DEFAULT_WORK_SCHEDULE, INITIAL_STATE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
 import { suctionClose } from './lib/modalSuction'
@@ -1053,7 +1054,10 @@ function Dashboard({ user, onSignOut }) {
         ...(prev.addons || {}),
         wholesale: false,
       },
-      avatar: prevAvatar.startsWith('data:') ? defaultAvatarImg : prev.avatar,
+      avatar:
+        prevAvatar.startsWith('data:') || isProAvatarSrc(prev.avatar)
+          ? defaultAvatarImg
+          : prev.avatar,
       pendingSync: true,
     }
   }

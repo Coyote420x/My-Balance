@@ -409,34 +409,53 @@ function ExecutiveAnalytics({
         <div>
           <h3 className="card-title">Rendimiento Financiero</h3>
           <div className="card-sub">
-            Ingresos acumulados: <strong>{formatCOP(totalPeriod)}</strong>
+            Ingresos acumulados:{' '}
+            <strong style={!isPro ? { filter: 'blur(5px)', userSelect: 'none', display: 'inline-block' } : undefined}>
+              {formatCOP(totalPeriod)}
+            </strong>
             {trendPct !== 0 && (
               <span
                 className={`badge ${trendPct > 0 ? 'badge-success' : 'badge-danger'}`}
-                style={{ marginLeft: 8 }}
+                style={{
+                  marginLeft: 8,
+                  ...(!isPro ? { filter: 'blur(4px)', userSelect: 'none' } : {}),
+                }}
               >
                 {trendPct > 0 ? `+${trendPct}%` : `${trendPct}%`} tendencia
               </span>
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {[
-            { id: 'week', label: 'Semanal' },
-            { id: 'month', label: 'Mensual' },
-            { id: 'year', label: 'Anual' },
-          ].map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className={`chip-option ${range === r.id ? 'active' : ''}`}
-              style={{ padding: '4px 10px', fontSize: 11 }}
-              onClick={() => setRange(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        <ProLockedWrap
+          locked={!isPro}
+          onLockedClick={() => onRequirePro?.('La analítica completa')}
+          inline
+          style={{ borderRadius: 10 }}
+        >
+          <div style={{ display: 'flex', gap: 4 }}>
+            {[
+              { id: 'week', label: 'Semanal' },
+              { id: 'month', label: 'Mensual' },
+              { id: 'year', label: 'Anual' },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className={`chip-option ${range === r.id ? 'active' : ''}`}
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                onClick={() => {
+                  if (!isPro) {
+                    onRequirePro?.('La analítica completa')
+                    return
+                  }
+                  setRange(r.id)
+                }}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </ProLockedWrap>
       </div>
 
       {/* Gráfica ejecutiva de línea con área sombreada (toca para expandir a pantalla completa horizontal) */}
@@ -449,6 +468,7 @@ function ExecutiveAnalytics({
           ref={chartTriggerRef}
           type="button"
           className="exec-chart-wrap exec-chart-btn"
+          style={!isPro ? { filter: 'blur(5.5px)', userSelect: 'none' } : undefined}
           onClick={() => openFullscreen('chart')}
           title="Toca para ver en pantalla completa horizontal"
         >
@@ -544,7 +564,7 @@ function ExecutiveAnalytics({
           })}
         </svg>
         <div className="muted" style={{ fontSize: 10, textAlign: 'right', padding: '0 6px 2px' }}>
-          Toca la gráfica para ver en pantalla completa
+          {isPro ? 'Toca la gráfica para ver en pantalla completa' : 'Desbloquea con Plan Pro'}
         </div>
         </button>
       </ProLockedWrap>
@@ -552,81 +572,93 @@ function ExecutiveAnalytics({
       {/* Top Productos + Mejores Clientes (ambos tocables para ver en pantalla completa vertical) */}
       {(topProducts.length > 0 || topClients.length > 0) && (
         <div className="grid-2" style={{ marginTop: 14, gap: 12 }}>
-          <div
-            className="color-row kpi-card clickable"
-            style={{ marginBottom: 0, cursor: 'pointer' }}
-            onClick={() => openFullscreen('products')}
+          <ProLockedWrap
+            locked={!isPro}
+            onLockedClick={() => onRequirePro?.('La analítica completa')}
+            style={{ borderRadius: 14 }}
           >
-            <div className="row-between" style={{ marginBottom: 8 }}>
-              <strong style={{ fontSize: 12 }}>Productos más vendidos</strong>
-              <ProLockedWrap locked={!isPro} onLockedClick={() => onRequirePro?.('La analítica completa')} inline style={{ borderRadius: 6 }}>
+            <div
+              className="color-row kpi-card clickable"
+              style={{ marginBottom: 0, cursor: 'pointer', height: '100%' }}
+              onClick={() => openFullscreen('products')}
+            >
+              <div className="row-between" style={{ marginBottom: 8 }}>
+                <strong style={{ fontSize: 12 }}>Productos más vendidos</strong>
                 <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
-              </ProLockedWrap>
-            </div>
-            {topProducts.length === 0 ? (
-              <div className="muted" style={{ fontSize: 11 }}>Sin ventas registradas aún.</div>
-            ) : (
-              topProducts.map((p) => {
-                const pct = Math.max(8, Math.round((p.revenue / maxProdRev) * 100))
-                return (
-                  <div key={p.name} style={{ marginBottom: 8 }}>
-                    <div className="row-between" style={{ fontSize: 11 }}>
-                      <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '62%' }}>
-                        {p.name} ({p.qty})
-                      </span>
-                      <span className="muted">{formatShortMoney(p.revenue)}</span>
-                    </div>
-                    <div className="progress-track" style={{ height: 5, marginTop: 4 }}>
-                      <div className="progress-fill" style={{ width: `${pct}%`, background: 'var(--primary-gradient, var(--primary))' }} />
-                    </div>
-                  </div>
-                )
-              })
-            )}
-          </div>
-
-          <div
-            className="color-row kpi-card clickable"
-            style={{ marginBottom: 0, cursor: 'pointer' }}
-            onClick={() => openFullscreen('clients')}
-          >
-            <div className="row-between" style={{ marginBottom: 8 }}>
-              <strong style={{ fontSize: 12 }}>Mejores clientes</strong>
-              <ProLockedWrap locked={!isPro} onLockedClick={() => onRequirePro?.('La analítica completa')} inline style={{ borderRadius: 6 }}>
-                <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
-              </ProLockedWrap>
-            </div>
-            {topClients.length === 0 ? (
-              <div className="muted" style={{ fontSize: 11 }}>Sin clientes registrados aún.</div>
-            ) : (
-              topClients.map((c) => {
-                const cleanDigits = String(c.phone || '').replace(/\D/g, '')
-                return (
-                  <div key={c.name} className="row-between" style={{ padding: '4px 0', fontSize: 11, borderBottom: '1px solid var(--border)' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</div>
-                      <div className="muted" style={{ fontSize: 10 }}>
-                        {c.ordersCount} {c.ordersCount === 1 ? 'pedido' : 'pedidos'} · {formatCOP(c.totalSpent)}
+              </div>
+              <div style={!isPro ? { filter: 'blur(5px)', userSelect: 'none' } : undefined}>
+                {topProducts.length === 0 ? (
+                  <div className="muted" style={{ fontSize: 11 }}>Sin ventas registradas aún.</div>
+                ) : (
+                  topProducts.map((p) => {
+                    const pct = Math.max(8, Math.round((p.revenue / maxProdRev) * 100))
+                    return (
+                      <div key={p.name} style={{ marginBottom: 8 }}>
+                        <div className="row-between" style={{ fontSize: 11 }}>
+                          <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '62%' }}>
+                            {p.name} ({p.qty})
+                          </span>
+                          <span className="muted">{formatShortMoney(p.revenue)}</span>
+                        </div>
+                        <div className="progress-track" style={{ height: 5, marginTop: 4 }}>
+                          <div className="progress-fill" style={{ width: `${pct}%`, background: 'var(--primary-gradient, var(--primary))' }} />
+                        </div>
                       </div>
-                    </div>
-                    {cleanDigits.length >= 7 && (
-                      <a
-                        href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hola ${c.name}, gracias por tu confianza.`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="btn btn-outline btn-sm"
-                        style={{ padding: '3px 7px', fontSize: 10, textDecoration: 'none', color: 'var(--success-text)' }}
-                        title="Escribir por WhatsApp"
-                      >
-                        WA
-                      </a>
-                    )}
-                  </div>
-                )
-              })
-            )}
-          </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </ProLockedWrap>
+
+          <ProLockedWrap
+            locked={!isPro}
+            onLockedClick={() => onRequirePro?.('La analítica completa')}
+            style={{ borderRadius: 14 }}
+          >
+            <div
+              className="color-row kpi-card clickable"
+              style={{ marginBottom: 0, cursor: 'pointer', height: '100%' }}
+              onClick={() => openFullscreen('clients')}
+            >
+              <div className="row-between" style={{ marginBottom: 8 }}>
+                <strong style={{ fontSize: 12 }}>Mejores clientes</strong>
+                <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+              </div>
+              <div style={!isPro ? { filter: 'blur(5px)', userSelect: 'none' } : undefined}>
+                {topClients.length === 0 ? (
+                  <div className="muted" style={{ fontSize: 11 }}>Sin clientes registrados aún.</div>
+                ) : (
+                  topClients.map((c) => {
+                    const cleanDigits = String(c.phone || '').replace(/\D/g, '')
+                    return (
+                      <div key={c.name} className="row-between" style={{ padding: '4px 0', fontSize: 11, borderBottom: '1px solid var(--border)' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</div>
+                          <div className="muted" style={{ fontSize: 10 }}>
+                            {c.ordersCount} {c.ordersCount === 1 ? 'pedido' : 'pedidos'} · {formatCOP(c.totalSpent)}
+                          </div>
+                        </div>
+                        {cleanDigits.length >= 7 && (
+                          <a
+                            href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(`Hola ${c.name}, gracias por tu confianza.`)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="btn btn-outline btn-sm"
+                            style={{ padding: '3px 7px', fontSize: 10, textDecoration: 'none', color: 'var(--success-text)' }}
+                            title="Escribir por WhatsApp"
+                          >
+                            WA
+                          </a>
+                        )}
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+          </ProLockedWrap>
         </div>
       )}
 

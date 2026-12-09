@@ -3,6 +3,7 @@ import { vibrateSoft } from '../lib/haptics'
 import { suctionClose } from '../lib/modalSuction'
 import Counter from './Counter'
 import PixelCard from './PixelCard'
+import ReflectiveCard from './ReflectiveCard'
 import SpecularButton from './SpecularButton'
 
 function CrownIcon({ size = 14 }) {
@@ -63,14 +64,26 @@ export default function PlansModal({
         onClick={(e) => e.stopPropagation()}
       >
         {isPro && !showCompare ? (
-          <div>
+          <ReflectiveCard
+            theme={cardTheme}
+            tint="#0EB57D"
+            metalness={0.88}
+            roughness={0.28}
+            shine={1.15}
+            glare={0.62}
+            tiltStrength={6}
+            radius={18}
+          >
             {/* Encabezado premium Pro en verde #0EB57D */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #064e3b 0%, #065f46 48%, #0EB57D 100%)',
+                background: isDarkTheme
+                  ? 'linear-gradient(135deg, rgba(6, 78, 59, 0.72) 0%, rgba(14, 181, 125, 0.42) 100%)'
+                  : 'linear-gradient(135deg, rgba(6, 78, 59, 0.88) 0%, rgba(14, 181, 125, 0.82) 100%)',
                 color: '#ffffff',
                 padding: '20px 20px 18px',
                 position: 'relative',
+                borderBottom: '1px solid rgba(14, 181, 125, 0.35)',
               }}
             >
               <div className="row-between" style={{ alignItems: 'flex-start' }}>
@@ -81,7 +94,7 @@ export default function PlansModal({
                       height: 48,
                       borderRadius: 14,
                       background: 'rgba(255, 255, 255, 0.16)',
-                      border: '1px solid rgba(255, 255, 255, 0.3)',
+                      border: '1px solid rgba(255, 255, 255, 0.32)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -91,7 +104,7 @@ export default function PlansModal({
                     <CrownIcon size={24} />
                   </div>
                   <div>
-                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.09em', opacity: 0.82, textTransform: 'uppercase' }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.09em', opacity: 0.86, textTransform: 'uppercase' }}>
                       Membresía Activa
                     </div>
                     <h2 style={{ margin: '2px 0 0', fontSize: 22, fontWeight: 800, color: '#ffffff' }}>
@@ -106,8 +119,8 @@ export default function PlansModal({
                     width: 32,
                     height: 32,
                     borderRadius: 10,
-                    border: '1px solid rgba(255,255,255,0.22)',
-                    background: 'rgba(255,255,255,0.1)',
+                    border: '1px solid rgba(255,255,255,0.24)',
+                    background: 'rgba(255,255,255,0.12)',
                     color: '#ffffff',
                     cursor: 'pointer',
                     fontWeight: 700,
@@ -123,9 +136,10 @@ export default function PlansModal({
                 style={{
                   padding: '20px 16px',
                   borderRadius: 18,
-                  background: 'var(--surface-sub)',
+                  background: isDarkTheme ? 'rgba(13, 25, 21, 0.52)' : 'rgba(255, 255, 255, 0.64)',
                   border: '1px solid rgba(14, 181, 125, 0.35)',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)',
+                  backdropFilter: 'blur(8px)',
                 }}
               >
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: '#0EB57D', marginBottom: 14 }}>
@@ -179,7 +193,7 @@ export default function PlansModal({
                 Ver los demás planes
               </button>
             </div>
-          </div>
+          </ReflectiveCard>
         ) : (
           <>
             <div className="row-between" style={{ marginBottom: 12 }}>

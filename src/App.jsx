@@ -2530,25 +2530,27 @@ function Dashboard({ user, onSignOut }) {
               </div>
             </div>
             <div className="topbar-actions">
-              <button
-                type="button"
-                className={`plan-pill-btn ${isPro ? 'plan-pill-btn--pro' : ''}`}
-                onClick={() => {
-                  vibrateSoft(8)
-                  setShowPlansModal(true)
-                }}
-              >
-                {isPro ? (
-                  <>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
-                    </svg>
-                    <span>Pro</span>
-                  </>
-                ) : (
-                  <span>Plan Básico</span>
-                )}
-              </button>
+              <ProLockedWrap locked={false} reflectiveWhenUnlocked={isPro} inline style={{ borderRadius: 999 }}>
+                <button
+                  type="button"
+                  className={`plan-pill-btn ${isPro ? 'plan-pill-btn--pro' : ''}`}
+                  onClick={() => {
+                    vibrateSoft(8)
+                    setShowPlansModal(true)
+                  }}
+                >
+                  {isPro ? (
+                    <>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+                      </svg>
+                      <span>Pro</span>
+                    </>
+                  ) : (
+                    <span>Plan Básico</span>
+                  )}
+                </button>
+              </ProLockedWrap>
               <button
                 type="button"
                 className="btn btn-outline desktop-only"

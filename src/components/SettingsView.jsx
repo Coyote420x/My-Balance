@@ -538,30 +538,38 @@ export default function SettingsView({
                 const isSelected = cfg.premiumEnabled && cfg.premiumId === prem.id
                 const grad = `linear-gradient(135deg, ${prem.stops[0]} 0%, ${prem.stops[1]} 52%, ${prem.stops[2]} 100%)`
                 return (
-                  <button
+                  <ProLockedWrap
                     key={prem.id}
-                    type="button"
-                    className={`preset-theme-card ${isSelected ? 'active' : ''}`}
-                    style={{
-                      borderColor: isSelected ? prem.primary : 'transparent',
-                    }}
-                    onClick={() =>
-                      updateTheme({
-                        premiumEnabled: true,
-                        premiumId: prem.id,
-                        basicEnabled: false,
-                        presetId: null,
-                        customEnabled: false,
-                      })
-                    }
+                    locked={!isPro}
+                    reflectiveWhenUnlocked
+                    onLockedClick={() => onRequirePro?.('Los Temas Premium')}
+                    style={{ borderRadius: 14 }}
                   >
-                    <div
-                      className="premium-gradient-box"
-                      style={{ background: grad }}
-                      aria-hidden="true"
-                    />
-                    <span className="preset-theme-name">{prem.name}</span>
-                  </button>
+                    <button
+                      type="button"
+                      className={`preset-theme-card ${isSelected ? 'active' : ''}`}
+                      style={{
+                        width: '100%',
+                        borderColor: isSelected ? prem.primary : 'transparent',
+                      }}
+                      onClick={() =>
+                        updateTheme({
+                          premiumEnabled: true,
+                          premiumId: prem.id,
+                          basicEnabled: false,
+                          presetId: null,
+                          customEnabled: false,
+                        })
+                      }
+                    >
+                      <div
+                        className="premium-gradient-box"
+                        style={{ background: grad }}
+                        aria-hidden="true"
+                      />
+                      <span className="preset-theme-name">{prem.name}</span>
+                    </button>
+                  </ProLockedWrap>
                 )
               })}
             </div>

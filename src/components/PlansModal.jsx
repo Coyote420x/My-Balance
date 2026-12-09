@@ -228,13 +228,14 @@ export default function PlansModal({
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, color: titleInk }}>Básico</div>
                 <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
-                  Todo lo esencial para organizar tu emprendimiento
+                  Todo lo necesario para llevar tu negocio día a día
                 </div>
-                <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: titleInk, flex: 1 }}>
-                  <li>Pedidos, inventario y cronograma</li>
-                  <li>Cajas de Inversión, Mano de obra y Ganancias</li>
-                  <li>Cotización rápida y comprobantes</li>
-                  <li>Temas Claro/Oscuro y 400 KB nube</li>
+                <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.65, color: titleInk, flex: 1 }}>
+                  <li>Modos Creo desde 0 y Compro y vendo</li>
+                  <li>Pedidos, inventario, descuentos y Vista Lista</li>
+                  <li>Inversión, Mano de obra, Ganancias y Comprobantes</li>
+                  <li>Cotización rápida, PIN/Huella y 13 Temas Básicos</li>
+                  <li>Uso offline, 400 KB nube y copia local (.json)</li>
                 </ul>
                 {isPro ? (
                   <button
@@ -305,13 +306,14 @@ export default function PlansModal({
                     Pro 30 días
                   </div>
                   <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
-                    Potencia visual, catálogo digital y analítica avanzada
+                    Desbloquea herramientas para vender más y lucir profesional
                   </div>
-                  <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: titleInk, flex: 1 }}>
-                    <li>Temas Básicos, Premium y Custom</li>
-                    <li>Catálogo digital con PDF, fotos y QR 3D</li>
-                    <li>Exportar Balance (Imagen / Excel) y Al por mayor</li>
-                    <li>Bloqueo PIN/Huella + Insignia Pro</li>
+                  <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.65, color: titleInk, flex: 1 }}>
+                    <li>Catálogo Digital con fotos, PDF y QR 3D</li>
+                    <li>Exportar Balance en Imagen HD y Excel (.csv)</li>
+                    <li>Gráfica ampliada y rankings completos</li>
+                    <li>Temas Premium, Custom y foto de perfil propia</li>
+                    <li>Al por mayor, Vista Gantt, prioridad y notas diarias</li>
                   </ul>
 
                   {isPro ? (

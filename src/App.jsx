@@ -1026,6 +1026,14 @@ function Dashboard({ user, onSignOut }) {
     Boolean(state.planExpiresAt) &&
     new Date(state.planExpiresAt).getTime() > Date.now()
 
+  const requirePro = (featureName) => {
+    if (isPro) return true
+    vibrateSoft(10)
+    notify(`🔒 ${featureName} es exclusivo del Plan Pro`)
+    setShowPlansModal(true)
+    return false
+  }
+
   // Auto-expirar Plan Pro al cumplirse los 30 días
   useEffect(() => {
     if (state.plan !== 'pro' || !state.planExpiresAt) return
@@ -1830,11 +1838,12 @@ function Dashboard({ user, onSignOut }) {
             className={`chip-option ${scheduleViewMode === 'gantt' ? 'active' : ''}`}
             style={{ padding: '4px 10px', fontSize: 11 }}
             onClick={() => {
+              if (!requirePro('La Vista Gantt')) return
               vibrateSoft(6)
               setScheduleViewMode('gantt')
             }}
           >
-            Gantt
+            Gantt {!isPro ? '🔒' : ''}
           </button>
           <button
             type="button"
@@ -2019,6 +2028,7 @@ function Dashboard({ user, onSignOut }) {
                         if (order.priority) {
                           handleToggleOrderPriority(order, false, '')
                         } else {
+                          if (!requirePro('Los pedidos prioritarios')) return
                           setPriorityModalOrder(order)
                           setPriorityModalDate(order.maxDeliveryDate || '')
                         }
@@ -2981,6 +2991,8 @@ function Dashboard({ user, onSignOut }) {
                 <div className="panel-desktop-split">
                   <CalendarNotes
                   notesMap={state.calendarNotes || {}}
+                  isPro={isPro}
+                  onRequirePro={requirePro}
                   activeOrders={activeOrders}
                   workSchedule={workSchedule}
                   onChangeCountry={(countryCode) => {
@@ -3028,6 +3040,8 @@ function Dashboard({ user, onSignOut }) {
                     clients={state.clients || {}}
                     hiddenClients={state.hiddenClients || {}}
                     onDeleteClient={handleDeleteClient}
+                    isPro={isPro}
+                    onRequirePro={requirePro}
                   />
                 </div>
               </Suspense>
@@ -3045,11 +3059,12 @@ function Dashboard({ user, onSignOut }) {
                   type="button"
                   className="btn btn-primary btn-sm"
                   onClick={() => {
+                    if (!requirePro('Exportar balance')) return
                     vibrateSoft(10)
                     setShowBalanceModal(true)
                   }}
                 >
-                  Exportar balance
+                  Exportar balance {!isPro ? '🔒' : ''}
                 </button>
               </div>
               {deliveredOrders.length === 0 ? (
@@ -3339,6 +3354,7 @@ function Dashboard({ user, onSignOut }) {
                           aria-label="Duplicar producto"
                           onClick={(e) => {
                             e.stopPropagation()
+                            if (!requirePro('Duplicar productos')) return
                             vibrateSoft(8)
                             setProductModal({
                               id: null,
@@ -3366,6 +3382,7 @@ function Dashboard({ user, onSignOut }) {
                           title="Eliminar producto"
                           onClick={(e) => {
                             e.stopPropagation()
+                            if (!requirePro('Duplicar productos')) return
                             vibrateSoft(8)
                             setItemToDelete({ type: 'product', item: p })
                           }}
@@ -3413,6 +3430,7 @@ function Dashboard({ user, onSignOut }) {
                 user={user}
                 avatarSrc={state.avatar}
                 isPro={isPro}
+                onRequirePro={requirePro}
                 onSelectAvatar={(src) =>
                   setState((prev) => ({ ...prev, avatar: src, pendingSync: true }))
                 }
@@ -3426,6 +3444,8 @@ function Dashboard({ user, onSignOut }) {
               <SettingsView
                 user={user}
                 appState={state}
+                isPro={isPro}
+                onRequirePro={requirePro}
                 businessMode={state.businessMode || 'create'}
                 onChangeBusinessMode={(mode) => {
                   setState((prev) => ({ ...prev, businessMode: mode, pendingSync: true }))
@@ -3571,6 +3591,7 @@ function Dashboard({ user, onSignOut }) {
             workSchedule={workSchedule}
             getEffectiveUnitPrice={getEffectiveUnitPrice}
             onOpenCatalog={() => {
+              if (!requirePro('El Catálogo Digital')) return
               vibrateSoft(8)
               setShowQuoteModal(false)
               setShowCatalogModal(true)

@@ -18,6 +18,8 @@ function ExecutiveAnalytics({
   clients = {},
   hiddenClients = {},
   onDeleteClient,
+  isPro = true,
+  onRequirePro,
 }) {
   const [range, setRange] = useState('week') // 'week' | 'month' | 'year'
   const [fullscreenMode, setFullscreenMode] = useState(null) // null | 'chart' | 'products' | 'clients'
@@ -51,6 +53,10 @@ function ExecutiveAnalytics({
   }
 
   const openFullscreen = (mode) => {
+    if (!isPro) {
+      onRequirePro?.('La analítica completa')
+      return
+    }
     closingFsRef.current = false
     if (mode === 'chart' && chartTriggerRef.current) {
       chartOriginRectRef.current = chartTriggerRef.current.getBoundingClientRect()

@@ -29,6 +29,8 @@ function CalendarNotes({
   onChangeCountry,
   onAddNote,
   onDeleteNote,
+  isPro = true,
+  onRequirePro,
 }) {
   const [showCountryPicker, setShowCountryPicker] = useState(false)
   const gridRef = useRef(null)
@@ -113,6 +115,10 @@ function CalendarNotes({
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    if (!isPro) {
+      onRequirePro?.('Las anotaciones diarias')
+      return
+    }
     if (!noteText.trim()) return
     vibrateSoft(10)
     onAddNote(selectedKey, noteText.trim())

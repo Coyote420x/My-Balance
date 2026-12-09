@@ -189,6 +189,8 @@ function ColorRow({ label, hint, hexValue, onChangeHex, onOpenPicker }) {
 export default function SettingsView({
   user,
   appState,
+  isPro = true,
+  onRequirePro,
   businessMode = 'create',
   onChangeBusinessMode,
   onRestoreBackup,
@@ -479,7 +481,7 @@ export default function SettingsView({
         {/* Temas Premium con degradado (activable, versión Clara y Oscura) */}
         <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div>
-            <strong style={{ fontSize: 13 }}>Temas Premium</strong>
+            <strong style={{ fontSize: 13 }}>Temas Premium {!isPro ? '🔒' : ''}</strong>
             <div className="muted" style={{ fontSize: 11 }}>Degradados exclusivos en versión clara y oscura</div>
           </div>
           <label className="switch">
@@ -488,6 +490,10 @@ export default function SettingsView({
               checked={Boolean(cfg.premiumEnabled)}
               onChange={(e) => {
                 const on = e.target.checked
+                if (on && !isPro) {
+                  onRequirePro?.('Los Temas Premium')
+                  return
+                }
                 updateTheme({
                   premiumEnabled: on,
                   premiumId: on ? cfg.premiumId || PREMIUM_THEMES[0].id : null,
@@ -557,7 +563,7 @@ export default function SettingsView({
 
         <div className="row-between" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div>
-            <strong style={{ fontSize: 13 }}>Colores personalizados (Custom)</strong>
+            <strong style={{ fontSize: 13 }}>Colores personalizados (Custom) {!isPro ? '🔒' : ''}</strong>
             <div className="muted" style={{ fontSize: 11 }}>Activa para editar cada grupo de colores a tu gusto</div>
           </div>
           <label className="switch">
@@ -566,6 +572,10 @@ export default function SettingsView({
               checked={Boolean(cfg.customEnabled)}
               onChange={(e) => {
                 const on = e.target.checked
+                if (on && !isPro) {
+                  onRequirePro?.('Los colores personalizados')
+                  return
+                }
                 updateTheme({
                   customEnabled: on,
                   basicEnabled: on ? false : cfg.basicEnabled,
@@ -644,7 +654,7 @@ export default function SettingsView({
 
         <div className="row-between" style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
           <div>
-            <strong style={{ fontSize: 13 }}>Al por mayor</strong>
+            <strong style={{ fontSize: 13 }}>Al por mayor {!isPro ? '🔒' : ''}</strong>
             <div className="muted" style={{ fontSize: 11 }}>
               Precio automático al por mayor según la cantidad mínima configurada
             </div>
@@ -654,6 +664,10 @@ export default function SettingsView({
               type="checkbox"
               checked={Boolean(addons?.wholesale)}
               onChange={(e) => {
+                if (e.target.checked && !isPro) {
+                  onRequirePro?.('El complemento Al por mayor')
+                  return
+                }
                 onChangeAddons?.({ ...(addons || {}), wholesale: e.target.checked })
                 notify(e.target.checked ? 'Complemento Al por mayor activado' : 'Complemento Al por mayor desactivado')
               }}

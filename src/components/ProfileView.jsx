@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { compressImageToDataUrl, PRESET_AVATARS } from '../lib/avatars'
 
-export default function ProfileView({ user, avatarSrc, isPro = false, onSelectAvatar, notify }) {
+export default function ProfileView({ user, avatarSrc, isPro = false, onRequirePro, onSelectAvatar, notify }) {
   const fileRef = useRef(null)
   const [uploading, setUploading] = useState(false)
 
@@ -84,7 +84,13 @@ export default function ProfileView({ user, avatarSrc, isPro = false, onSelectAv
         <button
           type="button"
           className="avatar-upload-btn"
-          onClick={() => fileRef.current?.click()}
+          onClick={() => {
+            if (!isPro) {
+              onRequirePro?.('Subir foto personalizada')
+              return
+            }
+            fileRef.current?.click()
+          }}
           disabled={uploading}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -92,7 +98,7 @@ export default function ProfileView({ user, avatarSrc, isPro = false, onSelectAv
             <circle cx="12" cy="13" r="4" />
           </svg>
           <span style={{ fontSize: 11, fontWeight: 700 }}>
-            {uploading ? 'Subiendo...' : 'Subir foto'}
+            {uploading ? 'Subiendo...' : isPro ? 'Subir foto' : 'Subir foto 🔒'}
           </span>
         </button>
 

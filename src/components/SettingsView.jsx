@@ -480,39 +480,49 @@ export default function SettingsView({
         )}
 
         {/* Temas Premium con degradado (activable, versión Clara y Oscura) */}
-        <ProLockedWrap
-          locked={!isPro}
-          onLockedClick={() => onRequirePro?.('Los Temas Premium')}
-          style={{ marginTop: 14, borderRadius: 12 }}
-        >
-          <div className="row-between" style={{ paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-            <div>
-              <strong style={{ fontSize: 13 }}>Temas Premium</strong>
-              <div className="muted" style={{ fontSize: 11 }}>Degradados exclusivos en versión clara y oscura</div>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <ProLockedWrap
+            locked={!isPro}
+            onLockedClick={() => onRequirePro?.('Los Temas Premium')}
+            style={{ borderRadius: 14 }}
+          >
+            <div
+              className="row-between"
+              style={{
+                padding: '12px 14px',
+                borderRadius: 14,
+                background: 'var(--surface-sub)',
+                gap: 12,
+              }}
+            >
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <strong style={{ fontSize: 13 }}>Temas Premium</strong>
+                <div className="muted" style={{ fontSize: 11 }}>Degradados exclusivos en versión clara y oscura</div>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.premiumEnabled)}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    if (on && !isPro) {
+                      onRequirePro?.('Los Temas Premium')
+                      return
+                    }
+                    updateTheme({
+                      premiumEnabled: on,
+                      premiumId: on ? cfg.premiumId || PREMIUM_THEMES[0].id : null,
+                      basicEnabled: on ? false : cfg.basicEnabled,
+                      presetId: on ? null : cfg.presetId,
+                      customEnabled: on ? false : cfg.customEnabled,
+                    })
+                  }}
+                />
+                <span className="switch-slider" />
+              </label>
             </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={Boolean(cfg.premiumEnabled)}
-                onChange={(e) => {
-                  const on = e.target.checked
-                  if (on && !isPro) {
-                    onRequirePro?.('Los Temas Premium')
-                    return
-                  }
-                  updateTheme({
-                    premiumEnabled: on,
-                    premiumId: on ? cfg.premiumId || PREMIUM_THEMES[0].id : null,
-                    basicEnabled: on ? false : cfg.basicEnabled,
-                    presetId: on ? null : cfg.presetId,
-                    customEnabled: on ? false : cfg.customEnabled,
-                  })
-                }}
-              />
-              <span className="switch-slider" />
-            </label>
-          </div>
-        </ProLockedWrap>
+          </ProLockedWrap>
+        </div>
 
         {cfg.premiumEnabled && (
           <div style={{ marginTop: 12 }}>
@@ -576,38 +586,48 @@ export default function SettingsView({
           </div>
         )}
 
-        <ProLockedWrap
-          locked={!isPro}
-          onLockedClick={() => onRequirePro?.('Los colores personalizados')}
-          style={{ marginTop: 14, borderRadius: 12 }}
-        >
-          <div className="row-between" style={{ paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-            <div>
-              <strong style={{ fontSize: 13 }}>Colores personalizados (Custom)</strong>
-              <div className="muted" style={{ fontSize: 11 }}>Activa para editar cada grupo de colores a tu gusto</div>
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+          <ProLockedWrap
+            locked={!isPro}
+            onLockedClick={() => onRequirePro?.('Los colores personalizados')}
+            style={{ borderRadius: 14 }}
+          >
+            <div
+              className="row-between"
+              style={{
+                padding: '12px 14px',
+                borderRadius: 14,
+                background: 'var(--surface-sub)',
+                gap: 12,
+              }}
+            >
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <strong style={{ fontSize: 13 }}>Colores personalizados (Custom)</strong>
+                <div className="muted" style={{ fontSize: 11 }}>Activa para editar cada grupo de colores a tu gusto</div>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={Boolean(cfg.customEnabled)}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    if (on && !isPro) {
+                      onRequirePro?.('Los colores personalizados')
+                      return
+                    }
+                    updateTheme({
+                      customEnabled: on,
+                      basicEnabled: on ? false : cfg.basicEnabled,
+                      presetId: on ? null : cfg.presetId,
+                      premiumEnabled: on ? false : cfg.premiumEnabled,
+                    })
+                  }}
+                />
+                <span className="switch-slider" />
+              </label>
             </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={Boolean(cfg.customEnabled)}
-                onChange={(e) => {
-                  const on = e.target.checked
-                  if (on && !isPro) {
-                    onRequirePro?.('Los colores personalizados')
-                    return
-                  }
-                  updateTheme({
-                    customEnabled: on,
-                    basicEnabled: on ? false : cfg.basicEnabled,
-                    presetId: on ? null : cfg.presetId,
-                    premiumEnabled: on ? false : cfg.premiumEnabled,
-                  })
-                }}
-              />
-              <span className="switch-slider" />
-            </label>
-          </div>
-        </ProLockedWrap>
+          </ProLockedWrap>
+        </div>
 
         {cfg.customEnabled && (
           <div style={{ marginTop: 12 }}>
@@ -673,35 +693,45 @@ export default function SettingsView({
         <h3 className="card-title">Complementos</h3>
         <div className="card-sub">Activa funciones avanzadas solo cuando tu negocio las necesite</div>
 
-        <ProLockedWrap
-          locked={!isPro}
-          onLockedClick={() => onRequirePro?.('El complemento Al por mayor')}
-          style={{ marginTop: 12, borderRadius: 12 }}
-        >
-          <div className="row-between" style={{ paddingTop: 10, borderTop: '1px solid var(--border)' }}>
-            <div>
-              <strong style={{ fontSize: 13 }}>Al por mayor</strong>
-              <div className="muted" style={{ fontSize: 11 }}>
-                Precio automático al por mayor según la cantidad mínima configurada
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+          <ProLockedWrap
+            locked={!isPro}
+            onLockedClick={() => onRequirePro?.('El complemento Al por mayor')}
+            style={{ borderRadius: 14 }}
+          >
+            <div
+              className="row-between"
+              style={{
+                padding: '12px 14px',
+                borderRadius: 14,
+                background: 'var(--surface-sub)',
+                gap: 12,
+              }}
+            >
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <strong style={{ fontSize: 13 }}>Al por mayor</strong>
+                <div className="muted" style={{ fontSize: 11 }}>
+                  Precio automático al por mayor según la cantidad mínima configurada
+                </div>
               </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={Boolean(addons?.wholesale)}
+                  onChange={(e) => {
+                    if (e.target.checked && !isPro) {
+                      onRequirePro?.('El complemento Al por mayor')
+                      return
+                    }
+                    onChangeAddons?.({ ...(addons || {}), wholesale: e.target.checked })
+                    notify(e.target.checked ? 'Complemento Al por mayor activado' : 'Complemento Al por mayor desactivado')
+                  }}
+                />
+                <span className="switch-slider" />
+              </label>
             </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={Boolean(addons?.wholesale)}
-                onChange={(e) => {
-                  if (e.target.checked && !isPro) {
-                    onRequirePro?.('El complemento Al por mayor')
-                    return
-                  }
-                  onChangeAddons?.({ ...(addons || {}), wholesale: e.target.checked })
-                  notify(e.target.checked ? 'Complemento Al por mayor activado' : 'Complemento Al por mayor desactivado')
-                }}
-              />
-              <span className="switch-slider" />
-            </label>
-          </div>
-        </ProLockedWrap>
+          </ProLockedWrap>
+        </div>
       </div>
 
       <StorageDataSection

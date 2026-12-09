@@ -25,15 +25,18 @@ export default function ProLockedWrap({
       setShining(false)
       return
     }
+    let resetTimer = 0
     const triggerSweep = () => {
       setShining(true)
-      setTimeout(() => setShining(false), 950)
+      window.clearTimeout(resetTimer)
+      resetTimer = window.setTimeout(() => setShining(false), 2250)
     }
-    const initialTimer = setTimeout(triggerSweep, 700)
-    const interval = setInterval(triggerSweep, 3800)
+    const initialTimer = window.setTimeout(triggerSweep, 750)
+    const interval = window.setInterval(triggerSweep, 5400)
     return () => {
-      clearTimeout(initialTimer)
-      clearInterval(interval)
+      window.clearTimeout(initialTimer)
+      window.clearTimeout(resetTimer)
+      window.clearInterval(interval)
     }
   }, [active])
 
@@ -66,6 +69,7 @@ export default function ProLockedWrap({
   const Tag = inline ? 'span' : 'div'
   const classes = [
     'reflective-fx',
+    inline ? 'reflective-fx--inline' : '',
     locked ? 'pro-locked' : 'reflective-fx--unlocked',
     shining ? 'pro-locked--shine' : '',
     className,

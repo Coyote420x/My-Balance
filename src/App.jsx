@@ -1070,7 +1070,7 @@ function Dashboard({ user, onSignOut }) {
     pill.style.opacity = '1'
     pill.style.height = `${activeBtn.offsetHeight}px`
     pill.style.transform = `translate3d(0, ${activeBtn.offsetTop}px, 0)`
-  }, [tab, isResellMode, lowMaterials.length])
+  }, [tab, state.businessMode, lowMaterials.length])
 
   const activeOrders = useMemo(
     () => state.orders.filter((o) => o.status !== 'entregado'),

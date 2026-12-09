@@ -39,7 +39,7 @@
     transparent 100%
   );
   transition: opacity 180ms ease;
-  z-index: 1;
+  z-index: 3;
   will-change: transform, height, opacity;
 }
 

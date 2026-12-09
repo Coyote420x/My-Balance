@@ -139,7 +139,8 @@ export default function CatalogModal({
         catalogUrl,
       })
       const pdfFile = new File([blob], fileName, { type: 'application/pdf' })
-      if (navigator.share && navigator.canShare?.({ files: [pdfFile] })) {
+      const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+      if (isMobileDevice && navigator.share && navigator.canShare?.({ files: [pdfFile] })) {
         await navigator.share({
           title: `Catálogo · ${brandTitle}`,
           text: `Te comparto nuestro catálogo de ${brandTitle}`,

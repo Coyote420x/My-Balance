@@ -2021,10 +2021,14 @@ body {
 }
 
 .plan-pill-btn--pro {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  color: #ffffff;
-  border-color: rgba(245, 158, 11, 0.55);
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+  background: rgba(14, 181, 125, 0.12);
+  color: #0EB57D;
+  border-color: rgba(14, 181, 125, 0.48);
+  box-shadow:
+    0 4px 16px rgba(14, 181, 125, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .side-nav {

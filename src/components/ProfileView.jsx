@@ -44,13 +44,20 @@ export default function ProfileView({ user, avatarSrc, isPro = false, onSelectAv
             <span
               className="badge"
               style={{
-                background: 'linear-gradient(135deg, #fbbf24, #d97706)',
-                color: '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: 'rgba(14, 181, 125, 0.14)',
+                color: '#0EB57D',
+                border: '1px solid rgba(14, 181, 125, 0.42)',
                 fontWeight: 800,
-                padding: '4px 12px',
+                padding: '5px 12px',
               }}
             >
-              👑 Plan Pro
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+              </svg>
+              <span>Plan Pro</span>
             </span>
           ) : (
             <span className="badge badge-neutral">Plan Básico</span>

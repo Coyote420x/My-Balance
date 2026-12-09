@@ -2119,6 +2119,43 @@ body {
   flex-shrink: 0;
 }
 
+/* Elementos exclusivos Pro cuando el usuario está en Plan Básico */
+.pro-locked {
+  position: relative;
+  overflow: hidden;
+  filter: grayscale(1);
+  opacity: 0.62;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.pro-locked:hover {
+  opacity: 0.78;
+}
+
+.pro-locked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    112deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.34) 48%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(255, 255, 255, 0.34) 52%,
+    transparent 80%
+  );
+  transform: translateX(-140%);
+}
+
+.pro-locked--shine::after {
+  transform: translateX(140%);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Bold Theme-Adapted Low-Stock Red Alert Banner (iOS Glassmorphism) */
 .stock-alert-banner {
   background: color-mix(in srgb, var(--card) 74%, rgba(239, 68, 68, 0.14));

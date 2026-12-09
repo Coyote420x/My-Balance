@@ -10,6 +10,7 @@ import DurationPicker, { formatDurationHours } from './components/DurationPicker
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
+import ProLockedWrap from './components/ProLockedWrap'
 import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
@@ -1029,24 +1030,49 @@ function Dashboard({ user, onSignOut }) {
   const requirePro = (featureName) => {
     if (isPro) return true
     vibrateSoft(10)
-    notify(`🔒 ${featureName} es exclusivo del Plan Pro`)
+    notify(`${featureName} es exclusivo del Plan Pro`)
     setShowPlansModal(true)
     return false
+  }
+
+  const revertProFeatures = (prev) => {
+    const prevTheme = prev.theme || DEFAULT_THEME
+    const prevAvatar = String(prev.avatar || '')
+    return {
+      ...prev,
+      plan: 'basic',
+      planExpiresAt: null,
+      theme: {
+        ...prevTheme,
+        premiumEnabled: false,
+        premiumId: null,
+        customEnabled: false,
+      },
+      addons: {
+        ...(prev.addons || {}),
+        wholesale: false,
+      },
+      avatar: prevAvatar.startsWith('data:') ? defaultAvatarImg : prev.avatar,
+      pendingSync: true,
+    }
   }
 
   // Auto-expirar Plan Pro al cumplirse los 30 días
   useEffect(() => {
     if (state.plan !== 'pro' || !state.planExpiresAt) return
     const msLeft = new Date(state.planExpiresAt).getTime() - Date.now()
-    if (msLeft <= 0) {
-      setState((prev) => ({ ...prev, plan: 'basic', planExpiresAt: null, pendingSync: true }))
+    const handleExpire = () => {
+      setState(revertProFeatures)
+      setScheduleViewMode('lista')
+      setShowCatalogModal(false)
+      setShowBalanceModal(false)
       notify('Tu Plan Pro de 30 días ha finalizado y volviste al Plan Básico')
+    }
+    if (msLeft <= 0) {
+      handleExpire()
       return
     }
-    const timer = setTimeout(() => {
-      setState((prev) => ({ ...prev, plan: 'basic', planExpiresAt: null, pendingSync: true }))
-      notify('Tu Plan Pro de 30 días ha finalizado y volviste al Plan Básico')
-    }, Math.min(msLeft, 2147483647))
+    const timer = setTimeout(handleExpire, Math.min(msLeft, 2147483647))
     return () => clearTimeout(timer)
   }, [state.plan, state.planExpiresAt])
 
@@ -1833,18 +1859,25 @@ function Dashboard({ user, onSignOut }) {
           >
             Lista
           </button>
-          <button
-            type="button"
-            className={`chip-option ${scheduleViewMode === 'gantt' ? 'active' : ''}`}
-            style={{ padding: '4px 10px', fontSize: 11 }}
-            onClick={() => {
-              if (!requirePro('La Vista Gantt')) return
-              vibrateSoft(6)
-              setScheduleViewMode('gantt')
-            }}
+          <ProLockedWrap
+            locked={!isPro}
+            onLockedClick={() => requirePro('La Vista Gantt')}
+            inline
+            style={{ borderRadius: 999 }}
           >
-            Gantt {!isPro ? '🔒' : ''}
-          </button>
+            <button
+              type="button"
+              className={`chip-option ${scheduleViewMode === 'gantt' ? 'active' : ''}`}
+              style={{ padding: '4px 10px', fontSize: 11 }}
+              onClick={() => {
+                if (!requirePro('La Vista Gantt')) return
+                vibrateSoft(6)
+                setScheduleViewMode('gantt')
+              }}
+            >
+              Gantt
+            </button>
+          </ProLockedWrap>
           <button
             type="button"
             className="icon-pencil-btn"
@@ -2019,25 +2052,32 @@ function Dashboard({ user, onSignOut }) {
                     {priorityToastId === order.id && (
                       <span className="priority-slide-pill">Pedido prioritario</span>
                     )}
-                    <button
-                      type="button"
-                      className={`priority-icon-btn ${order.priority ? 'active' : ''}`}
-                      title={order.priority ? 'Quitar prioridad' : 'Marcar como prioritario'}
-                      aria-label={order.priority ? 'Quitar prioridad' : 'Marcar como prioritario'}
-                      onClick={() => {
-                        if (order.priority) {
-                          handleToggleOrderPriority(order, false, '')
-                        } else {
-                          if (!requirePro('Los pedidos prioritarios')) return
-                          setPriorityModalOrder(order)
-                          setPriorityModalDate(order.maxDeliveryDate || '')
-                        }
-                      }}
+                    <ProLockedWrap
+                      locked={!isPro && !order.priority}
+                      onLockedClick={() => requirePro('Los pedidos prioritarios')}
+                      inline
+                      style={{ borderRadius: 999 }}
                     >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill={order.priority ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                      </svg>
-                    </button>
+                      <button
+                        type="button"
+                        className={`priority-icon-btn ${order.priority ? 'active' : ''}`}
+                        title={order.priority ? 'Quitar prioridad' : 'Marcar como prioritario'}
+                        aria-label={order.priority ? 'Quitar prioridad' : 'Marcar como prioritario'}
+                        onClick={() => {
+                          if (order.priority) {
+                            handleToggleOrderPriority(order, false, '')
+                          } else {
+                            if (!requirePro('Los pedidos prioritarios')) return
+                            setPriorityModalOrder(order)
+                            setPriorityModalDate(order.maxDeliveryDate || '')
+                          }
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill={order.priority ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                        </svg>
+                      </button>
+                    </ProLockedWrap>
                     <span className={`badge ${idx === 0 ? 'badge-success' : 'badge-primary'}`}>
                       {idx === 0 ? 'En proceso' : `Tras ${prevName}`}
                     </span>
@@ -3055,17 +3095,24 @@ function Dashboard({ user, onSignOut }) {
                   <h3 className="card-title">Pedidos Entregados ({deliveredOrders.length})</h3>
                   <div className="card-sub">Historial de entregas y balance de la empresa</div>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => {
-                    if (!requirePro('Exportar balance')) return
-                    vibrateSoft(10)
-                    setShowBalanceModal(true)
-                  }}
+                <ProLockedWrap
+                  locked={!isPro}
+                  onLockedClick={() => requirePro('Exportar balance')}
+                  inline
+                  style={{ borderRadius: 12 }}
                 >
-                  Exportar balance {!isPro ? '🔒' : ''}
-                </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      if (!requirePro('Exportar balance')) return
+                      vibrateSoft(10)
+                      setShowBalanceModal(true)
+                    }}
+                  >
+                    Exportar balance
+                  </button>
+                </ProLockedWrap>
               </div>
               {deliveredOrders.length === 0 ? (
                 <div className="muted" style={{ padding: '22px 0', textAlign: 'center' }}>
@@ -3346,43 +3393,49 @@ function Dashboard({ user, onSignOut }) {
                       <strong>{p.name}</strong>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span className="badge badge-primary">{p.durationHours}h productivas</span>
-                        <button
-                          type="button"
-                          className="icon-pencil-btn"
-                          style={{ width: 28, height: 28 }}
-                          title="Duplicar producto"
-                          aria-label="Duplicar producto"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            if (!requirePro('Duplicar productos')) return
-                            vibrateSoft(8)
-                            setProductModal({
-                              id: null,
-                              name: `${p.name} (copia)`,
-                              price: String(p.price ?? ''),
-                              investmentCost: String(p.investmentCost ?? ''),
-                              laborCost: p.laborCost ? String(p.laborCost) : '',
-                              durationHours: String(p.durationHours ?? ''),
-                              wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
-                              wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
-                              discountEnabled: Boolean(p.discountEnabled),
-                              discountPrice: p.discountPrice ? String(p.discountPrice) : '',
-                              recipe: { ...(p.recipe || {}) },
-                            })
-                          }}
+                        <ProLockedWrap
+                          locked={!isPro}
+                          onLockedClick={() => requirePro('Duplicar productos')}
+                          inline
+                          style={{ borderRadius: 999 }}
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                          </svg>
-                        </button>
+                          <button
+                            type="button"
+                            className="icon-pencil-btn"
+                            style={{ width: 28, height: 28 }}
+                            title="Duplicar producto"
+                            aria-label="Duplicar producto"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              if (!requirePro('Duplicar productos')) return
+                              vibrateSoft(8)
+                              setProductModal({
+                                id: null,
+                                name: `${p.name} (copia)`,
+                                price: String(p.price ?? ''),
+                                investmentCost: String(p.investmentCost ?? ''),
+                                laborCost: p.laborCost ? String(p.laborCost) : '',
+                                durationHours: String(p.durationHours ?? ''),
+                                wholesaleMinQty: p.wholesaleMinQty ? String(p.wholesaleMinQty) : '',
+                                wholesalePrice: p.wholesalePrice ? String(p.wholesalePrice) : '',
+                                discountEnabled: Boolean(p.discountEnabled),
+                                discountPrice: p.discountPrice ? String(p.discountPrice) : '',
+                                recipe: { ...(p.recipe || {}) },
+                              })
+                            }}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                          </button>
+                        </ProLockedWrap>
                         <button
                           type="button"
                           className="btn-minus"
                           title="Eliminar producto"
                           onClick={(e) => {
                             e.stopPropagation()
-                            if (!requirePro('Duplicar productos')) return
                             vibrateSoft(8)
                             setItemToDelete({ type: 'product', item: p })
                           }}
@@ -3590,6 +3643,7 @@ function Dashboard({ user, onSignOut }) {
             activeOrders={activeOrders}
             workSchedule={workSchedule}
             getEffectiveUnitPrice={getEffectiveUnitPrice}
+            isPro={isPro}
             onOpenCatalog={() => {
               if (!requirePro('El Catálogo Digital')) return
               vibrateSoft(8)
@@ -3640,12 +3694,10 @@ function Dashboard({ user, onSignOut }) {
               notify('¡Plan Pro activado por 30 días!')
             }}
             onCancelPro={() => {
-              setState((prev) => ({
-                ...prev,
-                plan: 'basic',
-                planExpiresAt: null,
-                pendingSync: true,
-              }))
+              setState(revertProFeatures)
+              setScheduleViewMode('lista')
+              setShowCatalogModal(false)
+              setShowBalanceModal(false)
               notify('Cambiaste al Plan Básico')
             }}
             onClose={() => setShowPlansModal(false)}

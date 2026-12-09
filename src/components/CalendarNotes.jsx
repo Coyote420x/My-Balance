@@ -5,6 +5,7 @@ import { DEFAULT_WORK_SCHEDULE } from '../lib/defaults'
 import { vibrateSoft } from '../lib/haptics'
 import { HOLIDAY_COUNTRIES } from '../lib/holidays'
 import { getDayScheduleType, getHolidayName } from '../lib/scheduler'
+import ProLockedWrap from './ProLockedWrap'
 
 const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
 const MONTH_NAMES = [
@@ -287,17 +288,23 @@ function CalendarNotes({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6 }}>
-        <input
-          className="input"
-          style={{ marginTop: 0 }}
-          value={noteText}
-          onChange={(e) => setNoteText(e.target.value)}
-        />
-        <button type="submit" className="btn btn-primary btn-sm" style={{ whiteSpace: 'nowrap' }}>
-          Agregar
-        </button>
-      </form>
+      <ProLockedWrap
+        locked={!isPro}
+        onLockedClick={() => onRequirePro?.('Las anotaciones diarias')}
+        style={{ borderRadius: 10 }}
+      >
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6 }}>
+          <input
+            className="input"
+            style={{ marginTop: 0 }}
+            value={noteText}
+            onChange={(e) => setNoteText(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary btn-sm" style={{ whiteSpace: 'nowrap' }}>
+            Agregar
+          </button>
+        </form>
+      </ProLockedWrap>
     </div>
   )
 }

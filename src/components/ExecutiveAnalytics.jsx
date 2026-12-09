@@ -4,6 +4,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { createPortal } from 'react-dom'
 import { formatCOP } from '../lib/storage'
 import AnimatedList from './AnimatedList'
+import ProLockedWrap from './ProLockedWrap'
 
 function formatShortMoney(val) {
   const n = Number(val) || 0
@@ -439,13 +440,18 @@ function ExecutiveAnalytics({
       </div>
 
       {/* Gráfica ejecutiva de línea con área sombreada (toca para expandir a pantalla completa horizontal) */}
-      <button
-        ref={chartTriggerRef}
-        type="button"
-        className="exec-chart-wrap exec-chart-btn"
-        onClick={() => openFullscreen('chart')}
-        title="Toca para ver en pantalla completa horizontal"
+      <ProLockedWrap
+        locked={!isPro}
+        onLockedClick={() => onRequirePro?.('La analítica completa')}
+        style={{ borderRadius: 14 }}
       >
+        <button
+          ref={chartTriggerRef}
+          type="button"
+          className="exec-chart-wrap exec-chart-btn"
+          onClick={() => openFullscreen('chart')}
+          title="Toca para ver en pantalla completa horizontal"
+        >
         <svg ref={chartSvgRef} viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" role="img" aria-label="Gráfica de rendimiento financiero">
           <defs>
             <linearGradient id="execAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -540,7 +546,8 @@ function ExecutiveAnalytics({
         <div className="muted" style={{ fontSize: 10, textAlign: 'right', padding: '0 6px 2px' }}>
           Toca la gráfica para ver en pantalla completa
         </div>
-      </button>
+        </button>
+      </ProLockedWrap>
 
       {/* Top Productos + Mejores Clientes (ambos tocables para ver en pantalla completa vertical) */}
       {(topProducts.length > 0 || topClients.length > 0) && (
@@ -552,7 +559,9 @@ function ExecutiveAnalytics({
           >
             <div className="row-between" style={{ marginBottom: 8 }}>
               <strong style={{ fontSize: 12 }}>Productos más vendidos</strong>
-              <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+              <ProLockedWrap locked={!isPro} onLockedClick={() => onRequirePro?.('La analítica completa')} inline style={{ borderRadius: 6 }}>
+                <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+              </ProLockedWrap>
             </div>
             {topProducts.length === 0 ? (
               <div className="muted" style={{ fontSize: 11 }}>Sin ventas registradas aún.</div>
@@ -583,7 +592,9 @@ function ExecutiveAnalytics({
           >
             <div className="row-between" style={{ marginBottom: 8 }}>
               <strong style={{ fontSize: 12 }}>Mejores clientes</strong>
-              <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+              <ProLockedWrap locked={!isPro} onLockedClick={() => onRequirePro?.('La analítica completa')} inline style={{ borderRadius: 6 }}>
+                <span className="muted" style={{ fontSize: 10 }}>Ver todo</span>
+              </ProLockedWrap>
             </div>
             {topClients.length === 0 ? (
               <div className="muted" style={{ fontSize: 11 }}>Sin clientes registrados aún.</div>

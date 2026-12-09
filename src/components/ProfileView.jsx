@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { compressImageToDataUrl, PRESET_AVATARS } from '../lib/avatars'
+import ProLockedWrap from './ProLockedWrap'
 
 export default function ProfileView({ user, avatarSrc, isPro = false, onRequirePro, onSelectAvatar, notify }) {
   const fileRef = useRef(null)
@@ -81,26 +82,27 @@ export default function ProfileView({ user, avatarSrc, isPro = false, onRequireP
       />
 
       <div className="avatar-grid">
-        <button
-          type="button"
-          className="avatar-upload-btn"
-          onClick={() => {
-            if (!isPro) {
-              onRequirePro?.('Subir foto personalizada')
-              return
-            }
-            fileRef.current?.click()
-          }}
-          disabled={uploading}
+        <ProLockedWrap
+          locked={!isPro}
+          onLockedClick={() => onRequirePro?.('Subir foto personalizada')}
+          style={{ borderRadius: 12 }}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-            <circle cx="12" cy="13" r="4" />
-          </svg>
-          <span style={{ fontSize: 11, fontWeight: 700 }}>
-            {uploading ? 'Subiendo...' : isPro ? 'Subir foto' : 'Subir foto 🔒'}
-          </span>
-        </button>
+          <button
+            type="button"
+            className="avatar-upload-btn"
+            style={{ width: '100%', height: '100%' }}
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span style={{ fontSize: 11, fontWeight: 700 }}>
+              {uploading ? 'Subiendo...' : 'Subir foto'}
+            </span>
+          </button>
+        </ProLockedWrap>
 
         {PRESET_AVATARS.map((av) => {
           const isSelected = currentSrc === av.src

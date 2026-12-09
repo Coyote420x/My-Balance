@@ -4,6 +4,7 @@ import { recalculateQueue } from '../lib/scheduler'
 import { formatCOP } from '../lib/storage'
 import { formatDurationHours } from './DurationPicker'
 import NumericInput from './NumericInput'
+import ProLockedWrap from './ProLockedWrap'
 import StepperInput from './StepperInput'
 
 export default function QuoteModal({
@@ -13,6 +14,7 @@ export default function QuoteModal({
   activeOrders = [],
   workSchedule,
   getEffectiveUnitPrice,
+  isPro = true,
   onOpenCatalog,
   onClose,
   notify,
@@ -156,27 +158,28 @@ export default function QuoteModal({
         </div>
 
         {onOpenCatalog && (
-          <button
-            type="button"
-            className="btn btn-outline"
-            style={{
-              width: '100%',
-              marginBottom: 12,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
-            onClick={onOpenCatalog}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-            </svg>
-            <span>Catálogo</span>
-          </button>
+          <ProLockedWrap locked={!isPro} onLockedClick={onOpenCatalog} style={{ marginBottom: 12 }}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+              onClick={onOpenCatalog}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span>Catálogo</span>
+            </button>
+          </ProLockedWrap>
         )}
 
         {productsList.length === 0 ? (

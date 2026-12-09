@@ -22,13 +22,6 @@ export default function PlansModal({
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [showCompare, setShowCompare] = useState(false)
-  const [animatedDays, setAnimatedDays] = useState(0)
-
-  useEffect(() => {
-    const intervalMs = isPro && !showCompare ? 1000 : 60000
-    const id = setInterval(() => setNowMs(Date.now()), intervalMs)
-    return () => clearInterval(id)
-  }, [isPro, showCompare])
 
   const expMs = planExpiresAt ? new Date(planExpiresAt).getTime() : 0
   const remainingMs = Math.max(0, expMs - nowMs)
@@ -39,13 +32,10 @@ export default function PlansModal({
   const secsLeft = isPro ? Math.floor((remainingMs % 60000) / 1000) : 0
 
   useEffect(() => {
-    if (!isPro || showCompare) {
-      setAnimatedDays(0)
-      return
-    }
-    const timer = setTimeout(() => setAnimatedDays(daysLeft), 90)
-    return () => clearTimeout(timer)
-  }, [isPro, showCompare, daysLeft])
+    const intervalMs = isPro && !showCompare ? 1000 : 60000
+    const id = setInterval(() => setNowMs(Date.now()), intervalMs)
+    return () => clearInterval(id)
+  }, [isPro, showCompare])
 
   const isDarkTheme = (() => {
     try {
@@ -57,6 +47,8 @@ export default function PlansModal({
   })()
 
   const cardTheme = isDarkTheme ? 'dark' : 'light'
+  const titleInk = isDarkTheme ? '#f8fafc' : '#101820'
+  const subInk = isDarkTheme ? '#94a3b8' : '#64748b'
 
   return (
     <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
@@ -237,11 +229,11 @@ export default function PlansModal({
                   <span className="badge badge-neutral">Gratis</span>
                   {!isPro && <span className="badge badge-success">Plan actual</span>}
                 </div>
-                <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10 }}>Básico</div>
-                <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, color: titleInk }}>Básico</div>
+                <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
                   Todo lo esencial para organizar tu emprendimiento
                 </div>
-                <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: 'var(--text)', flex: 1 }}>
+                <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: titleInk, flex: 1 }}>
                   <li>Pedidos, inventario y cronograma</li>
                   <li>Cajas de Inversión, Mano de obra y Ganancias</li>
                   <li>Cotización rápida y comprobantes</li>
@@ -315,10 +307,10 @@ export default function PlansModal({
                   <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, color: '#0EB57D' }}>
                     Pro 30 días
                   </div>
-                  <div style={{ fontSize: 12, marginTop: 4, color: '#0EB57D', opacity: 0.85 }}>
+                  <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
                     Potencia visual, catálogo digital y analítica avanzada
                   </div>
-                  <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: '#0EB57D', flex: 1 }}>
+                  <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: titleInk, flex: 1 }}>
                     <li>Temas Básicos, Premium y Custom</li>
                     <li>Catálogo digital con PDF, fotos y QR 3D</li>
                     <li>Exportar Balance (Imagen / Excel) y Al por mayor</li>

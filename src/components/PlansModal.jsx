@@ -25,15 +25,18 @@ export default function PlansModal({
   const [animatedDays, setAnimatedDays] = useState(0)
 
   useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 60000)
+    const intervalMs = isPro && !showCompare ? 1000 : 60000
+    const id = setInterval(() => setNowMs(Date.now()), intervalMs)
     return () => clearInterval(id)
-  }, [])
+  }, [isPro, showCompare])
 
   const expMs = planExpiresAt ? new Date(planExpiresAt).getTime() : 0
   const remainingMs = Math.max(0, expMs - nowMs)
   const isPro = plan === 'pro' && remainingMs > 0
-  const daysLeft = isPro ? Math.max(0, Math.ceil(remainingMs / 86400000)) : 0
+  const daysLeft = isPro ? Math.floor(remainingMs / 86400000) : 0
   const hoursLeft = isPro ? Math.floor((remainingMs % 86400000) / 3600000) : 0
+  const minsLeft = isPro ? Math.floor((remainingMs % 3600000) / 60000) : 0
+  const secsLeft = isPro ? Math.floor((remainingMs % 60000) / 1000) : 0
 
   useEffect(() => {
     if (!isPro || showCompare) {
@@ -133,32 +136,45 @@ export default function PlansModal({
                   boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: '#0EB57D', marginBottom: 10 }}>
-                  CUENTA REGRESIVA · 30 DÍAS
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: '#0EB57D', marginBottom: 14 }}>
+                  TIEMPO RESTANTE DE TU PLAN PRO
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                  <Counter
-                    value={animatedDays}
-                    fontSize={58}
-                    fontWeight={800}
-                    textColor="#0EB57D"
-                    minDigits={2}
-                    fade={0.35}
-                    gap={4}
-                  />
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: '#0EB57D' }}>
-                      {daysLeft === 1 ? 'día' : 'días'}
-                    </div>
-                    {hoursLeft > 0 && (
-                      <div className="muted" style={{ fontSize: 11 }}>
-                        +{hoursLeft}h restantes
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  {[
+                    { val: daysLeft, label: 'Días' },
+                    { val: hoursLeft, label: 'Horas' },
+                    { val: minsLeft, label: 'Min' },
+                    { val: secsLeft, label: 'Seg' },
+                  ].map((unit, idx) => (
+                    <div key={unit.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {idx > 0 && (
+                        <span style={{ fontSize: 22, fontWeight: 800, color: '#0EB57D', marginTop: -18 }}>:</span>
+                      )}
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                        <Counter
+                          value={unit.val}
+                          fontSize={30}
+                          fontWeight={800}
+                          textColor="#0EB57D"
+                          minDigits={2}
+                          fade={0.28}
+                          gap={4}
+                          padding={6}
+                          digitStyle={{
+                            background: 'var(--card)',
+                            border: '1px solid rgba(14, 181, 125, 0.34)',
+                            borderRadius: 10,
+                            minWidth: 32,
+                            boxShadow: '0 4px 12px rgba(14, 181, 125, 0.1)',
+                          }}
+                        />
+                        <span className="muted" style={{ fontSize: 11, fontWeight: 700 }}>{unit.label}</span>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
-                  Al llegar a 0 días, volverás automáticamente al Plan Básico.
+                <div className="muted" style={{ fontSize: 11.5, marginTop: 12 }}>
+                  Al llegar a 0, volverás automáticamente al Plan Básico.
                 </div>
               </div>
 

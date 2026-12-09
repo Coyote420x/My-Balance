@@ -1,6 +1,7 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import defaultAvatarImg from './assets/avatars/1.jpg'
 import AnimatedCounter from './components/AnimatedCounter'
 import AnimatedList from './components/AnimatedList'
@@ -2586,48 +2587,52 @@ function Dashboard({ user, onSignOut }) {
         </header>
 
         <main className="container" ref={mainRef}>
-          {stockAlertBanner && (
-            <div className="ios-glass-toast-slot ios-glass-toast-slot--alert">
-              <div ref={stockBannerElRef} className="ios-glass-toast ios-glass-toast--alert" role="alert">
-                <span className="ios-glass-toast__alert-icon" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                    <line x1="12" y1="9" x2="12" y2="13" />
-                    <line x1="12" y1="17" x2="12.01" y2="17" />
-                  </svg>
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ fontSize: 13, display: 'block', color: 'var(--danger-text, #ef4444)' }}>
-                    Alerta de inventario bajo
-                  </strong>
-                  <div style={{ fontSize: 12, marginTop: 2, opacity: 0.9, fontWeight: 500, lineHeight: 1.3 }}>
-                    {stockAlertBanner}
+          {stockAlertBanner &&
+            createPortal(
+              <div className="ios-glass-toast-slot ios-glass-toast-slot--alert">
+                <div ref={stockBannerElRef} className="ios-glass-toast ios-glass-toast--alert" role="alert">
+                  <span className="ios-glass-toast__alert-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                      <line x1="12" y1="9" x2="12" y2="13" />
+                      <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <strong style={{ fontSize: 13, display: 'block', color: 'var(--danger-text, #ef4444)' }}>
+                      Alerta de inventario bajo
+                    </strong>
+                    <div style={{ fontSize: 12, marginTop: 2, opacity: 0.9, fontWeight: 500, lineHeight: 1.3 }}>
+                      {stockAlertBanner}
+                    </div>
                   </div>
+                  {tab !== 'inventario' && (
+                    <button
+                      type="button"
+                      className="ios-glass-toast__alert-btn"
+                      onClick={() => {
+                        setStockAlertBanner('')
+                        navigateTo('inventario')
+                      }}
+                    >
+                      Ver
+                    </button>
+                  )}
                 </div>
-                {tab !== 'inventario' && (
-                  <button
-                    type="button"
-                    className="ios-glass-toast__alert-btn"
-                    onClick={() => {
-                      setStockAlertBanner('')
-                      navigateTo('inventario')
-                    }}
-                  >
-                    Ver
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+              </div>,
+              document.body
+            )}
 
-          {toast && (
-            <div className={`ios-glass-toast-slot ${stockAlertBanner ? 'ios-glass-toast-slot--stacked' : ''}`}>
-              <div ref={toastBannerElRef} className="ios-glass-toast" role="status">
-                <span className="ios-glass-toast__dot" aria-hidden="true" />
-                <span>{toast}</span>
-              </div>
-            </div>
-          )}
+          {toast &&
+            createPortal(
+              <div className={`ios-glass-toast-slot ${stockAlertBanner ? 'ios-glass-toast-slot--stacked' : ''}`}>
+                <div ref={toastBannerElRef} className="ios-glass-toast" role="status">
+                  <span className="ios-glass-toast__dot" aria-hidden="true" />
+                  <span>{toast}</span>
+                </div>
+              </div>,
+              document.body
+            )}
 
           {showNewOrder && (
             <div className="modal-backdrop" onClick={(e) => suctionClose(e, () => setShowNewOrder(false))}>

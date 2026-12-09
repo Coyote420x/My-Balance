@@ -190,30 +190,43 @@ const OptionWheel = ({
       if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
       wheelTimerRef.current = setTimeout(() => applyTarget(targetRef.current, true), 140);
     };
+    const onTouchMove = e => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
     el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
     return () => {
       el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchmove', onTouchMove);
       if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
     };
   }, [applyTarget]);
 
   const handlePointerDown = useCallback(e => {
     if (!cfgRef.current.draggable) return;
+    e.stopPropagation();
     dragRef.current = { y: e.clientY, start: targetRef.current, id: e.pointerId };
     dragMovedRef.current = false;
     setIsDragging(true);
+    if (e.pointerType !== 'mouse') {
+      try {
+        rootRef.current?.setPointerCapture(e.pointerId);
+      } catch {}
+    }
   }, []);
 
   const handlePointerMove = useCallback(
     e => {
       const drag = dragRef.current;
       if (!drag) return;
+      e.stopPropagation();
       const dy = e.clientY - drag.y;
-      if (!dragMovedRef.current && Math.abs(dy) > 4) {
+      if (!dragMovedRef.current && Math.abs(dy) > 2) {
         dragMovedRef.current = true;
-        // Capture only once a real drag starts, so plain clicks still reach
-        // the items and navigate to them.
-        rootRef.current?.setPointerCapture(drag.id);
+        try {
+          rootRef.current?.setPointerCapture(drag.id);
+        } catch {}
       }
       if (dragMovedRef.current) applyTarget(drag.start - dy / cfgRef.current.rowH, false);
     },

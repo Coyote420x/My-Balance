@@ -2657,17 +2657,18 @@ function Dashboard({ user, onSignOut }) {
                     const activeId = productId || sortedProds[0]?.id
                     return (
                       <div className="option-wheel-box">
-                        <div className="option-wheel-box__bar" aria-hidden="true" />
                         <OptionWheel
                           items={sortedProds.map((p) => `${p.name} · ${formatCOP(p.price)}`)}
                           defaultSelected={Math.max(0, sortedProds.findIndex((p) => p.id === activeId))}
-                          onChange={(_lbl, idx) => {
+                          onChange={(idx) => {
                             const chosen = sortedProds[idx]
                             if (chosen) {
                               vibrateSoft(8)
                               setProductId(chosen.id)
                             }
                           }}
+                          blur={0}
+                          minOpacity={0.35}
                           fontSize={0.96}
                           spacing={2.1}
                           inset={18}
@@ -4320,14 +4321,15 @@ function Dashboard({ user, onSignOut }) {
                   return (
                     <div>
                       <div className="option-wheel-box" style={{ height: 146 }}>
-                        <div className="option-wheel-box__bar" aria-hidden="true" />
                         <OptionWheel
                           items={sortedMats.map((m) => `${m.name} (${m.unit})`)}
                           defaultSelected={Math.max(0, sortedMats.findIndex((m) => m.id === activeMatId))}
-                          onChange={(_lbl, idx) => {
+                          onChange={(idx) => {
                             const chosen = sortedMats[idx]
                             if (chosen) setWheelMatId(chosen.id)
                           }}
+                          blur={0}
+                          minOpacity={0.35}
                           fontSize={0.94}
                           spacing={2.1}
                           inset={18}

@@ -195,17 +195,18 @@ export default function QuoteModal({
 
             <label className="label">Producto (A–Z)</label>
             <div className="option-wheel-box">
-              <div className="option-wheel-box__bar" aria-hidden="true" />
               <OptionWheel
                 items={sortedProducts.map((p) => `${p.name} · ${formatCOP(p.price)}`)}
                 defaultSelected={Math.max(
                   0,
                   sortedProducts.findIndex((p) => p.id === (selectedProdId || sortedProducts[0]?.id))
                 )}
-                onChange={(_label, idx) => {
+                onChange={(idx) => {
                   const chosen = sortedProducts[idx]
                   if (chosen) setSelectedProdId(chosen.id)
                 }}
+                blur={0}
+                minOpacity={0.35}
                 fontSize={0.98}
                 spacing={2.1}
                 inset={18}

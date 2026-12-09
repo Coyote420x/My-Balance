@@ -29,18 +29,49 @@ export default function PublicCatalogView({ slug }) {
     () => (Array.isArray(catalog?.items) ? catalog.items : []),
     [catalog]
   )
+  const displayItems = useMemo(() => {
+    if (allItems.length > 0) return allItems
+    return [
+      {
+        id: '__demo_1__',
+        isDemo: true,
+        name: 'Nombre del producto 1',
+        desc: 'Aquí aparecerá la descripción de tu producto.',
+        price: 45000,
+        unit: 'unidad',
+      },
+      {
+        id: '__demo_2__',
+        isDemo: true,
+        name: 'Nombre del producto 2',
+        desc: 'Aquí aparecerá la descripción de tu producto.',
+        price: 60000,
+        unit: 'unidad',
+      },
+      {
+        id: '__demo_3__',
+        isDemo: true,
+        name: 'Nombre del producto 3',
+        desc: 'Aquí aparecerá la descripción de tu producto.',
+        price: 35000,
+        unit: 'unidad',
+      },
+    ]
+  }, [allItems])
+
+  const isDemoMode = allItems.length === 0
   const cleanPhone = String(catalog?.phone || '').replace(/\D/g, '')
 
   const galleryItems = useMemo(
     () =>
-      allItems.map((item) => {
+      displayItems.map((item) => {
         const hasDiscount = item.discountEnabled && Number(item.discountPrice) > 0
         const finalPrice = hasDiscount ? Number(item.discountPrice) : Number(item.price)
         const waText = encodeURIComponent(
           `Hola ${catalog?.company_name || ''}, me interesa el producto "${item.name}" (${formatCOP(finalPrice)}).`
         )
 
-        // Frente: únicamente la imagen (o inicial estilizada si aún no subió foto)
+        // Frente: únicamente la imagen (o ícono genérico de producto si es vista previa vacía)
         const frontFace = (
           <div
             style={{
@@ -48,6 +79,7 @@ export default function PublicCatalogView({ slug }) {
               height: '100%',
               background: item.imageUrl ? '#0f172a' : `linear-gradient(155deg, #0f172a 0%, #1e1b4b 55%, ${accent} 100%)`,
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
               overflow: 'hidden',
@@ -61,6 +93,17 @@ export default function PublicCatalogView({ slug }) {
                 draggable={false}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }}
               />
+            ) : item.isDemo ? (
+              <>
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.88)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
+                <span style={{ marginTop: 10, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.75)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                  Producto
+                </span>
+              </>
             ) : (
               <span style={{ fontSize: 64, fontWeight: 800, color: '#ffffff', opacity: 0.9 }}>
                 {String(item.name || 'P').charAt(0).toUpperCase()}
@@ -101,7 +144,7 @@ export default function PublicCatalogView({ slug }) {
             }}
           >
             <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', opacity: 0.72, textTransform: 'uppercase' }}>
-              Producto
+              {item.isDemo ? 'Ejemplo · Producto' : 'Producto'}
             </div>
             <h2 style={{ margin: '6px 0 0', fontSize: 18, fontWeight: 800, lineHeight: 1.25 }}>
               {item.name}
@@ -117,30 +160,47 @@ export default function PublicCatalogView({ slug }) {
                 </div>
               )}
               <div style={{ fontSize: 22, fontWeight: 800, color: '#ffffff' }}>
-                {formatCOP(finalPrice)}
+                {item.isDemo ? '$ Precio' : formatCOP(finalPrice)}
                 {item.unit ? <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.8 }}> / {item.unit}</span> : null}
               </div>
-              {cleanPhone && (
-                <a
-                  href={`https://wa.me/${cleanPhone}?text=${waText}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
+              {item.isDemo ? (
+                <div
                   style={{
-                    display: 'block',
                     marginTop: 10,
                     textAlign: 'center',
-                    padding: '10px 12px',
+                    padding: '9px 12px',
                     borderRadius: 12,
-                    background: '#10b981',
-                    color: '#ffffff',
-                    fontSize: 13,
+                    background: 'rgba(255,255,255,0.14)',
+                    color: 'rgba(255,255,255,0.82)',
+                    fontSize: 12,
                     fontWeight: 700,
-                    textDecoration: 'none',
                   }}
                 >
-                  Pedir por WhatsApp
-                </a>
+                  Botón de WhatsApp (ejemplo)
+                </div>
+              ) : (
+                cleanPhone && (
+                  <a
+                    href={`https://wa.me/${cleanPhone}?text=${waText}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      display: 'block',
+                      marginTop: 10,
+                      textAlign: 'center',
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      background: '#10b981',
+                      color: '#ffffff',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Pedir por WhatsApp
+                  </a>
+                )
               )}
             </div>
           </div>
@@ -152,7 +212,7 @@ export default function PublicCatalogView({ slug }) {
           back: backFace,
         }
       }),
-    [allItems, accent, catalog?.company_name, cleanPhone]
+    [displayItems, accent, catalog?.company_name, cleanPhone]
   )
 
   if (loading) {
@@ -244,18 +304,12 @@ export default function PublicCatalogView({ slug }) {
           padding: '12px 0 24px',
         }}
       >
-        {galleryItems.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '36px 16px', color: '#64748b', fontSize: 14 }}>
-            No hay productos visibles en este catálogo.
-          </div>
-        ) : (
-          <>
-            <CircularGallery items={galleryItems} bend={2.2} />
-            <div style={{ fontSize: 12, color: '#64748b', marginTop: 6, textAlign: 'center', padding: '0 16px' }}>
-              Desliza para girar · Toca la tarjeta central para ver nombre y precio
-            </div>
-          </>
-        )}
+        <CircularGallery items={galleryItems} bend={2.2} />
+        <div style={{ fontSize: 12, color: '#64748b', marginTop: 6, textAlign: 'center', padding: '0 16px' }}>
+          {isDemoMode
+            ? 'Vista previa de ejemplo · Toca una tarjeta para ver cómo se muestran nombre y precio'
+            : 'Desliza para girar · Toca la tarjeta central para ver nombre y precio'}
+        </div>
       </main>
     </div>
   )

@@ -1,5 +1,5 @@
-const BENTO_SELECTOR = '.kpi-card, .card:not(:has(.animated-list)), .color-row, .btn-primary, .btn-outline, .chip-option'
-const TILT_SELECTOR = '.kpi-card, .color-row, .btn-primary, .btn-outline'
+const BENTO_SELECTOR = '.kpi-card, .card:not(:has(.animated-list)), .color-row, .btn-primary, .btn-outline, .chip-option, .preset-theme-card, .exec-chart-btn'
+const TILT_SELECTOR = '.kpi-card, .color-row, .btn-primary, .btn-outline, .chip-option, .preset-theme-card, .exec-chart-btn'
 const SPOTLIGHT_RADIUS = 260
 
 let initialized = false
@@ -151,11 +151,12 @@ export function initMagicBento() {
         let targetTx = 0
         let targetTy = 0
 
-        if (hot === 1 && rect.width < 600) {
+        if (hot === 1 && rect.width < 950) {
           const nx = (relX / rect.width - 0.5) * 2
           const ny = (relY / rect.height - 0.5) * 2
-          const maxTilt = el.classList.contains('btn') ? 5 : 3.5
-          const maxMag = el.classList.contains('btn') ? 2.5 : 3
+          const isChart = el.classList.contains('exec-chart-btn')
+          const maxTilt = el.classList.contains('btn') ? 5 : isChart ? 2.2 : 3.8
+          const maxMag = el.classList.contains('btn') ? 2.5 : isChart ? 1.5 : 3
           targetRx = -ny * maxTilt
           targetRy = nx * maxTilt
           targetTx = nx * maxMag

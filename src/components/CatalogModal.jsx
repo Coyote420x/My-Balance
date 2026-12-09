@@ -310,8 +310,53 @@ export default function CatalogModal({
           {activeSubTab === 'productos' && (
             <>
               {productsList.length === 0 ? (
-                <div className="muted" style={{ textAlign: 'center', padding: '24px 10px', fontSize: 13 }}>
-                  Aún no has creado productos. Crea tus productos primero para armar tu catálogo.
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 12,
+                      borderRadius: 14,
+                      border: '1px dashed var(--border)',
+                      background: 'var(--surface-sub)',
+                      opacity: 0.78,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 58,
+                        height: 58,
+                        borderRadius: 12,
+                        background: 'var(--card)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--primary)',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                      </svg>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <strong style={{ fontSize: 13.5, display: 'block' }}>Nombre del producto</strong>
+                      <div style={{ fontSize: 12.5, color: 'var(--primary)', fontWeight: 800, marginTop: 2 }}>
+                        $ Precio · Unidad
+                      </div>
+                      <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
+                        Vista previa de ejemplo (no editable)
+                      </div>
+                    </div>
+                  </div>
+                  <div className="muted" style={{ textAlign: 'center', fontSize: 12, padding: '4px 8px' }}>
+                    Aún no tienes productos creados. Crea el primero en <strong>Productos</strong> o <strong>Inventario</strong> para verlo aquí.
+                  </div>
                 </div>
               ) : (
                 <AnimatedList

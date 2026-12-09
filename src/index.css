@@ -251,10 +251,20 @@ body {
   margin-bottom: 18px;
 }
 
+.kpi-grid:has(> .kpi-card:nth-child(5)) > .kpi-card:last-child {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 900px) {
   .kpi-grid {
     grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    gap: 14px;
+  }
+  .kpi-grid:has(> .kpi-card:nth-child(5)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .kpi-grid:has(> .kpi-card:nth-child(5)) > .kpi-card:last-child {
+    grid-column: auto;
   }
 }
 
@@ -2549,7 +2559,9 @@ body,
 .color-row,
 .btn-primary,
 .btn-outline,
-.chip-option {
+.chip-option,
+.preset-theme-card,
+.exec-chart-btn {
   position: relative;
   --mb-x: 50%;
   --mb-y: 50%;
@@ -2569,7 +2581,10 @@ body,
 .kpi-card,
 .color-row,
 .btn-primary,
-.btn-outline {
+.btn-outline,
+.chip-option,
+.preset-theme-card,
+.exec-chart-btn {
   transform: perspective(900px)
     translate3d(var(--mb-tx), var(--mb-ty), 0)
     rotateX(var(--mb-rx))
@@ -2583,7 +2598,10 @@ body,
 .card::before,
 .color-row::before,
 .btn-primary::before,
-.btn-outline::before {
+.btn-outline::before,
+.chip-option::before,
+.preset-theme-card::before,
+.exec-chart-btn::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -2606,7 +2624,9 @@ body,
 .color-row::after,
 .btn-primary::after,
 .btn-outline::after,
-.chip-option::after {
+.chip-option::after,
+.preset-theme-card::after,
+.exec-chart-btn::after {
   content: '';
   position: absolute;
   inset: 0;

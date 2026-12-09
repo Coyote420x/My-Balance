@@ -391,9 +391,10 @@ export default function CatalogModal({
                           onClick={() => handlePickImage(p.id)}
                           title="Toca para subir o cambiar foto"
                           style={{
-                            width: 60,
-                            height: 60,
+                            width: 66,
+                            height: 86,
                             borderRadius: 12,
+                            padding: 0,
                             overflow: 'hidden',
                             flexShrink: 0,
                             background: 'var(--card)',

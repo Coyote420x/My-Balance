@@ -131,42 +131,39 @@ export default function PlansModal({
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: '#0EB57D', marginBottom: 14 }}>
                   TIEMPO RESTANTE DE TU PLAN PRO
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, flexWrap: 'nowrap' }}>
                   {[
                     { val: daysLeft, label: 'Días' },
                     { val: hoursLeft, label: 'Horas' },
                     { val: minsLeft, label: 'Min' },
                     { val: secsLeft, label: 'Seg' },
                   ].map((unit, idx) => (
-                    <div key={unit.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div key={unit.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       {idx > 0 && (
-                        <span style={{ fontSize: 22, fontWeight: 800, color: '#0EB57D', marginTop: -18 }}>:</span>
+                        <span style={{ fontSize: 18, fontWeight: 800, color: '#0EB57D', marginTop: -18 }}>:</span>
                       )}
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                         <Counter
                           value={unit.val}
-                          fontSize={30}
+                          fontSize="clamp(20px, 5.2vw, 28px)"
                           fontWeight={800}
                           textColor="#0EB57D"
                           minDigits={2}
-                          fade={0.28}
-                          gap={4}
-                          padding={6}
+                          fade={0.25}
+                          gap={3}
+                          padding={5}
                           digitStyle={{
                             background: 'var(--card)',
                             border: '1px solid rgba(14, 181, 125, 0.34)',
-                            borderRadius: 10,
-                            minWidth: 32,
+                            borderRadius: 9,
+                            minWidth: 26,
                             boxShadow: '0 4px 12px rgba(14, 181, 125, 0.1)',
                           }}
                         />
-                        <span className="muted" style={{ fontSize: 11, fontWeight: 700 }}>{unit.label}</span>
+                        <span style={{ fontSize: 10.5, fontWeight: 700, color: subInk }}>{unit.label}</span>
                       </div>
                     </div>
                   ))}
-                </div>
-                <div className="muted" style={{ fontSize: 11.5, marginTop: 12 }}>
-                  Al llegar a 0, volverás automáticamente al Plan Básico.
                 </div>
               </div>
 
@@ -227,7 +224,7 @@ export default function PlansModal({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span className="badge badge-neutral">Gratis</span>
-                  {!isPro && <span className="badge badge-success">Plan actual</span>}
+                  {!isPro && <span className="badge badge-success">Activo</span>}
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, color: titleInk }}>Básico</div>
                 <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
@@ -317,30 +314,36 @@ export default function PlansModal({
                     <li>Bloqueo PIN/Huella + Insignia Pro</li>
                   </ul>
 
-                  <SpecularButton
-                    radius={12}
-                    tint="#0EB57D"
-                    tintOpacity={0.94}
-                    lineColor="#a7f3d0"
-                    baseColor="#059669"
-                    textColor="#ffffff"
-                    autoAnimate
-                    followMouse
-                    style={{
-                      width: '100%',
-                      padding: '12px 16px',
-                      fontSize: 13.5,
-                      fontWeight: 800,
-                      boxShadow: '0 8px 20px rgba(14, 181, 125, 0.3)',
-                    }}
-                    onClick={() => {
-                      vibrateSoft(14)
-                      onActivatePro?.()
-                      setShowCompare(false)
-                    }}
-                  >
-                    {isPro ? 'Renovar 30 días Pro' : 'Activar Pro (30 días)'}
-                  </SpecularButton>
+                  {isPro ? (
+                    <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
+                      Tu plan actual
+                    </button>
+                  ) : (
+                    <SpecularButton
+                      radius={12}
+                      tint="#0EB57D"
+                      tintOpacity={0.94}
+                      lineColor="#a7f3d0"
+                      baseColor="#059669"
+                      textColor="#ffffff"
+                      autoAnimate
+                      followMouse
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                        boxShadow: '0 8px 20px rgba(14, 181, 125, 0.3)',
+                      }}
+                      onClick={() => {
+                        vibrateSoft(14)
+                        onActivatePro?.()
+                        setShowCompare(false)
+                      }}
+                    >
+                      Activar Pro (30 días)
+                    </SpecularButton>
+                  )}
                 </div>
               </PixelCard>
             </div>

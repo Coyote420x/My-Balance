@@ -1964,15 +1964,168 @@ body {
   border-color: var(--primary);
 }
 
+@keyframes syncSpinFade {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(360deg) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(360deg) scale(0.75);
+  }
+}
+
+.sync-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.sync-status-icon--pending {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.sync-status-icon--done {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+  animation: syncSpinFade 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.plan-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.plan-pill-btn--pro {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+}
+
+.side-nav {
+  position: relative;
+}
+
+.sidebar-pill-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-radius: 10px;
+  background: var(--primary-gradient, var(--primary));
+  box-shadow: 0 6px 16px rgba(var(--primary-rgb, 91, 92, 230), 0.34);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.35, 0.64, 1),
+    height 300ms ease,
+    opacity 180ms ease;
+}
+
+.side-nav .side-btn {
+  position: relative;
+  z-index: 1;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.side-nav .side-btn.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.option-wheel-box {
+  position: relative;
+  height: 158px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-sub);
+  overflow: hidden;
+}
+
+.option-wheel-box__bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  height: 36px;
+  transform: translateY(-50%);
+  border-radius: 10px;
+  background: rgba(var(--primary-rgb, 91, 92, 230), 0.1);
+  border: 1px solid rgba(var(--primary-rgb, 91, 92, 230), 0.3);
+  pointer-events: none;
+}
+
+/* Notificación superior estilo cristal iOS (Apple Glassmorphism) */
+.ios-glass-toast {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 420px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, rgba(255, 255, 255, 0.32));
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  box-shadow:
+    0 14px 36px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.ios-glass-toast__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 10px rgba(var(--primary-rgb, 91, 92, 230), 0.75);
+  flex-shrink: 0;
+}
+
 /* Bold Theme-Adapted Low-Stock Red Alert Banner */
 .stock-alert-banner {
-  background: var(--danger-soft);
+  background: color-mix(in srgb, var(--danger-soft) 78%, transparent);
   color: var(--danger-text);
-  border: 1.5px solid var(--danger);
-  border-radius: 14px;
+  border: 1.5px solid rgba(239, 68, 68, 0.45);
+  border-radius: 16px;
   padding: 12px 14px;
   margin-bottom: 14px;
-  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.16);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 10px 26px rgba(239, 68, 68, 0.16);
 }
 
 /* Smooth Theme Transitions on Core Surfaces */
@@ -2096,13 +2249,12 @@ body,
   background: linear-gradient(90deg, #10b981, var(--primary, #5b5ce6));
 }
 
-/* Screen Edge Flash Frame (Red Alert / Green Completion) */
+/* Screen Edge Flash Frame (Soft Apple-style Ambilight Glow) */
 .screen-edge-flash {
   position: fixed;
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  border: 3px solid transparent;
   border-radius: 0;
   opacity: 0;
 }

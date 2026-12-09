@@ -3,9 +3,9 @@ import gsap from 'gsap'
 import { useRef } from 'react'
 
 /**
- * Destello luminoso en los 4 bordes de la pantalla del celular/PC:
- * - type: 'red' (alerta de stock bajo / error de clave)
- * - type: 'green' (pedido completado / entregado / pago cobrado)
+ * Destello luminoso suave estilo Ambilight / Apple Intelligence en los bordes de la pantalla:
+ * - color: 'red' (alerta de stock bajo / error de clave)
+ * - color: 'green' (pedido completado / entregado / pago cobrado)
  */
 export default function ScreenEdgeFlash({ flashEvent }) {
   const frameRef = useRef(null)
@@ -14,21 +14,26 @@ export default function ScreenEdgeFlash({ flashEvent }) {
     () => {
       if (!flashEvent || !frameRef.current) return
       const isRed = flashEvent.color === 'red'
-      const glowColor = isRed ? '239, 68, 68' : '16, 185, 129'
+      const rgb = isRed ? '239, 68, 68' : '16, 185, 129'
       const el = frameRef.current
 
       gsap.killTweensOf(el)
       gsap.set(el, {
-        boxShadow: `inset 0 0 28px 6px rgba(${glowColor}, 0.88), inset 0 0 65px 12px rgba(${glowColor}, 0.42)`,
-        borderColor: `rgba(${glowColor}, 0.95)`,
+        background: `
+          radial-gradient(ellipse 85% 22% at 50% 0%, rgba(${rgb}, 0.38), transparent 72%),
+          radial-gradient(ellipse 85% 22% at 50% 100%, rgba(${rgb}, 0.34), transparent 72%),
+          radial-gradient(ellipse 22% 85% at 0% 50%, rgba(${rgb}, 0.30), transparent 72%),
+          radial-gradient(ellipse 22% 85% at 100% 50%, rgba(${rgb}, 0.30), transparent 72%)
+        `,
+        boxShadow: `inset 0 0 44px 6px rgba(${rgb}, 0.52), inset 0 0 110px 18px rgba(${rgb}, 0.20)`,
         opacity: 0,
       })
 
       const tl = gsap.timeline()
-      tl.to(el, { opacity: 1, duration: 0.14, ease: 'power3.out' })
-        .to(el, { opacity: 0.25, duration: 0.14, ease: 'sine.inOut' })
-        .to(el, { opacity: 0.95, duration: 0.14, ease: 'power2.out' })
-        .to(el, { opacity: 0, duration: 0.45, ease: 'power2.out' })
+      tl.to(el, { opacity: 1, duration: 0.24, ease: 'power2.out' })
+        .to(el, { opacity: 0.45, duration: 0.22, ease: 'sine.inOut' })
+        .to(el, { opacity: 0.92, duration: 0.22, ease: 'sine.out' })
+        .to(el, { opacity: 0, duration: 0.65, ease: 'power3.out' })
     },
     { dependencies: [flashEvent?.id] }
   )

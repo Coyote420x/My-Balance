@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { compressImageToDataUrl, PRESET_AVATARS } from '../lib/avatars'
 
-export default function ProfileView({ user, avatarSrc, onSelectAvatar, notify }) {
+export default function ProfileView({ user, avatarSrc, isPro = false, onSelectAvatar, notify }) {
   const fileRef = useRef(null)
   const [uploading, setUploading] = useState(false)
 
@@ -38,6 +38,23 @@ export default function ProfileView({ user, avatarSrc, onSelectAvatar, notify })
         <div className="muted" style={{ fontSize: 13 }}>
           {meta.username ? `@${meta.username}` : user?.email}
           {meta.company_name ? ` · ${meta.company_name}` : ''}
+        </div>
+        <div style={{ marginTop: 8 }}>
+          {isPro ? (
+            <span
+              className="badge"
+              style={{
+                background: 'linear-gradient(135deg, #fbbf24, #d97706)',
+                color: '#ffffff',
+                fontWeight: 800,
+                padding: '4px 12px',
+              }}
+            >
+              👑 Plan Pro
+            </span>
+          ) : (
+            <span className="badge badge-neutral">Plan Básico</span>
+          )}
         </div>
       </div>
 

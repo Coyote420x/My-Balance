@@ -4,6 +4,7 @@ import { recalculateQueue } from '../lib/scheduler'
 import { formatCOP } from '../lib/storage'
 import { formatDurationHours } from './DurationPicker'
 import NumericInput from './NumericInput'
+import OptionWheel from './OptionWheel'
 import StepperInput from './StepperInput'
 
 export default function QuoteModal({
@@ -26,7 +27,11 @@ export default function QuoteModal({
   const [depositMode, setDepositMode] = useState('inversion') // 'inversion' | 'otro'
   const [customDeposit, setCustomDeposit] = useState('')
 
-  const selProd = productsList.find((p) => p.id === (selectedProdId || productsList[0]?.id))
+  const sortedProducts = useMemo(
+    () => [...productsList].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' })),
+    [productsList]
+  )
+  const selProd = sortedProducts.find((p) => p.id === (selectedProdId || sortedProducts[0]?.id))
   const qtyNum = Math.max(1, Math.floor(Number(qty) || 1))
 
   const itemsToQuote =
@@ -188,21 +193,25 @@ export default function QuoteModal({
               onChange={(e) => setClientName(e.target.value)}
             />
 
-            <label className="label">Producto</label>
-            <div className="chip-box">
-              {productsList.map((p) => {
-                const isActive = (selectedProdId || productsList[0]?.id) === p.id
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`chip-option ${isActive ? 'active' : ''}`}
-                    onClick={() => setSelectedProdId(p.id)}
-                  >
-                    {p.name} · {formatCOP(p.price)}
-                  </button>
-                )
-              })}
+            <label className="label">Producto (A–Z)</label>
+            <div className="option-wheel-box">
+              <div className="option-wheel-box__bar" aria-hidden="true" />
+              <OptionWheel
+                items={sortedProducts.map((p) => `${p.name} · ${formatCOP(p.price)}`)}
+                defaultSelected={Math.max(
+                  0,
+                  sortedProducts.findIndex((p) => p.id === (selectedProdId || sortedProducts[0]?.id))
+                )}
+                onChange={(_label, idx) => {
+                  const chosen = sortedProducts[idx]
+                  if (chosen) setSelectedProdId(chosen.id)
+                }}
+                fontSize={0.98}
+                spacing={2.1}
+                inset={18}
+                textColor="var(--muted)"
+                activeColor="var(--primary)"
+              />
             </div>
 
             <label className="label">Cantidad</label>

@@ -9,6 +9,7 @@ import AppLoadingOverlay from './components/AppLoadingOverlay'
 import DurationPicker, { formatDurationHours } from './components/DurationPicker'
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
+import OptionWheel from './components/OptionWheel'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import StepperInput from './components/StepperInput'
@@ -40,6 +41,7 @@ const CalendarNotes = lazy(() => import('./components/CalendarNotes'))
 const ExecutiveAnalytics = lazy(() => import('./components/ExecutiveAnalytics'))
 const HelpGuideModal = lazy(() => import('./components/HelpGuideModal'))
 const PermissionsModal = lazy(() => import('./components/PermissionsModal'))
+const PlansModal = lazy(() => import('./components/PlansModal'))
 const ProfileView = lazy(() => import('./components/ProfileView'))
 const QuoteModal = lazy(() => import('./components/QuoteModal'))
 const CatalogModal = lazy(() => import('./components/CatalogModal'))
@@ -736,6 +738,12 @@ function Dashboard({ user, onSignOut }) {
   const [showHelpModal, setShowHelpModal] = useState(false)
   const [showQuoteModal, setShowQuoteModal] = useState(false)
   const [showCatalogModal, setShowCatalogModal] = useState(false)
+  const [showPlansModal, setShowPlansModal] = useState(false)
+  const [wheelMatId, setWheelMatId] = useState('')
+  const [showSyncDoneIcon, setShowSyncDoneIcon] = useState(false)
+  const prevPendingSyncRef = useRef(state.pendingSync)
+  const sideNavRef = useRef(null)
+  const sidePillRef = useRef(null)
   const [productId, setProductId] = useState('')
   const [orderCart, setOrderCart] = useState([]) // [{ productId, quantity }]
   const [deposit, setDeposit] = useState('')
@@ -1014,6 +1022,55 @@ function Dashboard({ user, onSignOut }) {
   const totalInversion = balances.inversionTransferencia + balances.inversionEfectivo
   const totalManoObra = balances.manoObraTransferencia + balances.manoObraEfectivo
   const totalGanancia = balances.gananciaTransferencia + balances.gananciaEfectivo
+
+  const isPro =
+    state.plan === 'pro' &&
+    Boolean(state.planExpiresAt) &&
+    new Date(state.planExpiresAt).getTime() > Date.now()
+
+  // Auto-expirar Plan Pro al cumplirse los 30 días
+  useEffect(() => {
+    if (state.plan !== 'pro' || !state.planExpiresAt) return
+    const msLeft = new Date(state.planExpiresAt).getTime() - Date.now()
+    if (msLeft <= 0) {
+      setState((prev) => ({ ...prev, plan: 'basic', planExpiresAt: null, pendingSync: true }))
+      notify('Tu Plan Pro de 30 días ha finalizado y volviste al Plan Básico')
+      return
+    }
+    const timer = setTimeout(() => {
+      setState((prev) => ({ ...prev, plan: 'basic', planExpiresAt: null, pendingSync: true }))
+      notify('Tu Plan Pro de 30 días ha finalizado y volviste al Plan Básico')
+    }, Math.min(msLeft, 2147483647))
+    return () => clearTimeout(timer)
+  }, [state.plan, state.planExpiresAt])
+
+  // Ícono de sincronización: gira 360° al terminar y desaparece
+  useEffect(() => {
+    let timer
+    if (prevPendingSyncRef.current && !state.pendingSync) {
+      setShowSyncDoneIcon(true)
+      timer = setTimeout(() => setShowSyncDoneIcon(false), 950)
+    }
+    prevPendingSyncRef.current = state.pendingSync
+    return () => {
+      if (timer) clearTimeout(timer)
+    }
+  }, [state.pendingSync])
+
+  // PillNav deslizante en barra lateral izquierda de PC
+  useEffect(() => {
+    const nav = sideNavRef.current
+    const pill = sidePillRef.current
+    if (!nav || !pill) return
+    const activeBtn = nav.querySelector('.side-btn.active')
+    if (!activeBtn) {
+      pill.style.opacity = '0'
+      return
+    }
+    pill.style.opacity = '1'
+    pill.style.height = `${activeBtn.offsetHeight}px`
+    pill.style.transform = `translate3d(0, ${activeBtn.offsetTop}px, 0)`
+  }, [tab, isResellMode, lowMaterials.length])
 
   const activeOrders = useMemo(
     () => state.orders.filter((o) => o.status !== 'entregado'),
@@ -2342,7 +2399,8 @@ function Dashboard({ user, onSignOut }) {
           </div>
         </div>
 
-        <nav className="side-nav" data-tour="desktop-nav">
+        <nav ref={sideNavRef} className="side-nav" data-tour="desktop-nav">
+          <div ref={sidePillRef} className="sidebar-pill-indicator" aria-hidden="true" />
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -2388,30 +2446,50 @@ function Dashboard({ user, onSignOut }) {
         <header className="topbar">
           <div className="topbar-inner">
             <div>
-              <h1 className="page-title">
-                {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label || 'Panel'}
-              </h1>
+              <div className="sync-title-row">
+                <h1 className="page-title">
+                  {tab === 'perfil' ? 'Perfil' : navItems.find((i) => i.id === tab)?.label || 'Panel'}
+                </h1>
+                {state.pendingSync ? (
+                  <span
+                    className="sync-status-icon sync-status-icon--pending"
+                    title="Pendiente de sincronizar"
+                    aria-label="Pendiente de sincronizar"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="23 4 23 10 17 10" />
+                      <polyline points="1 20 1 14 7 14" />
+                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                    </svg>
+                  </span>
+                ) : showSyncDoneIcon ? (
+                  <span
+                    className="sync-status-icon sync-status-icon--done"
+                    title="Sincronizado"
+                    aria-label="Sincronizado"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="23 4 23 10 17 10" />
+                      <polyline points="1 20 1 14 7 14" />
+                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                    </svg>
+                  </span>
+                ) : null}
+              </div>
               <div className="page-crumb">
                 Empresa · {user.user_metadata?.company_name || 'My Balance'}
               </div>
             </div>
             <div className="topbar-actions">
-              <span className={`sync-pill ${state.pendingSync ? 'pending' : 'ok'}`}>
-                {state.pendingSync ? 'En teléfono' : 'Sincronizado'}
-              </span>
               <button
                 type="button"
-                className="help-icon-btn"
-                data-tour="btn-help"
-                title="Ayuda y guía rápida"
-                aria-label="Ayuda y guía rápida"
-                onClick={() => setShowHelpModal(true)}
+                className={`plan-pill-btn ${isPro ? 'plan-pill-btn--pro' : ''}`}
+                onClick={() => {
+                  vibrateSoft(8)
+                  setShowPlansModal(true)
+                }}
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
+                <span>{isPro ? '👑 Pro' : 'Plan Básico'}</span>
               </button>
               <button
                 type="button"
@@ -2431,6 +2509,20 @@ function Dashboard({ user, onSignOut }) {
                 }}
               >
                 {showNewOrder ? 'Cerrar' : 'Nuevo Pedido'}
+              </button>
+              <button
+                type="button"
+                className="help-icon-btn"
+                data-tour="btn-help"
+                title="Ayuda y guía rápida"
+                aria-label="Ayuda y guía rápida"
+                onClick={() => setShowHelpModal(true)}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
               </button>
             </div>
           </div>
@@ -2471,8 +2563,9 @@ function Dashboard({ user, onSignOut }) {
           )}
 
           {toast && (
-            <div ref={toastBannerElRef} className="card toast-banner-top" style={{ background: '#111528', color: '#fff', padding: '10px 14px' }}>
-              {toast}
+            <div ref={toastBannerElRef} className="ios-glass-toast" role="status">
+              <span className="ios-glass-toast__dot" aria-hidden="true" />
+              <span>{toast}</span>
             </div>
           )}
 
@@ -2547,25 +2640,34 @@ function Dashboard({ user, onSignOut }) {
                     required={false}
                   />
 
-                  <label className="label">Producto</label>
-                  <div className="chip-box">
-                    {productsList.map((p) => {
-                      const activeProd = (productId || productsList[0]?.id) === p.id
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          className={`chip-option ${activeProd ? 'active' : ''}`}
-                          onClick={() => {
-                            vibrateSoft(8)
-                            setProductId(p.id)
+                  <label className="label">Producto (A–Z)</label>
+                  {(() => {
+                    const sortedProds = [...productsList].sort((a, b) =>
+                      String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' })
+                    )
+                    const activeId = productId || sortedProds[0]?.id
+                    return (
+                      <div className="option-wheel-box">
+                        <div className="option-wheel-box__bar" aria-hidden="true" />
+                        <OptionWheel
+                          items={sortedProds.map((p) => `${p.name} · ${formatCOP(p.price)}`)}
+                          defaultSelected={Math.max(0, sortedProds.findIndex((p) => p.id === activeId))}
+                          onChange={(_lbl, idx) => {
+                            const chosen = sortedProds[idx]
+                            if (chosen) {
+                              vibrateSoft(8)
+                              setProductId(chosen.id)
+                            }
                           }}
-                        >
-                          {p.name} · {formatCOP(p.price)}
-                        </button>
-                      )
-                    })}
-                  </div>
+                          fontSize={0.96}
+                          spacing={2.1}
+                          inset={18}
+                          textColor="var(--muted)"
+                          activeColor="var(--primary)"
+                        />
+                      </div>
+                    )
+                  })()}
 
                   {(() => {
                     const selProdId = productId || productsList[0]?.id
@@ -3312,6 +3414,7 @@ function Dashboard({ user, onSignOut }) {
               <ProfileView
                 user={user}
                 avatarSrc={state.avatar}
+                isPro={isPro}
                 onSelectAvatar={(src) =>
                   setState((prev) => ({ ...prev, avatar: src, pendingSync: true }))
                 }
@@ -3498,6 +3601,35 @@ function Dashboard({ user, onSignOut }) {
             }
             onClose={() => setShowCatalogModal(false)}
             notify={notify}
+          />
+        </Suspense>
+      )}
+
+      {showPlansModal && (
+        <Suspense fallback={null}>
+          <PlansModal
+            plan={state.plan || 'basic'}
+            planExpiresAt={state.planExpiresAt || null}
+            onActivatePro={() => {
+              const exp = new Date(Date.now() + 30 * 86400000).toISOString()
+              setState((prev) => ({
+                ...prev,
+                plan: 'pro',
+                planExpiresAt: exp,
+                pendingSync: true,
+              }))
+              notify('¡Plan Pro activado por 30 días!')
+            }}
+            onCancelPro={() => {
+              setState((prev) => ({
+                ...prev,
+                plan: 'basic',
+                planExpiresAt: null,
+                pendingSync: true,
+              }))
+              notify('Cambiaste al Plan Básico')
+            }}
+            onClose={() => setShowPlansModal(false)}
           />
         </Suspense>
       )}
@@ -4169,30 +4301,50 @@ function Dashboard({ user, onSignOut }) {
               </div>
             ) : (
               <div style={{ marginTop: 4 }}>
-                <div className="chip-box">
-                  {materialsList.map((m) => {
-                    const isAdded = productModal.recipe?.[m.id] !== undefined
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        className={`chip-option ${isAdded ? 'active' : ''}`}
-                        onClick={() => {
-                          vibrateSoft(8)
-                          const nextRec = { ...(productModal.recipe || {}) }
-                          if (isAdded) {
-                            delete nextRec[m.id]
-                          } else {
-                            nextRec[m.id] = 1
-                          }
-                          setProductModal({ ...productModal, recipe: nextRec })
-                        }}
-                      >
-                        {m.name} ({m.unit})
-                      </button>
-                    )
-                  })}
-                </div>
+                {(() => {
+                  const sortedMats = [...materialsList].sort((a, b) =>
+                    String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' })
+                  )
+                  const activeMatId = wheelMatId && state.materials[wheelMatId] ? wheelMatId : sortedMats[0]?.id
+                  const activeMat = state.materials[activeMatId]
+                  const isAdded = activeMat ? productModal.recipe?.[activeMat.id] !== undefined : false
+                  return (
+                    <div>
+                      <div className="option-wheel-box" style={{ height: 146 }}>
+                        <div className="option-wheel-box__bar" aria-hidden="true" />
+                        <OptionWheel
+                          items={sortedMats.map((m) => `${m.name} (${m.unit})`)}
+                          defaultSelected={Math.max(0, sortedMats.findIndex((m) => m.id === activeMatId))}
+                          onChange={(_lbl, idx) => {
+                            const chosen = sortedMats[idx]
+                            if (chosen) setWheelMatId(chosen.id)
+                          }}
+                          fontSize={0.94}
+                          spacing={2.1}
+                          inset={18}
+                          textColor="var(--muted)"
+                          activeColor="var(--primary)"
+                        />
+                      </div>
+                      {activeMat && (
+                        <button
+                          type="button"
+                          className={`btn ${isAdded ? 'btn-outline' : 'btn-primary'} btn-sm`}
+                          style={{ width: '100%', marginTop: 8 }}
+                          onClick={() => {
+                            vibrateSoft(8)
+                            const nextRec = { ...(productModal.recipe || {}) }
+                            if (isAdded) delete nextRec[activeMat.id]
+                            else nextRec[activeMat.id] = 1
+                            setProductModal({ ...productModal, recipe: nextRec })
+                          }}
+                        >
+                          {isAdded ? `Quitar "${activeMat.name}"` : `+ Agregar "${activeMat.name}"`}
+                        </button>
+                      )}
+                    </div>
+                  )
+                })()}
 
                 {Object.entries(productModal.recipe || {}).map(([matId, qty]) => {
                   const mat = state.materials[matId]

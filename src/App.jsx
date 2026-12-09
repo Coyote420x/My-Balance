@@ -9,7 +9,6 @@ import AppLoadingOverlay from './components/AppLoadingOverlay'
 import DurationPicker, { formatDurationHours } from './components/DurationPicker'
 import MobileFloatingNav from './components/MobileFloatingNav'
 import NumericInput from './components/NumericInput'
-import OptionWheel from './components/OptionWheel'
 import PhoneInput, { validatePhone } from './components/PhoneInput'
 import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import StepperInput from './components/StepperInput'
@@ -739,7 +738,6 @@ function Dashboard({ user, onSignOut }) {
   const [showQuoteModal, setShowQuoteModal] = useState(false)
   const [showCatalogModal, setShowCatalogModal] = useState(false)
   const [showPlansModal, setShowPlansModal] = useState(false)
-  const [wheelMatId, setWheelMatId] = useState('')
   const [showSyncDoneIcon, setShowSyncDoneIcon] = useState(false)
   const prevPendingSyncRef = useRef(state.pendingSync)
   const sideNavRef = useRef(null)
@@ -2649,35 +2647,25 @@ function Dashboard({ user, onSignOut }) {
                     required={false}
                   />
 
-                  <label className="label">Producto (A–Z)</label>
-                  {(() => {
-                    const sortedProds = [...productsList].sort((a, b) =>
-                      String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' })
-                    )
-                    const activeId = productId || sortedProds[0]?.id
-                    return (
-                      <div className="option-wheel-box">
-                        <OptionWheel
-                          items={sortedProds.map((p) => `${p.name} · ${formatCOP(p.price)}`)}
-                          defaultSelected={Math.max(0, sortedProds.findIndex((p) => p.id === activeId))}
-                          onChange={(idx) => {
-                            const chosen = sortedProds[idx]
-                            if (chosen) {
-                              vibrateSoft(8)
-                              setProductId(chosen.id)
-                            }
+                  <label className="label">Producto</label>
+                  <div className="chip-box">
+                    {productsList.map((p) => {
+                      const activeProd = (productId || productsList[0]?.id) === p.id
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`chip-option ${activeProd ? 'active' : ''}`}
+                          onClick={() => {
+                            vibrateSoft(8)
+                            setProductId(p.id)
                           }}
-                          blur={0}
-                          minOpacity={0.35}
-                          fontSize={0.96}
-                          spacing={2.1}
-                          inset={18}
-                          textColor="var(--muted)"
-                          activeColor="var(--primary)"
-                        />
-                      </div>
-                    )
-                  })()}
+                        >
+                          {p.name} · {formatCOP(p.price)}
+                        </button>
+                      )
+                    })}
+                  </div>
 
                   {(() => {
                     const selProdId = productId || productsList[0]?.id
@@ -4311,51 +4299,30 @@ function Dashboard({ user, onSignOut }) {
               </div>
             ) : (
               <div style={{ marginTop: 4 }}>
-                {(() => {
-                  const sortedMats = [...materialsList].sort((a, b) =>
-                    String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' })
-                  )
-                  const activeMatId = wheelMatId && state.materials[wheelMatId] ? wheelMatId : sortedMats[0]?.id
-                  const activeMat = state.materials[activeMatId]
-                  const isAdded = activeMat ? productModal.recipe?.[activeMat.id] !== undefined : false
-                  return (
-                    <div>
-                      <div className="option-wheel-box" style={{ height: 146 }}>
-                        <OptionWheel
-                          items={sortedMats.map((m) => `${m.name} (${m.unit})`)}
-                          defaultSelected={Math.max(0, sortedMats.findIndex((m) => m.id === activeMatId))}
-                          onChange={(idx) => {
-                            const chosen = sortedMats[idx]
-                            if (chosen) setWheelMatId(chosen.id)
-                          }}
-                          blur={0}
-                          minOpacity={0.35}
-                          fontSize={0.94}
-                          spacing={2.1}
-                          inset={18}
-                          textColor="var(--muted)"
-                          activeColor="var(--primary)"
-                        />
-                      </div>
-                      {activeMat && (
-                        <button
-                          type="button"
-                          className={`btn ${isAdded ? 'btn-outline' : 'btn-primary'} btn-sm`}
-                          style={{ width: '100%', marginTop: 8 }}
-                          onClick={() => {
-                            vibrateSoft(8)
-                            const nextRec = { ...(productModal.recipe || {}) }
-                            if (isAdded) delete nextRec[activeMat.id]
-                            else nextRec[activeMat.id] = 1
-                            setProductModal({ ...productModal, recipe: nextRec })
-                          }}
-                        >
-                          {isAdded ? `Quitar "${activeMat.name}"` : `+ Agregar "${activeMat.name}"`}
-                        </button>
-                      )}
-                    </div>
-                  )
-                })()}
+                <div className="chip-box">
+                  {materialsList.map((m) => {
+                    const isAdded = productModal.recipe?.[m.id] !== undefined
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        className={`chip-option ${isAdded ? 'active' : ''}`}
+                        onClick={() => {
+                          vibrateSoft(8)
+                          const nextRec = { ...(productModal.recipe || {}) }
+                          if (isAdded) {
+                            delete nextRec[m.id]
+                          } else {
+                            nextRec[m.id] = 1
+                          }
+                          setProductModal({ ...productModal, recipe: nextRec })
+                        }}
+                      >
+                        {m.name} ({m.unit})
+                      </button>
+                    )
+                  })}
+                </div>
 
                 {Object.entries(productModal.recipe || {}).map(([matId, qty]) => {
                   const mat = state.materials[matId]

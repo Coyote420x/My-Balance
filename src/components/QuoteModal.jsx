@@ -4,7 +4,6 @@ import { recalculateQueue } from '../lib/scheduler'
 import { formatCOP } from '../lib/storage'
 import { formatDurationHours } from './DurationPicker'
 import NumericInput from './NumericInput'
-import OptionWheel from './OptionWheel'
 import StepperInput from './StepperInput'
 
 export default function QuoteModal({
@@ -193,26 +192,21 @@ export default function QuoteModal({
               onChange={(e) => setClientName(e.target.value)}
             />
 
-            <label className="label">Producto (A–Z)</label>
-            <div className="option-wheel-box">
-              <OptionWheel
-                items={sortedProducts.map((p) => `${p.name} · ${formatCOP(p.price)}`)}
-                defaultSelected={Math.max(
-                  0,
-                  sortedProducts.findIndex((p) => p.id === (selectedProdId || sortedProducts[0]?.id))
-                )}
-                onChange={(idx) => {
-                  const chosen = sortedProducts[idx]
-                  if (chosen) setSelectedProdId(chosen.id)
-                }}
-                blur={0}
-                minOpacity={0.35}
-                fontSize={0.98}
-                spacing={2.1}
-                inset={18}
-                textColor="var(--muted)"
-                activeColor="var(--primary)"
-              />
+            <label className="label">Producto</label>
+            <div className="chip-box">
+              {sortedProducts.map((p) => {
+                const isActive = (selectedProdId || sortedProducts[0]?.id) === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`chip-option ${isActive ? 'active' : ''}`}
+                    onClick={() => setSelectedProdId(p.id)}
+                  >
+                    {p.name} · {formatCOP(p.price)}
+                  </button>
+                )
+              })}
             </div>
 
             <label className="label">Cantidad</label>

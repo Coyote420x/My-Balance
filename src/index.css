@@ -2085,26 +2085,42 @@ body {
 }
 
 /* Notificación superior estilo cristal iOS (Apple Glassmorphism) */
-.ios-glass-toast {
+.ios-glass-toast-slot {
   position: fixed;
   top: max(14px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
   z-index: 1200;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px;
+  pointer-events: none;
+  transition: top 0.24s ease;
+}
+
+.ios-glass-toast-slot--alert {
+  z-index: 1210;
+}
+
+.ios-glass-toast-slot--stacked {
+  top: max(86px, calc(env(safe-area-inset-top) + 72px));
+}
+
+.ios-glass-toast {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  max-width: min(92vw, 420px);
+  max-width: min(92vw, 430px);
   padding: 11px 18px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--card) 74%, transparent);
   color: var(--text);
-  border: 1px solid color-mix(in srgb, var(--primary) 28%, rgba(255, 255, 255, 0.32));
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, rgba(255, 255, 255, 0.36));
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
   box-shadow:
     0 14px 36px rgba(15, 23, 42, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
   font-size: 13px;
   font-weight: 700;
   pointer-events: none;
@@ -2117,6 +2133,58 @@ body {
   background: var(--primary);
   box-shadow: 0 0 10px rgba(var(--primary-rgb, 91, 92, 230), 0.75);
   flex-shrink: 0;
+}
+
+.ios-glass-toast--alert {
+  width: min(92vw, 440px);
+  border-radius: 24px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--card) 72%, rgba(239, 68, 68, 0.14));
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--danger, #ef4444) 38%, rgba(255, 255, 255, 0.36));
+  box-shadow:
+    0 18px 42px rgba(15, 23, 42, 0.24),
+    0 6px 20px rgba(239, 68, 68, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.44);
+  pointer-events: auto;
+}
+
+.ios-glass-toast__alert-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--danger, #ef4444) 18%, transparent);
+  color: var(--danger-text, #ef4444);
+  border: 1px solid color-mix(in srgb, var(--danger, #ef4444) 30%, rgba(255, 255, 255, 0.28));
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.28);
+  flex-shrink: 0;
+}
+
+.ios-glass-toast__alert-btn {
+  border: 1px solid color-mix(in srgb, var(--danger, #ef4444) 35%, rgba(255, 255, 255, 0.3));
+  background: color-mix(in srgb, var(--danger, #ef4444) 88%, #ffffff 12%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow:
+    0 6px 14px rgba(239, 68, 68, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.ios-glass-toast__alert-btn:hover {
+  filter: brightness(1.06);
+}
+
+.ios-glass-toast__alert-btn:active {
+  transform: scale(0.96);
 }
 
 /* Elementos exclusivos Pro cuando el usuario está en Plan Básico */
@@ -2156,20 +2224,7 @@ body {
   transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Bold Theme-Adapted Low-Stock Red Alert Banner (iOS Glassmorphism) */
-.stock-alert-banner {
-  background: color-mix(in srgb, var(--card) 74%, rgba(239, 68, 68, 0.14));
-  color: var(--danger-text);
-  border: 1px solid rgba(239, 68, 68, 0.42);
-  border-radius: 18px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  box-shadow:
-    0 14px 34px rgba(239, 68, 68, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
+/* Low-Stock Banner helper removed in favor of .ios-glass-toast--alert */
 
 /* Smooth Theme Transitions on Core Surfaces */
 body,

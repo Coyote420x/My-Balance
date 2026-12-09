@@ -795,7 +795,7 @@ function Dashboard({ user, onSignOut }) {
     () => {
       if (!mainRef.current) return
       const children = Array.from(mainRef.current.children).filter(
-        (el) => !el.classList.contains('stock-alert-banner') && !el.classList.contains('toast-banner-top')
+        (el) => !el.classList.contains('ios-glass-toast-slot')
       )
       if (children.length === 0) return
       gsap.fromTo(
@@ -2587,26 +2587,27 @@ function Dashboard({ user, onSignOut }) {
 
         <main className="container" ref={mainRef}>
           {stockAlertBanner && (
-            <div ref={stockBannerElRef} className="stock-alert-banner" role="alert">
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
+            <div className="ios-glass-toast-slot ios-glass-toast-slot--alert">
+              <div ref={stockBannerElRef} className="ios-glass-toast ios-glass-toast--alert" role="alert">
+                <span className="ios-glass-toast__alert-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ fontSize: 13, display: 'block' }}>
+                  <strong style={{ fontSize: 13, display: 'block', color: 'var(--danger-text, #ef4444)' }}>
                     Alerta de inventario bajo
                   </strong>
-                  <div style={{ fontSize: 12, marginTop: 2, opacity: 0.92 }}>
+                  <div style={{ fontSize: 12, marginTop: 2, opacity: 0.9, fontWeight: 500, lineHeight: 1.3 }}>
                     {stockAlertBanner}
                   </div>
                 </div>
                 {tab !== 'inventario' && (
                   <button
                     type="button"
-                    className="btn btn-sm"
-                    style={{ background: 'var(--danger)', color: '#ffffff', border: 'none', flexShrink: 0 }}
+                    className="ios-glass-toast__alert-btn"
                     onClick={() => {
                       setStockAlertBanner('')
                       navigateTo('inventario')
@@ -2620,9 +2621,11 @@ function Dashboard({ user, onSignOut }) {
           )}
 
           {toast && (
-            <div ref={toastBannerElRef} className="ios-glass-toast" role="status">
-              <span className="ios-glass-toast__dot" aria-hidden="true" />
-              <span>{toast}</span>
+            <div className={`ios-glass-toast-slot ${stockAlertBanner ? 'ios-glass-toast-slot--stacked' : ''}`}>
+              <div ref={toastBannerElRef} className="ios-glass-toast" role="status">
+                <span className="ios-glass-toast__dot" aria-hidden="true" />
+                <span>{toast}</span>
+              </div>
             </div>
           )}
 

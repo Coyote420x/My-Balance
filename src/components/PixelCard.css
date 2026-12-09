@@ -1,9 +1,9 @@
 .pixel-card {
-  --pixel-card-surface: linear-gradient(180deg, #17151c 0%, #0f0e13 100%);
-  --pixel-card-edge: rgba(255, 255, 255, 0.08);
-  --pixel-card-edge-active: rgba(255, 255, 255, 0.16);
-  --pixel-card-highlight: rgba(255, 255, 255, 0.06);
-  --pixel-card-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.85), 0 8px 18px -10px rgba(0, 0, 0, 0.6);
+  --pixel-card-surface: var(--surface-sub, linear-gradient(180deg, #17151c 0%, #0f0e13 100%));
+  --pixel-card-edge: rgba(14, 181, 125, 0.35);
+  --pixel-card-edge-active: rgba(14, 181, 125, 0.65);
+  --pixel-card-highlight: rgba(255, 255, 255, 0.08);
+  --pixel-card-shadow: 0 12px 30px -12px rgba(14, 181, 125, 0.22);
   position: relative;
   display: grid;
   place-items: stretch;
@@ -20,11 +20,11 @@
 }
 
 .pixel-card[data-theme='light'] {
-  --pixel-card-surface: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
-  --pixel-card-edge: rgba(24, 24, 27, 0.08);
-  --pixel-card-edge-active: rgba(24, 24, 27, 0.16);
+  --pixel-card-surface: var(--card, #ffffff);
+  --pixel-card-edge: rgba(14, 181, 125, 0.38);
+  --pixel-card-edge-active: rgba(14, 181, 125, 0.7);
   --pixel-card-highlight: rgba(255, 255, 255, 1);
-  --pixel-card-shadow: 0 24px 48px -26px rgba(24, 24, 27, 0.32), 0 8px 18px -12px rgba(24, 24, 27, 0.18);
+  --pixel-card-shadow: 0 10px 26px -10px rgba(14, 181, 125, 0.18);
 }
 
 .pixel-card::after {

@@ -253,11 +253,13 @@ export default function PlansModal({
 
               {/* Plan Pro CON PixelCard verde #0EB57D + SpecularButton */}
               <PixelCard
-                colors={['#a7f3d0', '#34d399', '#0EB57D']}
+                colors={isDarkTheme ? ['#a7f3d0', '#34d399', '#0EB57D'] : ['#10b981', '#0EB57D', '#059669']}
                 glowColor="#0EB57D"
                 gap={9}
-                speed={26}
+                speed={24}
                 pixelSize={2}
+                opacity={isDarkTheme ? 0.65 : 0.45}
+                trigger="always"
                 theme={cardTheme}
                 radius={18}
               >
@@ -309,13 +311,20 @@ export default function PlansModal({
 
                   <SpecularButton
                     radius={12}
-                    lineColor="#6ee7b7"
-                    baseColor="#0EB57D"
+                    tint="#0EB57D"
+                    tintOpacity={0.94}
+                    lineColor="#a7f3d0"
+                    baseColor="#059669"
                     textColor="#ffffff"
-                    background="#0EB57D"
                     autoAnimate
                     followMouse
-                    style={{ width: '100%', padding: '11px 16px', fontSize: 13, fontWeight: 800 }}
+                    style={{
+                      width: '100%',
+                      padding: '12px 16px',
+                      fontSize: 13.5,
+                      fontWeight: 800,
+                      boxShadow: '0 8px 20px rgba(14, 181, 125, 0.3)',
+                    }}
                     onClick={() => {
                       vibrateSoft(14)
                       onActivatePro?.()

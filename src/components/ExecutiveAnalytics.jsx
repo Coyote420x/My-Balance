@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { formatCOP } from '../lib/storage'
+import AnimatedList from './AnimatedList'
 
 function formatShortMoney(val) {
   const n = Number(val) || 0
@@ -703,21 +704,27 @@ function ExecutiveAnalytics({
             {allTopProducts.length === 0 ? (
               <div className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>Sin ventas registradas aún.</div>
             ) : (
-              allTopProducts.map((p, i) => {
-                const pct = Math.max(8, Math.round((p.revenue / maxProdRev) * 100))
-                return (
-                  <div key={p.name} className="color-row" style={{ marginBottom: 10 }}>
-                    <div className="row-between">
-                      <strong style={{ fontSize: 14 }}>#{i + 1} · {p.name}</strong>
-                      <strong style={{ fontSize: 14, color: 'var(--primary)' }}>{formatCOP(p.revenue)}</strong>
+              <AnimatedList
+                items={allTopProducts}
+                keyExtractor={(p) => p.name}
+                gap={0}
+                showGradients={false}
+                renderItem={(p, i) => {
+                  const pct = Math.max(8, Math.round((p.revenue / maxProdRev) * 100))
+                  return (
+                    <div style={{ padding: '12px 4px', borderBottom: '1px solid var(--border)' }}>
+                      <div className="row-between">
+                        <strong style={{ fontSize: 14 }}>#{i + 1} · {p.name}</strong>
+                        <strong style={{ fontSize: 14, color: 'var(--primary)' }}>{formatCOP(p.revenue)}</strong>
+                      </div>
+                      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{p.qty} unidades vendidas</div>
+                      <div className="progress-track" style={{ height: 7, marginTop: 8 }}>
+                        <div className="progress-fill" style={{ width: `${pct}%`, background: 'var(--primary-gradient, var(--primary))' }} />
+                      </div>
                     </div>
-                    <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{p.qty} unidades vendidas</div>
-                    <div className="progress-track" style={{ height: 7, marginTop: 8 }}>
-                      <div className="progress-fill" style={{ width: `${pct}%`, background: 'var(--primary-gradient, var(--primary))' }} />
-                    </div>
-                  </div>
-                )
-              })
+                  )
+                }}
+              />
             )}
           </div>
         </div>
@@ -739,11 +746,16 @@ function ExecutiveAnalytics({
             {allTopClients.length === 0 ? (
               <div className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>Sin clientes registrados aún.</div>
             ) : (
-              allTopClients.map((c, i) => {
-                const cleanDigits = String(c.phone || '').replace(/\D/g, '')
-                const isConfirming = confirmClient === c.name
-                return (
-                  <div key={c.name} className="color-row row-between" style={{ marginBottom: 10, gap: 8 }}>
+              <AnimatedList
+                items={allTopClients}
+                keyExtractor={(c) => c.name}
+                gap={0}
+                showGradients={false}
+                renderItem={(c, i) => {
+                  const cleanDigits = String(c.phone || '').replace(/\D/g, '')
+                  const isConfirming = confirmClient === c.name
+                  return (
+                    <div className="row-between" style={{ padding: '12px 4px', borderBottom: '1px solid var(--border)', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
                       <strong style={{ fontSize: 14 }}>#{i + 1} · {c.name}</strong>
                       <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -800,8 +812,9 @@ function ExecutiveAnalytics({
                       )}
                     </div>
                   </div>
-                )
-              })
+                  )
+                }}
+              />
             )}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { vibrateSoft } from '../lib/haptics'
 import { suctionClose } from '../lib/modalSuction'
+import Carousel from './Carousel'
 import Counter from './Counter'
 import PixelCard from './PixelCard'
 import ReflectiveCard from './ReflectiveCard'
@@ -23,6 +24,18 @@ export default function PlansModal({
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [showCompare, setShowCompare] = useState(false)
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia('(max-width: 639px)')
+    const onChange = (e) => setIsMobile(e.matches)
+    setIsMobile(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   const expMs = planExpiresAt ? new Date(planExpiresAt).getTime() : 0
   const remainingMs = Math.max(0, expMs - nowMs)
@@ -217,152 +230,189 @@ export default function PlansModal({
               </button>
             )}
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))',
-                gap: 14,
-              }}
-            >
-              {/* Plan Básico SIN efecto PixelCard */}
-              <div
-                style={{
-                  borderRadius: 18,
-                  border: '1px solid var(--border)',
-                  background: 'var(--surface-sub)',
-                  padding: 18,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minHeight: 280,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="badge badge-neutral">Gratis</span>
-                  {!isPro && <span className="badge badge-success">Activo</span>}
-                </div>
-                <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, color: titleInk }}>Básico</div>
-                <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
-                  Todo lo necesario para llevar tu negocio día a día
-                </div>
-                <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.65, color: titleInk, flex: 1 }}>
-                  <li>Modos Creo desde 0 y Compro y vendo</li>
-                  <li>Pedidos, inventario, descuentos y Vista Lista</li>
-                  <li>Inversión, Mano de obra, Ganancias y Comprobantes</li>
-                  <li>Cotización rápida, PIN/Huella y 13 Temas Básicos</li>
-                  <li>Uso offline, 400 KB nube y copia local (.json)</li>
-                </ul>
-                {isPro ? (
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    style={{ width: '100%' }}
-                    onClick={() => {
-                      vibrateSoft(10)
-                      onCancelPro?.()
-                      setShowCompare(false)
-                    }}
-                  >
-                    Cambiar a Básico
-                  </button>
-                ) : (
-                  <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
-                    Tu plan actual
-                  </button>
-                )}
-              </div>
-
-              {/* Plan Pro CON PixelCard verde #0EB57D + SpecularButton */}
-              <PixelCard
-                colors={isDarkTheme ? ['#a7f3d0', '#34d399', '#0EB57D'] : ['#10b981', '#0EB57D', '#059669']}
-                glowColor="#0EB57D"
-                gap={9}
-                speed={24}
-                pixelSize={2}
-                opacity={isDarkTheme ? 0.65 : 0.45}
-                trigger="always"
-                theme={cardTheme}
-                radius={18}
-              >
+            {(() => {
+              const basicPlanCard = (
                 <div
+                  key="basic"
                   style={{
-                    padding: 18,
+                    borderRadius: 18,
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface-sub)',
+                    padding: isMobile ? 16 : 18,
                     display: 'flex',
                     flexDirection: 'column',
-                    height: '100%',
-                    width: '100%',
+                    minHeight: isMobile ? '100%' : 280,
+                    height: isMobile ? '100%' : undefined,
                     boxSizing: 'border-box',
-                    color: '#0EB57D',
+                    overflowY: isMobile ? 'auto' : undefined,
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span
-                      className="badge"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        background: 'rgba(14, 181, 125, 0.16)',
-                        color: '#0EB57D',
-                        border: '1px solid rgba(14, 181, 125, 0.35)',
-                      }}
-                    >
-                      <CrownIcon size={12} />
-                      <span>Pro</span>
-                    </span>
-                    {isPro && (
-                      <span className="badge" style={{ background: 'rgba(14, 181, 125, 0.18)', color: '#0EB57D' }}>
-                        Activo
-                      </span>
-                    )}
+                    <span className="badge badge-neutral">Gratis</span>
+                    {!isPro && <span className="badge badge-success">Activo</span>}
                   </div>
-
-                  <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10, color: '#0EB57D' }}>
-                    Pro 30 días
-                  </div>
+                  <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10, color: titleInk }}>Básico</div>
                   <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
-                    Desbloquea herramientas para vender más y lucir profesional
+                    Todo lo necesario para llevar tu negocio día a día
                   </div>
-                  <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12, lineHeight: 1.65, color: titleInk, flex: 1 }}>
-                    <li>Catálogo Digital con fotos, PDF y QR 3D</li>
-                    <li>Exportar Balance en Imagen HD y Excel (.csv)</li>
-                    <li>Gráfica ampliada y rankings completos</li>
-                    <li>Temas Premium, Custom y foto de perfil propia</li>
-                    <li>Al por mayor, Vista Gantt, prioridad y notas diarias</li>
+                  <ul style={{ margin: '10px 0', paddingLeft: 18, fontSize: 11.5, lineHeight: 1.58, color: titleInk, flex: 1 }}>
+                    <li>Modos Creo desde 0 y Compro y vendo</li>
+                    <li>Pedidos, inventario, descuentos y Vista Lista</li>
+                    <li>Inversión, Mano de obra, Ganancias y Comprobantes</li>
+                    <li>Cotización rápida, PIN/Huella y 13 Temas Básicos</li>
+                    <li>Uso offline, 400 KB nube y copia local (.json)</li>
                   </ul>
-
                   {isPro ? (
-                    <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
-                      Tu plan actual
-                    </button>
-                  ) : (
-                    <SpecularButton
-                      radius={12}
-                      tint="#0EB57D"
-                      tintOpacity={0.94}
-                      lineColor="#a7f3d0"
-                      baseColor="#059669"
-                      textColor="#ffffff"
-                      autoAnimate
-                      followMouse
-                      style={{
-                        width: '100%',
-                        padding: '12px 16px',
-                        fontSize: 13.5,
-                        fontWeight: 800,
-                        boxShadow: '0 8px 20px rgba(14, 181, 125, 0.3)',
-                      }}
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      style={{ width: '100%' }}
                       onClick={() => {
-                        vibrateSoft(14)
-                        onActivatePro?.()
+                        vibrateSoft(10)
+                        onCancelPro?.()
                         setShowCompare(false)
                       }}
                     >
-                      Activar Pro (30 días)
-                    </SpecularButton>
+                      Cambiar a Básico
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
+                      Tu plan actual
+                    </button>
                   )}
                 </div>
-              </PixelCard>
-            </div>
+              )
+
+              const proPlanCard = (
+                <PixelCard
+                  key="pro"
+                  colors={isDarkTheme ? ['#a7f3d0', '#34d399', '#0EB57D'] : ['#10b981', '#0EB57D', '#059669']}
+                  glowColor="#0EB57D"
+                  gap={9}
+                  speed={24}
+                  pixelSize={2}
+                  opacity={isDarkTheme ? 0.65 : 0.45}
+                  trigger="always"
+                  theme={cardTheme}
+                  radius={18}
+                  style={isMobile ? { height: '100%', minHeight: '100%' } : undefined}
+                >
+                  <div
+                    style={{
+                      padding: isMobile ? 16 : 18,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      height: '100%',
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      color: '#0EB57D',
+                      overflowY: isMobile ? 'auto' : undefined,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span
+                        className="badge"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          background: 'rgba(14, 181, 125, 0.16)',
+                          color: '#0EB57D',
+                          border: '1px solid rgba(14, 181, 125, 0.35)',
+                        }}
+                      >
+                        <CrownIcon size={12} />
+                        <span>Pro</span>
+                      </span>
+                      {isPro && (
+                        <span className="badge" style={{ background: 'rgba(14, 181, 125, 0.18)', color: '#0EB57D' }}>
+                          Activo
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10, color: '#0EB57D' }}>
+                      Pro 30 días
+                    </div>
+                    <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
+                      Desbloquea herramientas para vender más y lucir profesional
+                    </div>
+                    <ul style={{ margin: '10px 0', paddingLeft: 18, fontSize: 11.5, lineHeight: 1.58, color: titleInk, flex: 1 }}>
+                      <li>Catálogo Digital con fotos, PDF y QR 3D</li>
+                      <li>Exportar Balance en Imagen HD y Excel (.csv)</li>
+                      <li>Gráfica ampliada y rankings completos</li>
+                      <li>Temas Premium, Custom y foto de perfil propia</li>
+                      <li>Al por mayor, Vista Gantt, prioridad y notas diarias</li>
+                    </ul>
+
+                    {isPro ? (
+                      <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
+                        Tu plan actual
+                      </button>
+                    ) : (
+                      <SpecularButton
+                        radius={12}
+                        tint="#0EB57D"
+                        tintOpacity={0.94}
+                        lineColor="#a7f3d0"
+                        baseColor="#059669"
+                        textColor="#ffffff"
+                        autoAnimate
+                        followMouse
+                        style={{
+                          width: '100%',
+                          padding: '12px 16px',
+                          fontSize: 13.5,
+                          fontWeight: 800,
+                          boxShadow: '0 8px 20px rgba(14, 181, 125, 0.3)',
+                        }}
+                        onClick={() => {
+                          vibrateSoft(14)
+                          onActivatePro?.()
+                          setShowCompare(false)
+                        }}
+                      >
+                        Activar Pro (30 días)
+                      </SpecularButton>
+                    )}
+                  </div>
+                </PixelCard>
+              )
+
+              if (isMobile) {
+                return (
+                  <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                    <Carousel
+                      items={[basicPlanCard, proPlanCard]}
+                      baseWidth={360}
+                      aspectRatio={0.78}
+                      peek={10}
+                      gap={12}
+                      radius={18}
+                      frame={false}
+                      effect="tilt"
+                      indicator="dots"
+                      arrows
+                      theme={cardTheme}
+                      initialIndex={isPro ? 1 : 0}
+                    />
+                  </div>
+                )
+              }
+
+              return (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))',
+                    gap: 14,
+                  }}
+                >
+                  {basicPlanCard}
+                  {proPlanCard}
+                </div>
+              )
+            })()}
           </>
         )}
       </div>

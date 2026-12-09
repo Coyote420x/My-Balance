@@ -54,8 +54,8 @@ export default function CircularGallery({
   const isMobile = dims.w < 540
   const cardW = isMobile
     ? Math.round(Math.min(278, Math.max(210, dims.w * 0.65)))
-    : Math.round(Math.min(355, Math.max(270, dims.w * 0.32)))
-  const cardH = Math.round(cardW * 1.34)
+    : Math.round(Math.min(430, Math.max(310, dims.w * 0.36)))
+  const cardH = Math.round(cardW * (isMobile ? 1.34 : 1.26))
   const effectiveGap = isMobile ? Math.max(gap, 36) : Math.max(gap, 28)
   const step = cardW + effectiveGap
   const visibleSlotsCount = Math.max(5, Math.ceil(dims.w / step) + 4)

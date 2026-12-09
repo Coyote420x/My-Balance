@@ -15,6 +15,7 @@
   box-shadow: var(--pixel-card-shadow);
   isolation: isolate;
   outline: none;
+  touch-action: pan-y;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }

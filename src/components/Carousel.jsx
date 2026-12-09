@@ -96,8 +96,9 @@ const pose = (index, position, s) => {
   result.visible = x > -(s.inset + s.cardWidth + 2) && x < s.width + s.bleed * 2 - s.inset + 2
   result.focus = 1 - near * near * (3 - 2 * near)
   if (s.mode === 'tilt') {
-    result.visible = result.visible && distance < 1
-    result.transform = `translate3d(${x}px, 0, 0) rotateY(${-clamp(offset, -1, 1) * 90}deg)`
+    result.visible = result.visible && distance < 1.2
+    result.transform = `translate3d(${x}px, 0, 0) rotateY(${-clamp(offset, -1, 1) * 26}deg) scale(${1 - 0.08 * near})`
+    result.opacity = 1 - 0.35 * near
   } else if (s.mode === 'scale') {
     x -= Math.sign(offset) * near * s.cardWidth * 0.06
     result.transform = `translate3d(${x}px, 0, 0) scale(${1 - 0.12 * near})`
@@ -375,8 +376,8 @@ export default function Carousel({
       if (!drag.moved) {
         const dx = event.clientX - drag.x
         const dy = event.clientY - drag.y
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
-        if (Math.abs(dy) > Math.abs(dx)) {
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return
+        if (Math.abs(dy) > Math.abs(dx) * 1.45) {
           state.drag = null
           return
         }
@@ -384,7 +385,9 @@ export default function Carousel({
         drag.x = event.clientX
         drag.p = state.p
         drag.from = Math.round(state.target)
-        viewport.setPointerCapture?.(event.pointerId)
+        try {
+          viewport.setPointerCapture?.(event.pointerId)
+        } catch {}
         viewport.dataset.dragging = 'true'
       }
       const raw = drag.p - (event.clientX - drag.x) / unit(s)

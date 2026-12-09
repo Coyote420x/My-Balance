@@ -70,9 +70,14 @@
 .carousel-slide {
   position: absolute;
   top: 0;
+  touch-action: pan-y;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
+}
+
+.carousel-slide * {
+  touch-action: pan-y;
 }
 
 .carousel-slide:not([data-current]) {

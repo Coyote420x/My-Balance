@@ -231,37 +231,109 @@ export default function PlansModal({
             )}
 
             {(() => {
+              const basicFeatures = [
+                'Modos Creo desde 0 y Compro y vendo',
+                'Pedidos, inventario, descuentos y Vista Lista',
+                'Inversión, Mano de obra, Ganancias y Comprobantes',
+                'Cotización rápida, PIN/Huella y 13 Temas Básicos',
+                'Uso offline, 400 KB nube y copia local (.json)',
+              ]
+
+              const proFeatures = [
+                'Catálogo Digital con fotos, PDF y QR 3D',
+                'Exportar Balance en Imagen HD y Excel (.csv)',
+                'Gráfica ampliada y rankings completos',
+                'Temas Premium, Custom y foto de perfil propia',
+                'Al por mayor, Vista Gantt, prioridad y notas diarias',
+              ]
+
               const basicPlanCard = (
                 <div
                   key="basic"
                   style={{
-                    borderRadius: 18,
-                    border: '1px solid var(--border)',
-                    background: 'var(--surface-sub)',
-                    padding: isMobile ? 16 : 18,
+                    borderRadius: 20,
+                    border: isDarkTheme
+                      ? '1px solid rgba(255, 255, 255, 0.12)'
+                      : '1px solid rgba(15, 23, 42, 0.1)',
+                    background: isDarkTheme
+                      ? 'linear-gradient(165deg, rgba(30, 36, 52, 0.96) 0%, rgba(19, 24, 36, 0.98) 100%)'
+                      : 'linear-gradient(165deg, #ffffff 0%, #f3f6fb 100%)',
+                    boxShadow: isDarkTheme
+                      ? '0 14px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+                      : '0 12px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
+                    padding: isMobile ? 16 : 20,
                     display: 'flex',
                     flexDirection: 'column',
-                    minHeight: isMobile ? '100%' : 280,
+                    minHeight: isMobile ? '100%' : 320,
                     height: isMobile ? '100%' : undefined,
                     boxSizing: 'border-box',
-                    overflowY: isMobile ? 'auto' : undefined,
+                    touchAction: 'pan-y',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="badge badge-neutral">Gratis</span>
-                    {!isPro && <span className="badge badge-success">Activo</span>}
+                    <span
+                      className="badge"
+                      style={{
+                        background: isDarkTheme ? 'rgba(255,255,255,0.08)' : 'rgba(15, 23, 42, 0.06)',
+                        color: titleInk,
+                        border: isDarkTheme ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.08)',
+                        padding: '4px 10px',
+                        fontWeight: 700,
+                      }}
+                    >
+                      Gratis
+                    </span>
+                    {!isPro && (
+                      <span
+                        className="badge badge-success"
+                        style={{ padding: '4px 10px', fontWeight: 700 }}
+                      >
+                        Activo
+                      </span>
+                    )}
                   </div>
-                  <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10, color: titleInk }}>Básico</div>
-                  <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
+
+                  <div style={{ fontSize: 23, fontWeight: 800, marginTop: 12, color: titleInk, letterSpacing: '-0.4px' }}>
+                    Básico
+                  </div>
+                  <div style={{ fontSize: 12, marginTop: 3, color: subInk, lineHeight: 1.4 }}>
                     Todo lo necesario para llevar tu negocio día a día
                   </div>
-                  <ul style={{ margin: '10px 0', paddingLeft: 18, fontSize: 11.5, lineHeight: 1.58, color: titleInk, flex: 1 }}>
-                    <li>Modos Creo desde 0 y Compro y vendo</li>
-                    <li>Pedidos, inventario, descuentos y Vista Lista</li>
-                    <li>Inversión, Mano de obra, Ganancias y Comprobantes</li>
-                    <li>Cotización rápida, PIN/Huella y 13 Temas Básicos</li>
-                    <li>Uso offline, 400 KB nube y copia local (.json)</li>
+
+                  <div
+                    style={{
+                      height: 1,
+                      background: isDarkTheme ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)',
+                      margin: '12px 0',
+                    }}
+                  />
+
+                  <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                    {basicFeatures.map((item) => (
+                      <li key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 11.8, lineHeight: 1.4, color: titleInk }}>
+                        <span
+                          style={{
+                            width: 17,
+                            height: 17,
+                            borderRadius: '50%',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            marginTop: 1,
+                            fontSize: 10,
+                            fontWeight: 800,
+                            background: isDarkTheme ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.07)',
+                            color: subInk,
+                          }}
+                        >
+                          ✓
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
                   </ul>
+
                   {isPro ? (
                     <button
                       type="button"
@@ -291,22 +363,29 @@ export default function PlansModal({
                   gap={9}
                   speed={24}
                   pixelSize={2}
-                  opacity={isDarkTheme ? 0.65 : 0.45}
+                  opacity={isDarkTheme ? 0.68 : 0.48}
                   trigger="always"
                   theme={cardTheme}
-                  radius={18}
-                  style={isMobile ? { height: '100%', minHeight: '100%' } : undefined}
+                  radius={20}
+                  style={
+                    isMobile
+                      ? { height: '100%', minHeight: '100%', touchAction: 'pan-y' }
+                      : { minHeight: 320, touchAction: 'pan-y' }
+                  }
                 >
                   <div
                     style={{
-                      padding: isMobile ? 16 : 18,
+                      padding: isMobile ? 16 : 20,
                       display: 'flex',
                       flexDirection: 'column',
                       height: '100%',
                       width: '100%',
                       boxSizing: 'border-box',
                       color: '#0EB57D',
-                      overflowY: isMobile ? 'auto' : undefined,
+                      background: isDarkTheme
+                        ? 'linear-gradient(165deg, rgba(14, 181, 125, 0.14) 0%, rgba(10, 26, 21, 0.45) 100%)'
+                        : 'linear-gradient(165deg, rgba(14, 181, 125, 0.11) 0%, rgba(255, 255, 255, 0.72) 100%)',
+                      touchAction: 'pan-y',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -316,33 +395,70 @@ export default function PlansModal({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: 5,
-                          background: 'rgba(14, 181, 125, 0.16)',
+                          padding: '4px 10px',
+                          fontWeight: 800,
+                          background: 'rgba(14, 181, 125, 0.18)',
                           color: '#0EB57D',
-                          border: '1px solid rgba(14, 181, 125, 0.35)',
+                          border: '1px solid rgba(14, 181, 125, 0.42)',
                         }}
                       >
                         <CrownIcon size={12} />
                         <span>Pro</span>
                       </span>
-                      {isPro && (
-                        <span className="badge" style={{ background: 'rgba(14, 181, 125, 0.18)', color: '#0EB57D' }}>
-                          Activo
-                        </span>
-                      )}
+                      <span
+                        className="badge"
+                        style={{
+                          padding: '4px 10px',
+                          fontWeight: 700,
+                          background: isPro ? '#0EB57D' : 'rgba(14, 181, 125, 0.15)',
+                          color: isPro ? '#ffffff' : '#0EB57D',
+                          border: '1px solid rgba(14, 181, 125, 0.35)',
+                        }}
+                      >
+                        {isPro ? 'Activo' : 'Recomendado'}
+                      </span>
                     </div>
 
-                    <div style={{ fontSize: 22, fontWeight: 800, marginTop: 10, color: '#0EB57D' }}>
+                    <div style={{ fontSize: 23, fontWeight: 800, marginTop: 12, color: '#0EB57D', letterSpacing: '-0.4px' }}>
                       Pro 30 días
                     </div>
-                    <div style={{ fontSize: 12, marginTop: 4, color: subInk }}>
+                    <div style={{ fontSize: 12, marginTop: 3, color: subInk, lineHeight: 1.4 }}>
                       Desbloquea herramientas para vender más y lucir profesional
                     </div>
-                    <ul style={{ margin: '10px 0', paddingLeft: 18, fontSize: 11.5, lineHeight: 1.58, color: titleInk, flex: 1 }}>
-                      <li>Catálogo Digital con fotos, PDF y QR 3D</li>
-                      <li>Exportar Balance en Imagen HD y Excel (.csv)</li>
-                      <li>Gráfica ampliada y rankings completos</li>
-                      <li>Temas Premium, Custom y foto de perfil propia</li>
-                      <li>Al por mayor, Vista Gantt, prioridad y notas diarias</li>
+
+                    <div
+                      style={{
+                        height: 1,
+                        background: 'rgba(14, 181, 125, 0.25)',
+                        margin: '12px 0',
+                      }}
+                    />
+
+                    <ul style={{ margin: '0 0 14px', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                      {proFeatures.map((item) => (
+                        <li key={item} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 11.8, lineHeight: 1.4, color: titleInk }}>
+                          <span
+                            style={{
+                              width: 17,
+                              height: 17,
+                              borderRadius: '50%',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              marginTop: 1,
+                              fontSize: 10,
+                              fontWeight: 800,
+                              background: 'rgba(14, 181, 125, 0.18)',
+                              color: '#0EB57D',
+                              border: '1px solid rgba(14, 181, 125, 0.35)',
+                            }}
+                          >
+                            ✓
+                          </span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
                     </ul>
 
                     {isPro ? (
@@ -384,11 +500,11 @@ export default function PlansModal({
                   <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                     <Carousel
                       items={[basicPlanCard, proPlanCard]}
-                      baseWidth={360}
-                      aspectRatio={0.78}
-                      peek={10}
+                      baseWidth={370}
+                      aspectRatio={0.73}
+                      peek={12}
                       gap={12}
-                      radius={18}
+                      radius={20}
                       frame={false}
                       effect="tilt"
                       indicator="dots"

@@ -144,21 +144,21 @@ export default function PlansModal({
                 gap: 14,
               }}
             >
-              <PixelCard variant="blue" theme={cardTheme} radius={18}>
+              <PixelCard variant="default" gap={9} speed={26} pixelSize={2} theme={cardTheme} radius={18}>
                 <div style={{ padding: 18, display: 'flex', flexDirection: 'column', height: '100%', width: '100%', boxSizing: 'border-box' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="badge badge-primary">Básico</span>
+                    <span className="badge badge-neutral">Gratis</span>
                     {!isPro && <span className="badge badge-success">Plan actual</span>}
                   </div>
-                  <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10 }}>Gratis</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, marginTop: 10 }}>Básico</div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                     Todo lo esencial para organizar tu emprendimiento
                   </div>
                   <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: 'var(--text)', flex: 1 }}>
                     <li>Pedidos, inventario y cronograma</li>
                     <li>Cajas de Inversión, Mano de obra y Ganancias</li>
-                    <li>Comprobantes y copia de seguridad</li>
-                    <li>400 KB de respaldo en la nube</li>
+                    <li>Cotización rápida y comprobantes</li>
+                    <li>Temas Claro/Oscuro y 400 KB nube</li>
                   </ul>
                   {isPro ? (
                     <button
@@ -181,11 +181,11 @@ export default function PlansModal({
                 </div>
               </PixelCard>
 
-              <PixelCard variant="yellow" theme={cardTheme} radius={18}>
+              <PixelCard variant="yellow" gap={9} speed={26} pixelSize={2} theme={cardTheme} radius={18}>
                 <div style={{ padding: 18, display: 'flex', flexDirection: 'column', height: '100%', width: '100%', boxSizing: 'border-box' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span className="badge" style={{ background: 'rgba(245, 158, 11, 0.18)', color: '#f59e0b' }}>
-                      👑 Pro · 30 días
+                      👑 Popular
                     </span>
                     {isPro && <span className="badge badge-success">Activo</span>}
                   </div>
@@ -193,13 +193,13 @@ export default function PlansModal({
                     Pro 30 días
                   </div>
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                    Potencia visual, catálogo digital y control completo
+                    Potencia visual, catálogo digital y analítica avanzada
                   </div>
                   <ul style={{ margin: '12px 0', paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7, color: 'var(--text)', flex: 1 }}>
-                    <li>Todo lo incluido en el Plan Básico</li>
-                    <li>Temas Premium y colores personalizados</li>
-                    <li>Catálogo digital con PDF, fotos y QR</li>
-                    <li>Insignia Pro con corona en tu perfil</li>
+                    <li>Temas Básicos, Premium y Custom</li>
+                    <li>Catálogo digital con PDF, fotos y QR 3D</li>
+                    <li>Exportar Balance (Imagen / Excel) y Al por mayor</li>
+                    <li>Bloqueo PIN/Huella + Insignia 👑 Pro</li>
                   </ul>
                   <button
                     type="button"

@@ -53,10 +53,11 @@ export default function CircularGallery({
 
   const isMobile = dims.w < 540
   const cardW = isMobile
-    ? Math.round(Math.min(250, Math.max(185, dims.w * 0.58)))
-    : Math.round(Math.min(285, Math.max(225, dims.w * 0.27)))
+    ? Math.round(Math.min(278, Math.max(210, dims.w * 0.65)))
+    : Math.round(Math.min(355, Math.max(270, dims.w * 0.32)))
   const cardH = Math.round(cardW * 1.34)
-  const step = cardW + gap
+  const effectiveGap = isMobile ? Math.max(gap, 36) : Math.max(gap, 28)
+  const step = cardW + effectiveGap
   const visibleSlotsCount = Math.max(5, Math.ceil(dims.w / step) + 4)
   const halfVisible = Math.floor(visibleSlotsCount / 2)
 
@@ -158,8 +159,8 @@ export default function CircularGallery({
       const curCenter = Math.round(s.scroll / step)
       setCenterSlotState((prev) => (prev === curCenter ? prev : curCenter))
 
-      const halfSpan = dims.w * 0.58
-      const depth = bend === 0 ? 0 : Math.abs(bend) * (isMobile ? 16 : 26)
+      const halfSpan = isMobile ? Math.max(dims.w * 0.95, 340) : dims.w * 0.58
+      const depth = bend === 0 ? 0 : Math.abs(bend) * (isMobile ? 11 : 22)
       const radiusArc = depth > 0 ? (halfSpan * halfSpan + depth * depth) / (2 * depth) : 999999
       const signBend = bend >= 0 ? 1 : -1
 

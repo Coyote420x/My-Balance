@@ -683,6 +683,22 @@
   margin-top: 32px;
 }
 
+.mbl-compare-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.mbl-compare-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.mbl-compare-collapse > div {
+  overflow: hidden;
+}
+
 .mbl-compare-wrap {
   margin-top: 22px;
   border-radius: 20px;
@@ -727,6 +743,22 @@
   justify-content: space-between;
   align-items: center;
   cursor: pointer;
+}
+
+.mbl-faq-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+.mbl-faq-item.is-open .mbl-faq-collapse {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.mbl-faq-collapse > div {
+  overflow: hidden;
 }
 
 .mbl-faq-a {

@@ -123,6 +123,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const [showAllFeatures, setShowAllFeatures] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
   const [installPrompt, setInstallPrompt] = useState(null)
+  const kpiRefs = useRef([])
 
   const currentSim = useMemo(
     () => SIM_PRODUCTS.find((p) => p.id === simId) || SIM_PRODUCTS[0],
@@ -161,12 +162,13 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  // GSAP + ScrollTrigger (anillo de progreso, Strikes en cascada, gráfica SVG, escena fijada pin en PC)
+  // GSAP + ScrollTrigger: Hero timeline, parallax, Strikes + X SVG, PlayStack depth, KPIs count-up, reveals y pin
   useGSAP(
     () => {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       if (reduced) return
 
+      // 1. Anillo de progreso en botón Back-to-Top
       if (ringRef.current) {
         const len = 150
         gsap.set(ringRef.current, { strokeDasharray: len, strokeDashoffset: len })
@@ -182,33 +184,73 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
       }
 
+      // 2. Hero coreografiado al cargar + desvanecimiento sutil al bajar
+      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      heroTl
+        .from('.mbl-hero-sticker', { y: -20, opacity: 0, scale: 0.85, duration: 0.5, stagger: 0.08, ease: 'back.out(1.7)' })
+        .from('.mbl-hero-title', { y: 36, opacity: 0, duration: 0.65 }, '-=0.25')
+        .from('.mbl-hero-sub', { y: 20, opacity: 0, duration: 0.55 }, '-=0.35')
+        .from('.mbl-hero-cta', { y: 16, opacity: 0, duration: 0.45, stagger: 0.08 }, '-=0.3')
+        .from('.mbl-stamp-wrap', { scale: 0.78, opacity: 0, duration: 0.6, ease: 'back.out(1.4)' }, '-=0.45')
+
+      gsap.to('.mbl-hero-grid', {
+        y: -28,
+        opacity: 0.35,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '#hero',
+          start: 'center top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      })
+
+      // 3. Los 5 Strikes + trazado SVG de la X con reversa al subir
       gsap.from('.mbl-strike-card', {
-        y: 34,
+        y: 38,
         opacity: 0,
         scale: 0.94,
-        duration: 0.6,
-        stagger: 0.1,
+        duration: 0.55,
+        stagger: 0.09,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: '.mbl-strikes-grid',
-          start: 'top 82%',
-          once: true,
+          start: 'top 84%',
+          toggleActions: 'play none none reverse',
         },
       })
 
-      gsap.from('.mbl-trade-pill', {
-        y: 20,
-        opacity: 0,
-        duration: 0.45,
-        stagger: 0.04,
+      const xPaths = gsap.utils.toArray('.mbl-strike-x-path')
+      xPaths.forEach((p) => {
+        const len = p.getTotalLength?.() || 40
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len })
+      })
+      gsap.to(xPaths, {
+        strokeDashoffset: 0,
+        duration: 0.5,
+        stagger: 0.09,
         ease: 'power2.out',
         scrollTrigger: {
-          trigger: '.mbl-trades-pile',
-          start: 'top 85%',
-          once: true,
+          trigger: '.mbl-strikes-grid',
+          start: 'top 80%',
+          toggleActions: 'play none none reverse',
         },
       })
 
+      // 4. PlayStack con profundidad real (Modo 01 se encoge/atenúa cuando Modo 02 sube)
+      gsap.to('.mbl-play-card--emerald', {
+        scale: 0.93,
+        opacity: 0.52,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.mbl-play-card--white',
+          start: 'top 85%',
+          end: 'top 25%',
+          scrub: 0.4,
+        },
+      })
+
+      // 5. Tablero: curva SVG con scrub + conteo de los 5 KPIs
       const chartPath = pageRef.current?.querySelector('.mbl-growth-path')
       if (chartPath) {
         const totalLen = chartPath.getTotalLength?.() || 900
@@ -225,7 +267,56 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
       }
 
-      // Escena fijada (pin) solo en escritorio >= 960px
+      const kpiTargets = [420500, 185000, 1480000, 98000, 5]
+      kpiTargets.forEach((targetVal, idx) => {
+        const el = kpiRefs.current[idx]
+        if (!el) return
+        const obj = { val: 0 }
+        gsap.to(obj, {
+          val: targetVal,
+          duration: 1.1,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '.mbl-kpi-row',
+            start: 'top 85%',
+            toggleActions: 'play none none reverse',
+          },
+          onUpdate: () => {
+            const v = Math.round(obj.val)
+            el.textContent = idx === 4 ? `${v} Pedidos` : formatCOP(v)
+          },
+        })
+      })
+
+      // 6. Pila de 14 stickers + revelados editoriales con reversa
+      gsap.from('.mbl-trade-pill', {
+        y: 22,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.035,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.mbl-trades-pile',
+          start: 'top 85%',
+          toggleActions: 'play none none reverse',
+        },
+      })
+
+      gsap.utils.toArray('.mbl-reveal').forEach((el) => {
+        gsap.from(el, {
+          y: 28,
+          opacity: 0,
+          duration: 0.62,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: el,
+            start: 'top 86%',
+            toggleActions: 'play none none reverse',
+          },
+        })
+      })
+
+      // 7. Escena fijada (pin) en PC con foco progresivo
       const mm = gsap.matchMedia()
       mm.add('(min-width: 960px)', () => {
         if (!pinSectionRef.current) return
@@ -415,23 +506,23 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         <div className="mbl-wrap mbl-hero-grid">
           <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
-              <span className="mbl-sticker mbl-sticker--emerald" style={{ transform: 'rotate(-3deg)' }}>
+              <span className="mbl-sticker mbl-sticker--emerald mbl-hero-sticker" style={{ transform: 'rotate(-3deg)' }}>
                 Gratis para empezar
               </span>
-              <span className="mbl-sticker" style={{ transform: 'rotate(2deg)' }}>
+              <span className="mbl-sticker mbl-hero-sticker" style={{ transform: 'rotate(2deg)' }}>
                 Funciona Offline
               </span>
-              <span className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>
+              <span className="mbl-sticker mbl-hero-sticker" style={{ transform: 'rotate(-2deg)' }}>
                 Android · iOS · PC
               </span>
             </div>
 
-            <h1 className="mbl-h1">
+            <h1 className="mbl-h1 mbl-hero-title">
               LLEVA TU NEGOCIO POR LOS{' '}
               <span className="mbl-pill-highlight">NÚMEROS</span>, NO A OJO.
             </h1>
 
-            <p style={{ margin: '22px 0 0', fontSize: 'clamp(16px, 1.9vw, 20px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 660 }}>
+            <p className="mbl-hero-sub" style={{ margin: '22px 0 0', fontSize: 'clamp(16px, 1.9vw, 20px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 660 }}>
               Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
               con código QR en una sola app instalable.
             </p>
@@ -439,7 +530,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 30 }}>
               <button
                 type="button"
-                className="mbl-btn mbl-btn--lg mbl-btn--emerald"
+                className="mbl-btn mbl-btn--lg mbl-btn--emerald mbl-hero-cta"
                 data-cursor="GRATIS"
                 onClick={onOpenRegister}
               >
@@ -447,7 +538,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               </button>
               <button
                 type="button"
-                className="mbl-btn mbl-btn--lg mbl-btn--ghost-light"
+                className="mbl-btn mbl-btn--lg mbl-btn--ghost-light mbl-hero-cta"
                 onClick={onOpenLogin}
               >
                 Iniciar sesión
@@ -497,7 +588,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               <div key={s.num} className={`mbl-strike-card mbl-strike-card--${s.variant}`}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em' }}>STRIKE {s.num}</span>
-                  <span style={{ fontSize: 24, fontWeight: 900, lineHeight: 1 }}>✕</span>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
+                    <path className="mbl-strike-x-path" d="M5 5 L19 19" />
+                    <path className="mbl-strike-x-path" d="M19 5 L5 19" />
+                  </svg>
                 </div>
                 <p style={{ margin: '18px 0 0', fontSize: 15, fontWeight: 700, lineHeight: 1.45 }}>{s.text}</p>
               </div>
@@ -579,10 +673,17 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 { label: 'Ganancias Netas', val: '$ 1.480.000', color: accentTheme },
                 { label: 'Por Cobrar', val: '$ 98.000', color: '#f87171' },
                 { label: 'Pedidos en Cola', val: '5 Pedidos', color: '#e2e8f0' },
-              ].map((k) => (
+              ].map((k, idx) => (
                 <div key={k.label} className="mbl-kpi-tile">
                   <div style={{ fontSize: 11.5, color: '#94a3b8', fontWeight: 700 }}>{k.label}</div>
-                  <div style={{ fontSize: 20, fontWeight: 900, color: k.color, marginTop: 4 }}>{k.val}</div>
+                  <div
+                    ref={(el) => {
+                      kpiRefs.current[idx] = el
+                    }}
+                    style={{ fontSize: 20, fontWeight: 900, color: k.color, marginTop: 4 }}
+                  >
+                    {k.val}
+                  </div>
                 </div>
               ))}
             </div>
@@ -645,7 +746,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             ))}
           </div>
 
-          <div className="mbl-contrast-grid">
+          <div className="mbl-contrast-grid mbl-reveal">
             <div className="mbl-contrast-col mbl-contrast-col--dark">
               <h3 style={{ margin: '0 0 16px', fontSize: 22, fontWeight: 900 }}>Llevarlo en cuaderno o chat</h3>
               <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.9, fontSize: 14.5, color: '#cbd5e1' }}>
@@ -722,6 +823,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           </p>
 
           <div
+            className="mbl-reveal"
             data-cursor="GIRAR"
             style={{
               borderRadius: 26,
@@ -766,7 +868,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             ))}
           </div>
 
-          <div className="mbl-bento-3">
+          <div className="mbl-bento-3 mbl-reveal">
             <div className="mbl-card-solid">
               <strong style={{ fontSize: 18 }}>PIN, huella o reconocimiento facial</strong>
               <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
@@ -808,7 +910,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           <div className="mbl-eyebrow" style={{ color: accentTheme }}>● Planes claros</div>
           <h2 className="mbl-h2">Básico gratis. Pro 30 días cuando quieras escalar.</h2>
 
-          <div className="mbl-plans-grid">
+          <div className="mbl-plans-grid mbl-reveal">
             <div className="mbl-panel-box" style={{ marginTop: 0, display: 'flex', flexDirection: 'column' }}>
               <span className="mbl-sticker" style={{ alignSelf: 'flex-start' }}>Gratis</span>
               <h3 style={{ margin: '14px 0 6px', fontSize: 28, fontWeight: 900 }}>Básico</h3>
@@ -868,28 +970,30 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </button>
           </div>
 
-          {showAllFeatures && (
-            <div className="mbl-compare-wrap">
-              <table className="mbl-compare-table">
-                <thead>
-                  <tr>
-                    <th>Función</th>
-                    <th>Básico</th>
-                    <th style={{ color: accentTheme }}>Pro 30 días</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARE_ROWS.map((r) => (
-                    <tr key={r.feature}>
-                      <td style={{ fontWeight: 700 }}>{r.feature}</td>
-                      <td style={{ color: '#94a3b8' }}>{r.basic}</td>
-                      <td style={{ color: '#34d399', fontWeight: 800 }}>{r.pro}</td>
+          <div className={`mbl-compare-collapse ${showAllFeatures ? 'is-open' : ''}`}>
+            <div>
+              <div className="mbl-compare-wrap">
+                <table className="mbl-compare-table">
+                  <thead>
+                    <tr>
+                      <th>Función</th>
+                      <th>Básico</th>
+                      <th style={{ color: accentTheme }}>Pro 30 días</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {COMPARE_ROWS.map((r) => (
+                      <tr key={r.feature}>
+                        <td style={{ fontWeight: 700 }}>{r.feature}</td>
+                        <td style={{ color: '#94a3b8' }}>{r.basic}</td>
+                        <td style={{ color: '#34d399', fontWeight: 800 }}>{r.pro}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          )}
+          </div>
         </div>
       </section>
 
@@ -904,12 +1008,16 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           {FAQS.map((f, idx) => {
             const isOpen = openFaq === idx
             return (
-              <div key={f.q} className="mbl-faq-item">
+              <div key={f.q} className={`mbl-faq-item ${isOpen ? 'is-open' : ''}`}>
                 <button type="button" className="mbl-faq-q" onClick={() => setOpenFaq(isOpen ? -1 : idx)}>
                   <span>{f.q}</span>
                   <span style={{ fontSize: 20 }}>{isOpen ? '−' : '+'}</span>
                 </button>
-                {isOpen && <div className="mbl-faq-a">{f.a}</div>}
+                <div className="mbl-faq-collapse">
+                  <div>
+                    <div className="mbl-faq-a">{f.a}</div>
+                  </div>
+                </div>
               </div>
             )
           })}

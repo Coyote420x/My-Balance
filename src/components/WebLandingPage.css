@@ -631,6 +631,9 @@
   .mbl-hero-grid {
     grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
   }
+  .mbl-mascot-stage {
+    margin-left: clamp(-140px, -9vw, -50px);
+  }
 }
 
 .mbl-stamp-wrap {

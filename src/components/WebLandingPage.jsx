@@ -912,23 +912,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
           </div>
 
-          {/* Mascota oficial sin fondo + Anillo hueco con degradado, reflejo y tilt 3D al cursor */}
-          <div
-            ref={mascotStageRef}
-            className="mbl-mascot-stage"
-            onPointerMove={(e) => {
-              const el = mascotStageRef.current
-              if (!el || window.innerWidth < 900) return
-              const rect = el.getBoundingClientRect()
-              const nx = (e.clientX - rect.left) / rect.width - 0.5
-              const ny = (e.clientY - rect.top) / rect.height - 0.5
-              el.style.transform = `perspective(1800px) rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 10).toFixed(2)}deg)`
-            }}
-            onPointerLeave={() => {
-              const el = mascotStageRef.current
-              if (el) el.style.transform = 'perspective(1800px) rotateX(0deg) rotateY(0deg)'
-            }}
-          >
+          {/* Mascota oficial sin fondo + Anillo hueco con degradado */}
+          <div ref={mascotStageRef} className="mbl-mascot-stage">
             <div className="mbl-mascot-ring">
               <CircularText
                 text="MY BALANCE • FINANZAS Y PRODUCCIÓN • MY BALANCE • FINANZAS Y PRODUCCIÓN • "

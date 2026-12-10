@@ -127,6 +127,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const [openFaq, setOpenFaq] = useState(0)
   const [legalModal, setLegalModal] = useState(null) // null | 'privacy' | 'terms'
   const [installPrompt, setInstallPrompt] = useState(null)
+  const [preloaderDone, setPreloaderDone] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  )
+  const preloaderRef = useRef(null)
+  const preloaderBarRef = useRef(null)
+  const preloaderPctRef = useRef(null)
 
   const currentSim = useMemo(
     () => SIM_PRODUCTS.find((p) => p.id === simId) || SIM_PRODUCTS[0],
@@ -160,11 +166,64 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  // GSAP + ScrollTrigger: Hero timeline + parallax, Strikes + X SVG, PlayStack depth, KPIs count-up, reveals y pin
+  // Preloader: trazo SVG de MB + barra de carga 0->100% + animación de salida
+  useEffect(() => {
+    if (preloaderDone) return undefined
+    const el = preloaderRef.current
+    const bar = preloaderBarRef.current
+    const pctEl = preloaderPctRef.current
+    if (!el || !bar) {
+      setPreloaderDone(true)
+      return undefined
+    }
+
+    const strokes = el.querySelectorAll('.mbl-logo-stroke')
+    strokes.forEach((p) => {
+      const len = p.getTotalLength?.() || 180
+      gsap.set(p, { strokeDasharray: len, strokeDashoffset: len })
+    })
+
+    const prog = { v: 0 }
+    const tl = gsap.timeline({
+      onComplete: () => setPreloaderDone(true),
+    })
+
+    tl.to(strokes, {
+      strokeDashoffset: 0,
+      duration: 1.05,
+      stagger: 0.15,
+      ease: 'power2.inOut',
+    })
+      .to(
+        prog,
+        {
+          v: 100,
+          duration: 1.15,
+          ease: 'power2.inOut',
+          onUpdate: () => {
+            const val = Math.round(prog.v)
+            bar.style.width = `${val}%`
+            if (pctEl) pctEl.textContent = `Preparando tu experiencia · ${val}%`
+          },
+        },
+        0.15
+      )
+      .to(el, {
+        yPercent: -100,
+        opacity: 0.92,
+        duration: 0.65,
+        ease: 'power3.inOut',
+        delay: 0.12,
+      })
+
+    return () => tl.kill()
+  }, [preloaderDone])
+
+  // GSAP + ScrollTrigger: Hero timeline (tras preloader), parallax, Strikes + X SVG, PlayStack depth, KPIs count-up, reveals y pin
   useGSAP(
     () => {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      if (reduced) return
+      if (reduced || !preloaderDone) return
 
       if (ringRef.current) {
         const len = 150
@@ -183,9 +242,21 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } })
       heroTl
-        .from('.mbl-hero-sticker', { y: -20, opacity: 0, scale: 0.85, duration: 0.5, stagger: 0.08, ease: 'back.out(1.7)' })
-        .from('.mbl-hero-title', { y: 36, opacity: 0, duration: 0.65 }, '-=0.25')
-        .from('.mbl-hero-sub', { y: 20, opacity: 0, duration: 0.55 }, '-=0.35')
+        .from('.mbl-hero-sticker', { y: -22, opacity: 0, scale: 0.82, duration: 0.48, stagger: 0.08, ease: 'back.out(1.7)' })
+        .from(
+          '.mbl-fold-word',
+          {
+            y: 34,
+            opacity: 0,
+            rotateX: -55,
+            filter: 'blur(8px)',
+            duration: 0.6,
+            stagger: 0.055,
+            ease: 'power3.out',
+          },
+          '-=0.22'
+        )
+        .from('.mbl-hero-sub', { y: 22, opacity: 0, filter: 'blur(6px)', duration: 0.55 }, '-=0.3')
         .from('.mbl-hero-cta', { y: 16, opacity: 0, duration: 0.45, stagger: 0.08 }, '-=0.3')
         .from('.mbl-phone-mockup', { y: 28, scale: 0.9, opacity: 0, duration: 0.65, ease: 'back.out(1.3)' }, '-=0.45')
 
@@ -326,8 +397,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
       })
     },
-    { scope: pageRef }
-  )
+      { dependencies: [preloaderDone], scope: pageRef }
+    )
 
   // Anime.js v4 en simulador de las 3 Cajas
   useEffect(() => {
@@ -451,6 +522,38 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
   return (
     <div ref={pageRef} className="mbl">
+      {!preloaderDone && (
+        <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
+          <div className="mbl-preloader__logo">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path
+                className="mbl-logo-stroke"
+                d="M10 48 V16 L22 34 L34 16 V48"
+                stroke="#0eb57d"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                className="mbl-logo-stroke"
+                d="M40 16 H48 C52.5 16 55 18.5 55 23 C55 27 52.5 30 48 31 H40 M40 31 H49 C53.5 31 56 34 56 39 C56 44 53 48 48 48 H40 V16"
+                stroke="#ffffff"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <div className="mbl-preloader__bar-wrap">
+            <div className="mbl-preloader__bar-track">
+              <div ref={preloaderBarRef} className="mbl-preloader__bar-fill" />
+            </div>
+            <div ref={preloaderPctRef} className="mbl-preloader__label mbl-tech-badge">
+              Preparando tu experiencia · 0%
+            </div>
+          </div>
+        </div>
+      )}
       <div ref={cursorRef} className="mbl-cursor" aria-hidden="true" />
 
       {/* CHROME FLOTANTE SUPERIOR */}
@@ -506,9 +609,20 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               </span>
             </div>
 
-            <h1 className="mbl-h1 mbl-hero-title">
-              LLEVA TU NEGOCIO POR LOS{' '}
-              <span className="mbl-pill-highlight">NÚMEROS</span>, NO A OJO.
+            <h1 className="mbl-h1 mbl-hero-title" style={{ perspective: 900 }}>
+              {['LLEVA', 'TU', 'NEGOCIO', 'POR', 'LOS'].map((w) => (
+                <span key={w} className="mbl-fold-word" style={{ marginRight: '0.26em' }}>
+                  {w}
+                </span>
+              ))}
+              <span className="mbl-fold-word mbl-pill-highlight" style={{ marginRight: '0.26em' }}>
+                NÚMEROS
+              </span>
+              {['NO', 'A', 'OJO.'].map((w) => (
+                <span key={w} className="mbl-fold-word" style={{ marginRight: '0.26em' }}>
+                  {w}
+                </span>
+              ))}
             </h1>
 
             <p className="mbl-hero-sub" style={{ margin: '22px 0 0', fontSize: 'clamp(16px, 1.9vw, 20px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 640 }}>

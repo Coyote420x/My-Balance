@@ -318,10 +318,104 @@
   color: #0b0d09;
 }
 
-/* 1. HERO */
+/* Preloader inicial de la Web (MB dibujándose + barra de carga + salida) */
+.mbl-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #0b0d09;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+}
+
+.mbl-preloader__logo {
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28px;
+  background: rgba(14, 181, 125, 0.08);
+  border: 2px solid rgba(14, 181, 125, 0.35);
+  box-shadow: 0 0 42px rgba(14, 181, 125, 0.22);
+}
+
+.mbl-preloader__bar-wrap {
+  width: min(280px, 78vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mbl-preloader__bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.mbl-preloader__bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0eb57d 0%, #34d399 55%, #5b5ce6 100%);
+  box-shadow: 0 0 14px rgba(14, 181, 125, 0.7);
+}
+
+.mbl-preloader__label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+/* Efectos de texto estilo React Bits (GradientText, BlurText, FoldText, TechText) */
+.mbl-gradient-text {
+  background: linear-gradient(120deg, #0eb57d 0%, #6ee7b7 35%, #5b5ce6 70%, #0eb57d 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: mblGradShift 4.5s linear infinite;
+}
+
+@keyframes mblGradShift {
+  to {
+    background-position: 220% center;
+  }
+}
+
+.mbl-tech-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.06em;
+}
+
+.mbl-fold-word {
+  display: inline-block;
+  transform-origin: bottom center;
+  will-change: transform, opacity, filter;
+}
+
+/* 1. HERO a pantalla completa */
+#hero.mbl-surface--dark {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
 .mbl-hero-grid {
-  padding-top: 128px;
-  padding-bottom: 56px;
+  padding-top: 118px;
+  padding-bottom: 42px;
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr;
   gap: 36px;

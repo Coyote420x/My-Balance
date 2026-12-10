@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@800&display=swap');
+
 /* ==========================================================================
    MY BALANCE — WEB LANDING PAGE (Estilo Editorial Neo-Brutalista)
    Solo navegador web · 4 superficies: dark (#0b0d09), mint (#e6fff5), white (#ffffff), emerald (#0eb57d)
@@ -497,10 +499,11 @@
 
 .mbl-h1 {
   margin: 0;
-  font-size: clamp(50px, 7.8vw, 118px);
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(46px, 7.2vw, 108px);
   line-height: 1.18;
-  font-weight: 900;
-  letter-spacing: -0.04em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   text-align: left;
   max-width: 1220px;

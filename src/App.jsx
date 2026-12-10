@@ -255,14 +255,14 @@ export default function App() {
     return <AppIntroSplash onComplete={() => setIntroDone(true)} />
   }
 
-  if (authLoading) {
+  if (authLoading && (isStandaloneApp || webAuthMode)) {
     return <AppLoadingOverlay visible={true} message="Iniciando My Balance..." />
   }
 
   if (!session?.user) {
     if (!isStandaloneApp && !webAuthMode) {
       return (
-        <Suspense fallback={<AppLoadingOverlay visible={true} message="Cargando My Balance..." />}>
+        <Suspense fallback={<div style={{ minHeight: '100dvh', background: '#ffffff' }} />}>
           <WebLandingPage
             onOpenLogin={() => setWebAuthMode('login')}
             onOpenRegister={() => setWebAuthMode('register')}

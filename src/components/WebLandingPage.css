@@ -7,13 +7,13 @@
   --mbl-dark: #0b0d09;
   --mbl-mint: #e6fff5;
   --mbl-white: #ffffff;
-  --mbl-emerald: #0eb57d;
-  --mbl-emerald-dark: #059669;
+  --mbl-emerald: rgb(26, 177, 120);
+  --mbl-emerald-dark: rgb(20, 145, 98);
   --mbl-indigo: #5b5ce6;
   --mbl-ink: #0b0d09;
   --mbl-border: 2px solid #0b0d09;
   --mbl-shadow-dark: 5px 5px 0 #0b0d09;
-  --mbl-shadow-emerald: 5px 5px 0 #0eb57d;
+  --mbl-shadow-emerald: 5px 5px 0 rgb(26, 177, 120);
   position: relative;
   min-height: 100vh;
   background: var(--mbl-dark);
@@ -207,7 +207,7 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: #0eb57d;
+  background: rgb(26, 177, 120);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -234,6 +234,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.mbl-preloader__logo-img {
+  width: clamp(260px, 30vw, 420px);
+  height: auto;
+  object-fit: contain;
+  display: block;
 }
 
 .mbl-preloader__bar-wrap {
@@ -410,6 +417,8 @@
   font-weight: 900;
   letter-spacing: -0.04em;
   text-transform: uppercase;
+  text-align: left;
+  max-width: 960px;
 }
 
 .mbl-h2 {
@@ -1138,17 +1147,15 @@
   z-index: 120;
   pointer-events: none;
   transform: translate3d(-100px, -100px, 0);
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--mbl-emerald);
-  color: #0b0d09;
-  border: 2px solid #0b0d09;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  box-shadow: 2px 2px 0 #0b0d09;
   opacity: 0;
   transition: opacity 0.15s ease;
+}
+
+@media (hover: hover) and (min-width: 901px) {
+  .mbl,
+  .mbl * {
+    cursor: none !important;
+  }
 }
 
 @media (hover: none), (max-width: 900px) {

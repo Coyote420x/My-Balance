@@ -4,7 +4,9 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import mascotImg from '../assets/mascot-mb.png'
+import cursorImg from '../../Imagenes/Cursor.png'
+import logoNoBg from '../../Imagenes/Logo sin fondo.png'
+import mascotImg from '../../Imagenes/Mascota con moneda.png'
 import robotHead1 from '../assets/robot-head-1.png'
 import robotHead2 from '../assets/robot-head-2.png'
 import robotHead3 from '../assets/robot-head-3.png'
@@ -250,11 +252,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         borderRadius: 0,
         duration: 0.55,
         ease: 'power3.out',
-      })
-      .to(el, {
-        opacity: 0,
-        duration: 0.22,
-        ease: 'power1.out',
       })
 
     return () => {
@@ -578,7 +575,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
           <div ref={preloaderCardRef} className="mbl-preloader__card">
             <div className="mbl-preloader__logo">
-              <MBLogoAnimated size={220} />
+              <img src={logoNoBg} alt="My Balance" className="mbl-preloader__logo-img" />
             </div>
             <div className="mbl-preloader__bar-wrap">
               <div className="mbl-preloader__bar-track">
@@ -594,7 +591,9 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           </div>
         </div>
       )}
-      <div ref={cursorRef} className="mbl-cursor" aria-hidden="true" />
+      <div ref={cursorRef} className="mbl-cursor" aria-hidden="true">
+        <img src={cursorImg} alt="" style={{ width: 32, height: 32, objectFit: 'contain', display: 'block' }} />
+      </div>
 
       {/* CHROME FLOTANTE COLAPSABLE AL CENTRO (MY BALANCE -> EXPANDE AL HOVER CON PILLNAV + SPECULARBUTTON) */}
       <header className="mbl-chrome">
@@ -636,8 +635,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               scrollToTarget('#hero')
             }}
           >
-            <span className="mbl-brand-badge">MB</span>
-            <span>MY BALANCE</span>
+            <img src={logoNoBg} alt="My Balance" style={{ height: 32, width: 'auto', display: 'block' }} />
           </a>
 
           <div className="mbl-island__side mbl-island__side--right">
@@ -733,31 +731,37 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, marginTop: 38 }}>
               <SpecularButton
                 className="mbl-hero-cta"
-                color="#0eb57d"
+                radius={999}
+                tint="rgb(26, 177, 120)"
+                tintOpacity={0.95}
+                lineColor="#a7f3d0"
+                baseColor="rgb(20, 145, 98)"
+                textColor="#06150f"
+                autoAnimate
+                followMouse
                 onClick={onOpenRegister}
                 style={{
                   padding: '20px 38px',
                   fontSize: 'clamp(16px, 1.3vw, 20px)',
                   fontWeight: 800,
-                  borderRadius: 999,
-                  color: '#06150f',
-                  background: '#0eb57d',
                 }}
               >
                 CREAR CUENTA GRATIS ↗
               </SpecularButton>
               <SpecularButton
                 className="mbl-hero-cta"
-                color="#94a3b8"
+                radius={999}
+                tint="#1e293b"
+                tintOpacity={0.92}
+                lineColor="#94a3b8"
+                baseColor="#0f172a"
+                textColor="#ffffff"
+                followMouse
                 onClick={onOpenLogin}
                 style={{
                   padding: '20px 36px',
                   fontSize: 'clamp(16px, 1.3vw, 20px)',
                   fontWeight: 700,
-                  borderRadius: 999,
-                  color: '#f8fafc',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.22)',
                 }}
               >
                 Iniciar sesión

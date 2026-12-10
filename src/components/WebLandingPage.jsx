@@ -15,6 +15,7 @@ import CircularGallery from './CircularGallery'
 import CircularText from './CircularText'
 import MBLogoAnimated from './MBLogoAnimated'
 import PixelCard from './PixelCard'
+import ShapeGrid from './ShapeGrid'
 import SpecularButton from './SpecularButton'
 import './WebLandingPage.css'
 
@@ -576,7 +577,17 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     <div ref={pageRef} className="mbl">
       {!preloaderDone && (
         <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
-          <div ref={preloaderCardRef} className="mbl-preloader__card">
+          <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'auto' }}>
+            <ShapeGrid
+              direction="diagonal"
+              speed={0.45}
+              borderColor="rgba(255, 255, 255, 0.22)"
+              squareSize={48}
+              hoverFillColor="rgba(255, 255, 255, 0.28)"
+              hoverTrailAmount={4}
+            />
+          </div>
+          <div ref={preloaderCardRef} className="mbl-preloader__card" style={{ zIndex: 1 }}>
             <div className="mbl-preloader__logo">
               <img src={logoNoBg} alt="My Balance" className="mbl-preloader__logo-img" />
             </div>

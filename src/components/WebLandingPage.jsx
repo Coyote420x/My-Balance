@@ -922,11 +922,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               const rect = el.getBoundingClientRect()
               const nx = (e.clientX - rect.left) / rect.width - 0.5
               const ny = (e.clientY - rect.top) / rect.height - 0.5
-              el.style.transform = `perspective(900px) rotateX(${(-ny * 14).toFixed(2)}deg) rotateY(${(nx * 14).toFixed(2)}deg)`
+              el.style.transform = `perspective(1800px) rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 10).toFixed(2)}deg)`
             }}
             onPointerLeave={() => {
               const el = mascotStageRef.current
-              if (el) el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)'
+              if (el) el.style.transform = 'perspective(1800px) rotateX(0deg) rotateY(0deg)'
             }}
           >
             <div className="mbl-mascot-ring">

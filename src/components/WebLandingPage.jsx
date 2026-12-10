@@ -257,12 +257,14 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         }, 150)
       })
       .to({}, { duration: 0.75 })
-      // Cuerpo aparece ampliándose desde el centro de la cabeza; ambos quedan visibles y suben juntos
+      // Cuerpo aparece ampliándose desde el centro de la cabeza hacia su posición final bajo el cuello
       .add(() => window.clearInterval(frameTimer))
+      .to(robotEl, { y: -56, duration: 0.36, ease: 'power2.out' })
       .fromTo(
         bodyEl,
-        { opacity: 0, scale: 0.15 },
-        { opacity: 1, scale: 1, duration: 0.36, ease: 'back.out(1.4)' }
+        { opacity: 0, scale: 0.15, y: -40 },
+        { opacity: 1, scale: 1, y: 48, duration: 0.38, ease: 'back.out(1.4)' },
+        '<'
       )
       .to([robotEl, bodyEl], { y: '-115vh', duration: 0.78, ease: 'power2.in' }, '+=0.1')
       // Cuando el robot ya está casi saliendo por arriba, empiezan a subir las 3 hojas

@@ -322,7 +322,7 @@
 .mbl-preloader__robot {
   position: fixed;
   inset: 0;
-  z-index: 5;
+  z-index: 7;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +331,7 @@
 }
 
 .mbl-preloader__robot img {
-  width: clamp(140px, 16vw, 210px);
+  width: clamp(132px, 14.5vw, 196px);
   height: auto;
   object-fit: contain;
 }
@@ -344,7 +344,7 @@
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform-origin: center 34%;
+  transform-origin: center 22%;
   pointer-events: none;
 }
 

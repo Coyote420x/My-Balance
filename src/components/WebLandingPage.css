@@ -151,6 +151,10 @@
   gap: 8px;
 }
 
+.mbl-island__side--right .border-glow-card {
+  box-shadow: none !important;
+}
+
 .mbl-brand {
   display: inline-flex;
   align-items: center;

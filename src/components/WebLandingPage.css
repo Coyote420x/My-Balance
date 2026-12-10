@@ -632,7 +632,7 @@
     grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
   }
   .mbl-mascot-stage {
-    margin-left: clamp(-140px, -9vw, -50px);
+    margin-left: clamp(-280px, -18vw, -140px) !important;
   }
 }
 

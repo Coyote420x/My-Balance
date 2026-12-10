@@ -231,28 +231,22 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       },
     })
 
-    // Carga irregular (máximo ~4.4s < 5s)
-    tl.to(prog, { v: 22, duration: 0.65, ease: 'power2.out', onUpdate: updateBar })
-      .to(prog, { v: 24, duration: 0.2, ease: 'none', onUpdate: updateBar })
-      .to(prog, { v: 53, duration: 0.85, ease: 'power3.inOut', onUpdate: updateBar })
-      .to(prog, { v: 76, duration: 0.75, ease: 'power1.out', onUpdate: updateBar })
-      .to(prog, { v: 91, duration: 0.95, ease: 'power2.in', onUpdate: updateBar })
-      .to(prog, { v: 100, duration: 0.75, ease: 'power3.out', onUpdate: updateBar })
-      .to([logoBox, barWrap], { opacity: 0, scale: 0.75, duration: 0.22, ease: 'power2.in' })
-      // Círculo blanco gigante se encoge hasta diminuto y desaparece
+    // Carga regular en 3.5s
+    tl.to(prog, { v: 100, duration: 3.5, ease: 'none', onUpdate: updateBar })
+      .to([logoBox, barWrap], { opacity: 0, scale: 0.75, duration: 0.18, ease: 'power2.in' })
+      // Círculo blanco gigante se encoge rápido hasta diminuto y desaparece sin pausas
       .to(card, {
-        width: 72,
-        height: 72,
-        borderRadius: '50%',
-        duration: 0.62,
-        ease: 'power3.inOut',
+        width: 24,
+        height: 24,
+        opacity: 0,
+        duration: 0.45,
+        ease: 'power3.in',
       })
-      .to(card, { opacity: 0, scale: 0.2, duration: 0.2, ease: 'power2.in' })
-      // Robot cabeza aparece con rebote y guiña el ojo
+      // Robot cabeza aparece enseguida con rebote y guiña el ojo
       .fromTo(
         robotEl,
         { opacity: 0, scale: 0.25 },
-        { opacity: 1, scale: 1, duration: 0.48, ease: 'back.out(2.2)' }
+        { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(2.2)' }
       )
       .add(() => {
         let idx = 0
@@ -260,29 +254,27 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         frameTimer = window.setInterval(() => {
           idx = (idx + 1) % robotFrames.length
           setRobotFrame(robotFrames[idx])
-        }, 160)
+        }, 150)
       })
-      .to({}, { duration: 0.85 })
-      // Aparece el cuerpo completo con alas bien ubicado
+      .to({}, { duration: 0.75 })
+      // Cuerpo aparece ampliándose desde el centro de la cabeza; ambos quedan visibles y suben juntos
       .add(() => window.clearInterval(frameTimer))
-      .to(robotEl, { opacity: 0, duration: 0.14, ease: 'power1.out' })
       .fromTo(
         bodyEl,
-        { opacity: 0, scale: 0.82 },
-        { opacity: 1, scale: 1, duration: 0.34, ease: 'back.out(1.5)' },
-        '<'
+        { opacity: 0, scale: 0.15 },
+        { opacity: 1, scale: 1, duration: 0.36, ease: 'back.out(1.4)' }
       )
-      // Robot sube rápido progresivamente levantando las 3 hojas (verde -> rgb(17,34,59) -> negro)
-      .to(bodyEl, { y: '-115vh', duration: 0.85, ease: 'power2.in' }, '+=0.15')
+      .to([robotEl, bodyEl], { y: '-115vh', duration: 0.78, ease: 'power2.in' }, '+=0.1')
+      // Cuando el robot ya está casi saliendo por arriba, empiezan a subir las 3 hojas
       .to(
         sheets,
         {
           y: '0%',
-          duration: 0.68,
+          duration: 0.65,
           stagger: 0.13,
           ease: 'power2.inOut',
         },
-        '<'
+        '-=0.25'
       )
 
     return () => {
@@ -833,7 +825,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 tint="rgb(26, 177, 120)"
                 tintOpacity={0.95}
                 lineColor="#a7f3d0"
-                baseColor="rgb(20, 145, 98)"
+                baseColor="rgb(26, 177, 120)"
                 textColor="#06150f"
                 autoAnimate
                 followMouse

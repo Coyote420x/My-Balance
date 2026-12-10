@@ -256,8 +256,12 @@
 }
 
 .mbl-preloader__card {
-  width: 150vmax;
-  height: 150vmax;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 220vmax;
+  height: 220vmax;
   background: #ffffff;
   border-radius: 50%;
   display: flex;
@@ -266,9 +270,7 @@
   justify-content: center;
   gap: 54px;
   padding: 24px;
-  position: relative;
   overflow: hidden;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
 }
 
 .mbl-preloader__logo {
@@ -342,6 +344,7 @@
   align-items: center;
   justify-content: center;
   opacity: 0;
+  transform-origin: center 34%;
   pointer-events: none;
 }
 
@@ -582,6 +585,7 @@
   display: inline-block;
   overflow: hidden;
   vertical-align: bottom;
+  padding-right: 0.06em;
 }
 
 .mbl-reveal-word {

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import cursorImg from '../../Imagenes/Cursor.png'
 import logoNoBg from '../../Imagenes/Logo sin fondo.png'
 import mascotImg from '../../Imagenes/Mascota con moneda.png'
+import robotBodyImg from '../../Imagenes/Resto del cuerpo del robot.png'
 import robotHead1 from '../assets/robot-head-1.png'
 import robotHead2 from '../assets/robot-head-2.png'
 import robotHead3 from '../assets/robot-head-3.png'
@@ -146,6 +147,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const preloaderRef = useRef(null)
   const preloaderCardRef = useRef(null)
   const preloaderRobotRef = useRef(null)
+  const preloaderBodyRef = useRef(null)
+  const preloaderSheetsRef = useRef([])
   const preloaderBarRef = useRef(null)
   const preloaderPctRef = useRef(null)
   const [robotFrame, setRobotFrame] = useState(0)
@@ -195,12 +198,14 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     }
   }, [])
 
-  // Preloader: tarjeta blanca (logo MB gigante + barra) sobre fondo verde -> encoge con bordes redondeados -> robot guiñando 1.5s -> degradado a negro -> expande a toda la pantalla
+  // Preloader: carga irregular (<5s) -> círculo blanco gigante se encoge hasta diminuto y desaparece -> robot rebota, guiña, aparece cuerpo con alas y sube rápido levantando 3 hojas (verde, rgb(17,34,59), negro)
   useEffect(() => {
     if (preloaderDone) return undefined
     const el = preloaderRef.current
     const card = preloaderCardRef.current
     const robotEl = preloaderRobotRef.current
+    const bodyEl = preloaderBodyRef.current
+    const sheets = preloaderSheetsRef.current.filter(Boolean)
     const logoBox = el?.querySelector('.mbl-preloader__logo')
     const barWrap = el?.querySelector('.mbl-preloader__bar-wrap')
     const bar = preloaderBarRef.current
@@ -210,9 +215,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       return undefined
     }
 
-    const robotFrames = [0, 1, 2, 1, 0, 1, 2, 0]
+    const robotFrames = [0, 1, 2, 1, 0]
     let frameTimer = 0
     const prog = { v: 0 }
+    const updateBar = () => {
+      const val = Math.round(prog.v)
+      bar.style.width = `${val}%`
+      if (pctEl) pctEl.textContent = `Creando experiencia · ${val}%`
+    }
+
     const tl = gsap.timeline({
       onComplete: () => {
         window.clearInterval(frameTimer)
@@ -220,43 +231,59 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       },
     })
 
-    tl.to(prog, {
-      v: 100,
-      duration: 1.45,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        const val = Math.round(prog.v)
-        bar.style.width = `${val}%`
-        if (pctEl) pctEl.textContent = `Creando experiencia · ${val}%`
-      },
-    })
-      .to([logoBox, barWrap], { opacity: 0, scale: 0.78, duration: 0.24, ease: 'power2.in' })
+    // Carga irregular (máximo ~4.4s < 5s)
+    tl.to(prog, { v: 22, duration: 0.65, ease: 'power2.out', onUpdate: updateBar })
+      .to(prog, { v: 24, duration: 0.2, ease: 'none', onUpdate: updateBar })
+      .to(prog, { v: 53, duration: 0.85, ease: 'power3.inOut', onUpdate: updateBar })
+      .to(prog, { v: 76, duration: 0.75, ease: 'power1.out', onUpdate: updateBar })
+      .to(prog, { v: 91, duration: 0.95, ease: 'power2.in', onUpdate: updateBar })
+      .to(prog, { v: 100, duration: 0.75, ease: 'power3.out', onUpdate: updateBar })
+      .to([logoBox, barWrap], { opacity: 0, scale: 0.75, duration: 0.22, ease: 'power2.in' })
+      // Círculo blanco gigante se encoge hasta diminuto y desaparece
       .to(card, {
-        width: 280,
-        height: 280,
-        borderRadius: 38,
-        duration: 0.52,
+        width: 72,
+        height: 72,
+        borderRadius: '50%',
+        duration: 0.62,
         ease: 'power3.inOut',
       })
+      .to(card, { opacity: 0, scale: 0.2, duration: 0.2, ease: 'power2.in' })
+      // Robot cabeza aparece con rebote y guiña el ojo
+      .fromTo(
+        robotEl,
+        { opacity: 0, scale: 0.25 },
+        { opacity: 1, scale: 1, duration: 0.48, ease: 'back.out(2.2)' }
+      )
       .add(() => {
         let idx = 0
         setRobotFrame(0)
         frameTimer = window.setInterval(() => {
           idx = (idx + 1) % robotFrames.length
           setRobotFrame(robotFrames[idx])
-        }, 180)
+        }, 160)
       })
-      .to(robotEl, { opacity: 1, scale: 1, duration: 0.36, ease: 'back.out(1.6)' })
-      .to({}, { duration: 1.5 })
-      .to(robotEl, { opacity: 0, scale: 0.72, duration: 0.32, ease: 'power2.in' })
-      .to(card, { backgroundColor: '#0b0d09', duration: 0.35, ease: 'power2.inOut' })
-      .to(card, {
-        width: '100vw',
-        height: '100dvh',
-        borderRadius: 0,
-        duration: 0.55,
-        ease: 'power3.out',
-      })
+      .to({}, { duration: 0.85 })
+      // Aparece el cuerpo completo con alas bien ubicado
+      .add(() => window.clearInterval(frameTimer))
+      .to(robotEl, { opacity: 0, duration: 0.14, ease: 'power1.out' })
+      .fromTo(
+        bodyEl,
+        { opacity: 0, scale: 0.82 },
+        { opacity: 1, scale: 1, duration: 0.34, ease: 'back.out(1.5)' },
+        '<'
+      )
+      // Robot sube rápido progresivamente levantando las 3 hojas (verde -> rgb(17,34,59) -> negro)
+      .to(bodyEl, { y: '-115vh', duration: 0.85, ease: 'power2.in' }, '+=0.15')
+      .to(
+        sheets,
+        {
+          y: '0%',
+          duration: 0.68,
+          stagger: 0.13,
+          ease: 'power2.inOut',
+        },
+        '<'
+      )
 
     return () => {
       window.clearInterval(frameTimer)
@@ -601,10 +628,31 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 Creando experiencia · 0%
               </div>
             </div>
-            <div ref={preloaderRobotRef} className="mbl-preloader__robot" aria-hidden="true">
-              <img src={robotImages[robotFrame] || robotHead1} alt="" />
-            </div>
           </div>
+
+          <div ref={preloaderRobotRef} className="mbl-preloader__robot" aria-hidden="true">
+            <img src={robotImages[robotFrame] || robotHead1} alt="" />
+          </div>
+
+          <div ref={preloaderBodyRef} className="mbl-preloader__body" aria-hidden="true">
+            <img src={robotBodyImg} alt="" />
+          </div>
+
+          {[
+            'rgb(26, 177, 120)',
+            'rgb(17, 34, 59)',
+            '#0b0d09',
+          ].map((bg, i) => (
+            <div
+              key={bg}
+              ref={(node) => {
+                preloaderSheetsRef.current[i] = node
+              }}
+              className="mbl-preloader__sheet"
+              style={{ background: bg, zIndex: 10 + i }}
+              aria-hidden="true"
+            />
+          ))}
         </div>
       )}
       <div ref={cursorRef} className="mbl-cursor" aria-hidden="true">

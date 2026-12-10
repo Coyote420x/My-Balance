@@ -137,7 +137,7 @@ export async function syncPublicCatalog({ user, companyName, phone, productsList
     }
   }
 
-  if (supabase && navigator.onLine && user?.id && !String(user.id).startsWith('local-')) {
+  if (supabase && user?.id && !String(user.id).startsWith('local-')) {
     try {
       const { error } = await supabase
         .from('public_catalogs')
@@ -155,7 +155,7 @@ export async function fetchPublicCatalog(slug) {
   const cleanSlug = String(slug || '').trim()
   if (!cleanSlug) return null
 
-  if (supabase && navigator.onLine) {
+  if (supabase) {
     try {
       const { data, error } = await supabase
         .from('public_catalogs')

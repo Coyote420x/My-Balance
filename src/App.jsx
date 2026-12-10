@@ -16,6 +16,7 @@ import ScreenEdgeFlash from './components/ScreenEdgeFlash'
 import StepperInput from './components/StepperInput'
 import { getAppLockConfig } from './lib/appLock'
 import { isProAvatarSrc } from './lib/avatars'
+import { syncPublicCatalog } from './lib/catalog'
 import { DEFAULT_WORK_SCHEDULE, INITIAL_STATE, UNIT_OPTIONS } from './lib/defaults'
 import { generateCustomReference, vibrateSoft } from './lib/haptics'
 import { suctionClose } from './lib/modalSuction'
@@ -760,6 +761,7 @@ function Dashboard({ user, onSignOut }) {
 
   // Form movimiento financiero manual
   const [txType, setTxType] = useState('egreso')
+  const [txAbonoOrderId, setTxAbonoOrderId] = useState('')
   const [txBucket, setTxBucket] = useState('inversion')
   const [txMethod, setTxMethod] = useState('transferencia')
   const [txAmount, setTxAmount] = useState('')
@@ -1061,6 +1063,23 @@ function Dashboard({ user, onSignOut }) {
       pendingSync: true,
     }
   }
+
+  // Sincronizar catálogo público automáticamente con Supabase cuando cambian productos/imágenes
+  useEffect(() => {
+    if (!user?.id || String(user.id).startsWith('local-')) return
+    const timer = setTimeout(() => {
+      syncPublicCatalog({
+        user,
+        companyName: user.user_metadata?.company_name || 'My Balance',
+        phone: user.user_metadata?.phone_number || user.phone || '',
+        productsList: Object.values(state.products || {}),
+        catalogImages: state.catalogImages || {},
+        hiddenIds: state.catalogHidden || {},
+        themeColor: state.theme?.primary || '#4f46e5',
+      }).catch(() => {})
+    }, 900)
+    return () => clearTimeout(timer)
+  }, [user, state.products, state.catalogImages, state.catalogHidden, state.theme?.primary])
 
   // Auto-expirar Plan Pro al cumplirse los 30 días
   useEffect(() => {
@@ -1529,7 +1548,55 @@ function Dashboard({ user, onSignOut }) {
     e.preventDefault()
     vibrateSoft(10)
     const amount = Number(txAmount)
-    if (!amount || !txDesc.trim()) return
+    if (!amount) return
+
+    if (txType === 'abono') {
+      const targetOrder = activeOrders.find((o) => o.id === txAbonoOrderId)
+      if (!targetOrder) {
+        notify('Selecciona la persona que realiza el abono')
+        return
+      }
+      const concept = `Abono · ${targetOrder.clientName} (${targetOrder.productName})`
+      const ref = generateCustomReference(concept)
+      const newTx = {
+        id: ref,
+        reference: ref,
+        date: new Date().toISOString(),
+        type: 'ingreso',
+        bucket: txBucket,
+        kind: 'Abono',
+        unified: true,
+        method: txMethod,
+        amount,
+        title: concept,
+        desc: concept,
+        orderId: targetOrder.id,
+      }
+      setState((prev) => ({
+        ...prev,
+        transactions: [newTx, ...prev.transactions],
+        orders: (prev.orders || []).map((o) => {
+          if (o.id !== targetOrder.id) return o
+          const prevDeposit = Number(o.deposit) || 0
+          const prevRemaining =
+            o.remainingAmount != null
+              ? Number(o.remainingAmount)
+              : Math.max(0, (Number(o.totalPrice) || 0) - prevDeposit)
+          return {
+            ...o,
+            deposit: prevDeposit + amount,
+            remainingAmount: Math.max(0, prevRemaining - amount),
+          }
+        }),
+        pendingSync: true,
+      }))
+      setTxAmount('')
+      setTxAbonoOrderId('')
+      notify(`Abono de ${formatCOP(amount)} registrado a ${targetOrder.clientName}`)
+      return
+    }
+
+    if (!txDesc.trim()) return
     const ref = generateCustomReference(txDesc.trim())
     const newTx = {
       id: ref,
@@ -3216,6 +3283,7 @@ function Dashboard({ user, onSignOut }) {
                   {[
                     { id: 'egreso', label: 'Egreso' },
                     { id: 'ingreso', label: 'Ingreso' },
+                    { id: 'abono', label: 'Abono' },
                   ].map((t) => (
                     <button
                       key={t.id}
@@ -3279,13 +3347,86 @@ function Dashboard({ user, onSignOut }) {
                   onChange={setTxAmount}
                   required
                 />
-                <label className="label">Concepto</label>
-                <input
-                  className="input"
-                  value={txDesc}
-                  onChange={(e) => setTxDesc(e.target.value)}
-                  required
-                />
+                {txType === 'abono' ? (
+                  <>
+                    <label className="label">Persona con pedido en curso</label>
+                    <div
+                      style={{
+                        border: '1px solid var(--border)',
+                        borderRadius: 12,
+                        background: 'var(--surface-sub)',
+                        padding: 8,
+                        maxHeight: 170,
+                        overflowY: 'auto',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      {activeOrders.length === 0 ? (
+                        <div className="muted" style={{ fontSize: 12, padding: '8px 6px', textAlign: 'center' }}>
+                          No hay pedidos activos en curso.
+                        </div>
+                      ) : (
+                        activeOrders.map((o) => {
+                          const rem =
+                            o.remainingAmount != null
+                              ? Number(o.remainingAmount)
+                              : Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.deposit) || 0))
+                          const selected = txAbonoOrderId === o.id
+                          return (
+                            <button
+                              key={o.id}
+                              type="button"
+                              onClick={() => {
+                                vibrateSoft(6)
+                                setTxAbonoOrderId(o.id)
+                              }}
+                              style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                padding: '8px 10px',
+                                borderRadius: 10,
+                                border: selected
+                                  ? '1.5px solid var(--primary)'
+                                  : '1px solid var(--border)',
+                                background: selected ? 'var(--primary-soft)' : 'var(--card)',
+                                color: 'var(--text)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {o.clientName}
+                                </div>
+                                <div className="muted" style={{ fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {o.productName}
+                                </div>
+                              </div>
+                              <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--primary)', flexShrink: 0 }}>
+                                Debe {formatCOP(rem)}
+                              </span>
+                            </button>
+                          )
+                        })
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <label className="label">Concepto</label>
+                    <input
+                      className="input"
+                      value={txDesc}
+                      onChange={(e) => setTxDesc(e.target.value)}
+                      required
+                    />
+                  </>
+                )}
                 <button className="btn btn-primary" style={{ marginTop: 12, width: '100%' }} type="submit">
                   Guardar movimiento
                 </button>

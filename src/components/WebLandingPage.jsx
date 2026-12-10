@@ -725,39 +725,55 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               ))}
             </h1>
 
-            <p className="mbl-hero-sub" style={{ margin: '22px 0 0', fontSize: 'clamp(16px, 1.9vw, 20px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 640 }}>
+            <p className="mbl-hero-sub" style={{ margin: '28px 0 0', fontSize: 'clamp(19px, 2.3vw, 28px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 760 }}>
               Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
               con código QR en una sola app instalable.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 30 }}>
-              <button
-                type="button"
-                className="mbl-btn mbl-btn--lg mbl-btn--emerald mbl-hero-cta"
-                data-cursor="GRATIS"
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, marginTop: 38 }}>
+              <SpecularButton
+                className="mbl-hero-cta"
+                color="#0eb57d"
                 onClick={onOpenRegister}
+                style={{
+                  padding: '20px 38px',
+                  fontSize: 'clamp(16px, 1.3vw, 20px)',
+                  fontWeight: 800,
+                  borderRadius: 999,
+                  color: '#06150f',
+                  background: '#0eb57d',
+                }}
               >
-                <span>CREAR CUENTA GRATIS ↗</span>
-              </button>
-              <button
-                type="button"
-                className="mbl-btn mbl-btn--lg mbl-btn--ghost-light mbl-hero-cta"
+                CREAR CUENTA GRATIS ↗
+              </SpecularButton>
+              <SpecularButton
+                className="mbl-hero-cta"
+                color="#94a3b8"
                 onClick={onOpenLogin}
+                style={{
+                  padding: '20px 36px',
+                  fontSize: 'clamp(16px, 1.3vw, 20px)',
+                  fontWeight: 700,
+                  borderRadius: 999,
+                  color: '#f8fafc',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                }}
               >
                 Iniciar sesión
-              </button>
+              </SpecularButton>
             </div>
           </div>
 
-          {/* Mascota oficial sin fondo + Anillo hueco grueso y más pequeño con CircularText */}
+          {/* Mascota oficial sin fondo + Anillo hueco grueso 50% más grande con CircularText */}
           <div className="mbl-mascot-stage">
             <div className="mbl-mascot-ring">
               <CircularText
                 text="MY BALANCE • FINANZAS Y PRODUCCIÓN • "
                 spinDuration={18}
                 hoverDuration={5}
-                size={295}
-                fontSize={12.5}
+                size={440}
+                fontSize={17}
                 color="#0b0d09"
                 style={{ width: '100%', height: '100%' }}
               />

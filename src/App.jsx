@@ -251,7 +251,7 @@ export default function App() {
     )
   }
 
-  if (!introDone) {
+  if (!introDone && (isStandaloneApp || webAuthMode || session?.user)) {
     return <AppIntroSplash onComplete={() => setIntroDone(true)} />
   }
 

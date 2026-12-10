@@ -672,7 +672,9 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               scrollToTarget('#hero')
             }}
           >
-            <img src={logoNoBg} alt="My Balance" style={{ height: 32, width: 'auto', display: 'block' }} />
+            <span className="mbl-brand-circle">
+              <img src={logoNoBg} alt="My Balance" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+            </span>
           </a>
 
           <div className="mbl-island__side mbl-island__side--right">

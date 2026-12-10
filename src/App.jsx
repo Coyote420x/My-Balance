@@ -3351,6 +3351,8 @@ function Dashboard({ user, onSignOut }) {
                   <>
                     <label className="label">Persona con pedido en curso</label>
                     <div
+                      data-lenis-prevent
+                      onWheel={(e) => e.stopPropagation()}
                       style={{
                         border: '1px solid var(--border)',
                         borderRadius: 12,

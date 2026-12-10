@@ -1577,15 +1577,10 @@ function Dashboard({ user, onSignOut }) {
         transactions: [newTx, ...prev.transactions],
         orders: (prev.orders || []).map((o) => {
           if (o.id !== targetOrder.id) return o
-          const prevDeposit = Number(o.deposit) || 0
-          const prevRemaining =
-            o.remainingAmount != null
-              ? Number(o.remainingAmount)
-              : Math.max(0, (Number(o.totalPrice) || 0) - prevDeposit)
+          const prevPaid = Number(o.paidAmount) || 0
           return {
             ...o,
-            deposit: prevDeposit + amount,
-            remainingAmount: Math.max(0, prevRemaining - amount),
+            paidAmount: prevPaid + amount,
           }
         }),
         pendingSync: true,
@@ -3365,17 +3360,16 @@ function Dashboard({ user, onSignOut }) {
                         gap: 6,
                       }}
                     >
-                      {activeOrders.length === 0 ? (
+                      {activeOrders.filter((o) => Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.paidAmount) || 0)) > 0).length === 0 ? (
                         <div className="muted" style={{ fontSize: 12, padding: '8px 6px', textAlign: 'center' }}>
-                          No hay pedidos activos en curso.
+                          No hay pedidos con saldo pendiente por cobrar.
                         </div>
                       ) : (
-                        activeOrders.map((o) => {
-                          const rem =
-                            o.remainingAmount != null
-                              ? Number(o.remainingAmount)
-                              : Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.deposit) || 0))
-                          const selected = txAbonoOrderId === o.id
+                        activeOrders
+                          .filter((o) => Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.paidAmount) || 0)) > 0)
+                          .map((o) => {
+                            const rem = Math.max(0, (Number(o.totalPrice) || 0) - (Number(o.paidAmount) || 0))
+                            const selected = txAbonoOrderId === o.id
                           return (
                             <button
                               key={o.id}

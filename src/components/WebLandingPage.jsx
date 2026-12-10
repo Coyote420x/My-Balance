@@ -836,12 +836,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               </span>
             </h1>
 
-            <p className="mbl-hero-sub" style={{ margin: '24px 0 0', fontSize: 'clamp(15px, 1.35vw, 19px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 580 }}>
+            <p className="mbl-hero-sub" style={{ margin: '28px 0 0', fontSize: 'clamp(18px, 1.75vw, 24px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 720 }}>
               Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
               con código QR en una sola app instalable.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, marginTop: 38 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 42 }}>
               <SpecularButton
                 className="mbl-hero-cta"
                 radius={999}
@@ -854,8 +854,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 followMouse
                 onClick={onOpenRegister}
                 style={{
-                  padding: '20px 38px',
-                  fontSize: 'clamp(16px, 1.3vw, 20px)',
+                  padding: '24px 46px',
+                  fontSize: 'clamp(18px, 1.6vw, 25px)',
                   fontWeight: 800,
                 }}
               >
@@ -872,8 +872,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 followMouse
                 onClick={onOpenLogin}
                 style={{
-                  padding: '20px 36px',
-                  fontSize: 'clamp(16px, 1.3vw, 20px)',
+                  padding: '24px 44px',
+                  fontSize: 'clamp(18px, 1.6vw, 25px)',
                   fontWeight: 700,
                 }}
               >

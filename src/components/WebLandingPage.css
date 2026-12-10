@@ -493,13 +493,13 @@
 
 .mbl-h1 {
   margin: 0;
-  font-size: clamp(40px, 6.2vw, 92px);
+  font-size: clamp(50px, 7.8vw, 118px);
   line-height: 1.18;
   font-weight: 900;
   letter-spacing: -0.04em;
   text-transform: uppercase;
   text-align: left;
-  max-width: 1040px;
+  max-width: 1220px;
 }
 
 .mbl-hero-line {

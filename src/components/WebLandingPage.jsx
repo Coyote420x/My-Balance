@@ -2,13 +2,18 @@ import { useGSAP } from '@gsap/react'
 import { animate, stagger } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useLenis } from 'lenis/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import mascotImg from '../assets/mascot-mb.png'
+import robotHead1 from '../assets/robot-head-1.png'
+import robotHead2 from '../assets/robot-head-2.png'
+import robotHead3 from '../assets/robot-head-3.png'
 import { formatCOP } from '../lib/storage'
 import CircularGallery from './CircularGallery'
 import CircularText from './CircularText'
 import MBLogoAnimated from './MBLogoAnimated'
 import PixelCard from './PixelCard'
+import SpecularButton from './SpecularButton'
 import './WebLandingPage.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -134,8 +139,23 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
   const preloaderRef = useRef(null)
+  const preloaderCardRef = useRef(null)
+  const preloaderRobotRef = useRef(null)
   const preloaderBarRef = useRef(null)
   const preloaderPctRef = useRef(null)
+  const [robotFrame, setRobotFrame] = useState(0)
+  const [navOpen, setNavOpen] = useState(false)
+  const lenis = useLenis(() => ScrollTrigger.update())
+
+  const scrollToTarget = (target) => {
+    if (lenis) {
+      lenis.scrollTo(target, { duration: 1.1 })
+    } else if (typeof target === 'number') {
+      window.scrollTo({ top: target, behavior: 'smooth' })
+    } else {
+      document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
 
   const currentSim = useMemo(
     () => SIM_PRODUCTS.find((p) => p.id === simId) || SIM_PRODUCTS[0],
@@ -169,22 +189,29 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  // Preloader: fondo blanco -> logo/barra grandes -> encoger -> volverse negro -> expandir a toda la pantalla
+  // Preloader: tarjeta blanca (logo MB gigante + barra) sobre fondo verde -> encoge con bordes redondeados -> robot guiñando 1.5s -> degradado a negro -> expande a toda la pantalla
   useEffect(() => {
     if (preloaderDone) return undefined
     const el = preloaderRef.current
+    const card = preloaderCardRef.current
+    const robotEl = preloaderRobotRef.current
     const logoBox = el?.querySelector('.mbl-preloader__logo')
     const barWrap = el?.querySelector('.mbl-preloader__bar-wrap')
     const bar = preloaderBarRef.current
     const pctEl = preloaderPctRef.current
-    if (!el || !bar || !logoBox) {
+    if (!el || !card || !bar || !logoBox) {
       setPreloaderDone(true)
       return undefined
     }
 
+    const robotFrames = [0, 1, 2, 1, 0, 1, 2, 0]
+    let frameTimer = 0
     const prog = { v: 0 }
     const tl = gsap.timeline({
-      onComplete: () => setPreloaderDone(true),
+      onComplete: () => {
+        window.clearInterval(frameTimer)
+        setPreloaderDone(true)
+      },
     })
 
     tl.to(prog, {
@@ -197,18 +224,31 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         if (pctEl) pctEl.textContent = `Creando experiencia · ${val}%`
       },
     })
-      .to([logoBox, barWrap], { opacity: 0, scale: 0.75, duration: 0.25, ease: 'power2.in' })
-      .to(el, {
-        scale: 0.14,
-        borderRadius: '36px',
-        duration: 0.48,
-        ease: 'power3.in',
+      .to([logoBox, barWrap], { opacity: 0, scale: 0.78, duration: 0.24, ease: 'power2.in' })
+      .to(card, {
+        width: 280,
+        height: 280,
+        borderRadius: 38,
+        duration: 0.52,
+        ease: 'power3.inOut',
       })
-      .set(el, { backgroundColor: '#0b0d09' })
-      .to(el, {
-        scale: 1,
-        borderRadius: '0px',
-        duration: 0.5,
+      .add(() => {
+        let idx = 0
+        setRobotFrame(0)
+        frameTimer = window.setInterval(() => {
+          idx = (idx + 1) % robotFrames.length
+          setRobotFrame(robotFrames[idx])
+        }, 180)
+      })
+      .to(robotEl, { opacity: 1, scale: 1, duration: 0.36, ease: 'back.out(1.6)' })
+      .to({}, { duration: 1.5 })
+      .to(robotEl, { opacity: 0, scale: 0.72, duration: 0.32, ease: 'power2.in' })
+      .to(card, { backgroundColor: '#0b0d09', duration: 0.35, ease: 'power2.inOut' })
+      .to(card, {
+        width: '100vw',
+        height: '100dvh',
+        borderRadius: 0,
+        duration: 0.55,
         ease: 'power3.out',
       })
       .to(el, {
@@ -217,7 +257,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         ease: 'power1.out',
       })
 
-    return () => tl.kill()
+    return () => {
+      window.clearInterval(frameTimer)
+      tl.kill()
+    }
   }, [preloaderDone])
 
   // GSAP + ScrollTrigger: Hero timeline (tras preloader), parallax, Strikes + X SVG, PlayStack depth, KPIs count-up, reveals y pin
@@ -527,58 +570,122 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     setInstallPrompt(null)
   }
 
+  const robotImages = [robotHead1, robotHead2, robotHead3]
+
   return (
     <div ref={pageRef} className="mbl">
       {!preloaderDone && (
         <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
-          <div className="mbl-preloader__logo">
-            <MBLogoAnimated size={168} />
-          </div>
-          <div className="mbl-preloader__bar-wrap">
-            <div className="mbl-preloader__bar-track">
-              <div ref={preloaderBarRef} className="mbl-preloader__bar-fill" />
+          <div ref={preloaderCardRef} className="mbl-preloader__card">
+            <div className="mbl-preloader__logo">
+              <MBLogoAnimated size={220} />
             </div>
-            <div ref={preloaderPctRef} className="mbl-preloader__label mbl-tech-badge">
-              Preparando tu experiencia · 0%
+            <div className="mbl-preloader__bar-wrap">
+              <div className="mbl-preloader__bar-track">
+                <div ref={preloaderBarRef} className="mbl-preloader__bar-fill" />
+              </div>
+              <div ref={preloaderPctRef} className="mbl-preloader__label mbl-tech-badge">
+                Creando experiencia · 0%
+              </div>
+            </div>
+            <div ref={preloaderRobotRef} className="mbl-preloader__robot" aria-hidden="true">
+              <img src={robotImages[robotFrame] || robotHead1} alt="" />
             </div>
           </div>
         </div>
       )}
       <div ref={cursorRef} className="mbl-cursor" aria-hidden="true" />
 
-      {/* CHROME FLOTANTE SUPERIOR */}
+      {/* CHROME FLOTANTE COLAPSABLE AL CENTRO (MY BALANCE -> EXPANDE AL HOVER CON PILLNAV + SPECULARBUTTON) */}
       <header className="mbl-chrome">
-        <div className="mbl-island">
-          <a href="#hero" className="mbl-brand" data-cursor="INICIO">
+        <div
+          className={`mbl-island ${navOpen ? 'is-open' : ''}`}
+          onClick={() => setNavOpen((o) => !o)}
+        >
+          <div className="mbl-island__side mbl-island__side--left">
+            <nav className="mbl-pillnav" aria-label="Navegación principal">
+              {[
+                { href: '#strikes', label: 'Problemas' },
+                { href: '#como-funciona', label: 'Cómo funciona' },
+                { href: '#tablero', label: '3 Cajas' },
+                { href: '#catalogo', label: 'Catálogo 3D' },
+                { href: '#planes', label: 'Planes' },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="mbl-pillnav__item"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    scrollToTarget(link.href)
+                  }}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+
+          <a
+            href="#hero"
+            className="mbl-brand"
+            data-cursor="INICIO"
+            onClick={(e) => {
+              e.preventDefault()
+              scrollToTarget('#hero')
+            }}
+          >
             <span className="mbl-brand-badge">MB</span>
             <span>MY BALANCE</span>
           </a>
 
-          <nav className="mbl-nav-links" aria-label="Navegación principal">
-            <a href="#strikes">Problemas</a>
-            <a href="#como-funciona">Cómo funciona</a>
-            <a href="#tablero">3 Cajas</a>
-            <a href="#catalogo">Catálogo 3D</a>
-            <a href="#planes">Planes</a>
-          </nav>
-
-          <div className="mbl-nav-actions">
+          <div className="mbl-island__side mbl-island__side--right">
             {installPrompt && (
-              <button type="button" className="mbl-btn mbl-btn--sm mbl-btn--ghost-light" onClick={handleInstallApp}>
-                Instalar App
+              <button
+                type="button"
+                className="mbl-btn mbl-btn--sm mbl-btn--ghost-light"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleInstallApp()
+                }}
+              >
+                Instalar
               </button>
             )}
-            <button type="button" className="mbl-btn mbl-btn--sm mbl-btn--ghost-light" onClick={onOpenLogin}>
-              Iniciar sesión
-            </button>
-            <button
-              type="button"
-              className="mbl-btn mbl-btn--sm mbl-btn--emerald"
-              data-cursor="GRATIS"
-              onClick={onOpenRegister}
+            <SpecularButton
+              radius={999}
+              tint="#1e293b"
+              tintOpacity={0.92}
+              lineColor="#94a3b8"
+              baseColor="#0f172a"
+              textColor="#ffffff"
+              followMouse
+              style={{ padding: '7px 14px', fontSize: 12.5, fontWeight: 700 }}
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpenLogin()
+              }}
             >
-              <span>Crear cuenta ↗</span>
-            </button>
+              Iniciar sesión
+            </SpecularButton>
+            <SpecularButton
+              radius={999}
+              tint="#0EB57D"
+              tintOpacity={0.95}
+              lineColor="#a7f3d0"
+              baseColor="#059669"
+              textColor="#ffffff"
+              autoAnimate
+              followMouse
+              style={{ padding: '7px 15px', fontSize: 12.5, fontWeight: 800 }}
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpenRegister()
+              }}
+            >
+              Crear cuenta
+            </SpecularButton>
           </div>
         </div>
       </header>
@@ -642,15 +749,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
           </div>
 
-          {/* Mascota oficial sin fondo + Anillo hueco con CircularText de React Bits detrás */}
+          {/* Mascota oficial sin fondo + Anillo hueco grueso y más pequeño con CircularText */}
           <div className="mbl-mascot-stage">
             <div className="mbl-mascot-ring">
               <CircularText
                 text="MY BALANCE • FINANZAS Y PRODUCCIÓN • "
                 spinDuration={18}
                 hoverDuration={5}
-                size={360}
-                fontSize={14}
+                size={295}
+                fontSize={12.5}
                 color="#0b0d09"
                 style={{ width: '100%', height: '100%' }}
               />
@@ -1224,7 +1331,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         className="mbl-back-top"
         aria-label="Volver arriba"
         data-cursor="SUBIR"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        onClick={() => scrollToTarget(0)}
       >
         <svg className="mbl-ring" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
           <circle cx="27" cy="27" r="24" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="3" />

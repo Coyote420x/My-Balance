@@ -129,8 +129,8 @@ function OtpBoxes({ value, onChange }) {
   )
 }
 
-export default function AuthScreen({ onOfflineAuth }) {
-  const [mode, setMode] = useState('login') // 'login' | 'register' | 'forgot'
+export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBackToLanding }) {
+  const [mode, setMode] = useState(initialMode || 'login') // 'login' | 'register' | 'forgot'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -458,6 +458,16 @@ export default function AuthScreen({ onOfflineAuth }) {
     <div className="auth-wrap">
       <AppLoadingOverlay visible={loading} message={loadingMessage} />
       <div className="auth-card">
+        {onBackToLanding && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            style={{ marginBottom: 12 }}
+            onClick={onBackToLanding}
+          >
+            ← Volver a la página
+          </button>
+        )}
         <div className="auth-header">
           <img src="/logo.png" alt="My Balance" className="auth-logo" />
           <h1 className="auth-title">My Balance</h1>

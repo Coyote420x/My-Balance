@@ -50,6 +50,7 @@ const QuoteModal = lazy(() => import('./components/QuoteModal'))
 const CatalogModal = lazy(() => import('./components/CatalogModal'))
 const SettingsView = lazy(() => import('./components/SettingsView'))
 const SpotlightTutorial = lazy(() => import('./components/SpotlightTutorial'))
+const WebLandingPage = lazy(() => import('./components/WebLandingPage'))
 
 gsap.registerPlugin(useGSAP)
 
@@ -127,6 +128,10 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true)
   const [appUnlocked, setAppUnlocked] = useState(false)
   const [introDone, setIntroDone] = useState(false)
+  const [webAuthMode, setWebAuthMode] = useState(null) // null = landing web | 'login' | 'register'
+  const isStandaloneApp =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true)
   const [farewellName, setFarewellName] = useState(null)
   const [mustResetPwd, setMustResetPwd] = useState(() => {
     try {
@@ -249,9 +254,23 @@ export default function App() {
   }
 
   if (!session?.user) {
+    if (!isStandaloneApp && !webAuthMode) {
+      return (
+        <Suspense fallback={<AppLoadingOverlay visible={true} message="Cargando My Balance..." />}>
+          <WebLandingPage
+            onOpenLogin={() => setWebAuthMode('login')}
+            onOpenRegister={() => setWebAuthMode('register')}
+          />
+        </Suspense>
+      )
+    }
     return (
       <Suspense fallback={<AppLoadingOverlay visible={true} message="Cargando acceso..." />}>
-        <AuthScreen onOfflineAuth={(u) => setSession({ user: u })} />
+        <AuthScreen
+          initialMode={webAuthMode || 'login'}
+          onBackToLanding={!isStandaloneApp ? () => setWebAuthMode(null) : undefined}
+          onOfflineAuth={(u) => setSession({ user: u })}
+        />
       </Suspense>
     )
   }

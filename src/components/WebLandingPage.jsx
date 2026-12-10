@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatCOP } from '../lib/storage'
 import CircularGallery from './CircularGallery'
+import MBLogoAnimated from './MBLogoAnimated'
 import PixelCard from './PixelCard'
 import './WebLandingPage.css'
 
@@ -166,55 +167,53 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  // Preloader: trazo SVG de MB + barra de carga 0->100% + animación de salida
+  // Preloader: logo original MB dibujándose + barra de carga 0->100% + salida tipo Netflix (zoom hacia pantalla hasta desvanecer)
   useEffect(() => {
     if (preloaderDone) return undefined
     const el = preloaderRef.current
+    const logoBox = el?.querySelector('.mbl-preloader__logo')
+    const barWrap = el?.querySelector('.mbl-preloader__bar-wrap')
     const bar = preloaderBarRef.current
     const pctEl = preloaderPctRef.current
-    if (!el || !bar) {
+    if (!el || !bar || !logoBox) {
       setPreloaderDone(true)
       return undefined
     }
-
-    const strokes = el.querySelectorAll('.mbl-logo-stroke')
-    strokes.forEach((p) => {
-      const len = p.getTotalLength?.() || 180
-      gsap.set(p, { strokeDasharray: len, strokeDashoffset: len })
-    })
 
     const prog = { v: 0 }
     const tl = gsap.timeline({
       onComplete: () => setPreloaderDone(true),
     })
 
-    tl.to(strokes, {
-      strokeDashoffset: 0,
-      duration: 1.05,
-      stagger: 0.15,
+    tl.to(prog, {
+      v: 100,
+      duration: 1.45,
       ease: 'power2.inOut',
+      onUpdate: () => {
+        const val = Math.round(prog.v)
+        bar.style.width = `${val}%`
+        if (pctEl) pctEl.textContent = `Creando experiencia · ${val}%`
+      },
     })
+      .to(barWrap, { opacity: 0, duration: 0.22, ease: 'power1.out' })
       .to(
-        prog,
+        logoBox,
         {
-          v: 100,
-          duration: 1.15,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            const val = Math.round(prog.v)
-            bar.style.width = `${val}%`
-            if (pctEl) pctEl.textContent = `Preparando tu experiencia · ${val}%`
-          },
+          scale: 24,
+          duration: 0.78,
+          ease: 'power3.in',
         },
-        0.15
+        '-=0.05'
       )
-      .to(el, {
-        yPercent: -100,
-        opacity: 0.92,
-        duration: 0.65,
-        ease: 'power3.inOut',
-        delay: 0.12,
-      })
+      .to(
+        [logoBox, el],
+        {
+          opacity: 0,
+          duration: 0.34,
+          ease: 'power2.out',
+        },
+        '-=0.3'
+      )
 
     return () => tl.kill()
   }, [preloaderDone])
@@ -242,23 +241,30 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } })
       heroTl
-        .from('.mbl-hero-sticker', { y: -22, opacity: 0, scale: 0.82, duration: 0.48, stagger: 0.08, ease: 'back.out(1.7)' })
+        .from('.mbl-hero-sticker', { y: -18, opacity: 0, duration: 0.45, stagger: 0.07 })
         .from(
           '.mbl-fold-word',
           {
-            y: 34,
+            rotateX: -65,
             opacity: 0,
-            rotateX: -55,
-            filter: 'blur(8px)',
-            duration: 0.6,
+            duration: 0.55,
             stagger: 0.055,
             ease: 'power3.out',
           },
-          '-=0.22'
+          '-=0.2'
         )
-        .from('.mbl-hero-sub', { y: 22, opacity: 0, filter: 'blur(6px)', duration: 0.55 }, '-=0.3')
-        .from('.mbl-hero-cta', { y: 16, opacity: 0, duration: 0.45, stagger: 0.08 }, '-=0.3')
-        .from('.mbl-phone-mockup', { y: 28, scale: 0.9, opacity: 0, duration: 0.65, ease: 'back.out(1.3)' }, '-=0.45')
+        .from(
+          '.mbl-hero-focus-word',
+          {
+            filter: 'blur(8px)',
+            opacity: 0,
+            duration: 0.5,
+          },
+          '-=0.35'
+        )
+        .from('.mbl-hero-sub', { filter: 'blur(6px)', opacity: 0, duration: 0.5 }, '-=0.25')
+        .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.08 }, '-=0.25')
+        .from('.mbl-phone-mockup', { scale: 0.92, opacity: 0, duration: 0.55 }, '-=0.4')
 
       gsap.to('.mbl-hero-grid', {
         y: -28,
@@ -524,25 +530,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     <div ref={pageRef} className="mbl">
       {!preloaderDone && (
         <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
-          <div className="mbl-preloader__logo">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path
-                className="mbl-logo-stroke"
-                d="M10 48 V16 L22 34 L34 16 V48"
-                stroke="#0eb57d"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                className="mbl-logo-stroke"
-                d="M40 16 H48 C52.5 16 55 18.5 55 23 C55 27 52.5 30 48 31 H40 M40 31 H49 C53.5 31 56 34 56 39 C56 44 53 48 48 48 H40 V16"
-                stroke="#ffffff"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <div className="mbl-preloader__logo" style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}>
+            <MBLogoAnimated size={112} />
           </div>
           <div className="mbl-preloader__bar-wrap">
             <div className="mbl-preloader__bar-track">
@@ -615,7 +604,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                   {w}
                 </span>
               ))}
-              <span className="mbl-fold-word mbl-pill-highlight" style={{ marginRight: '0.26em' }}>
+              <span className="mbl-hero-focus-word mbl-pill-highlight" style={{ marginRight: '0.26em' }}>
                 NÚMEROS
               </span>
               {['NO', 'A', 'OJO.'].map((w) => (

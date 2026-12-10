@@ -127,7 +127,13 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [appUnlocked, setAppUnlocked] = useState(false)
-  const [introDone, setIntroDone] = useState(false)
+  const [introDone, setIntroDone] = useState(() => {
+    if (typeof window === 'undefined') return false
+    const standalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.navigator?.standalone === true
+    return !standalone
+  })
   const [webAuthMode, setWebAuthMode] = useState(null) // null = landing web | 'login' | 'register'
   const isStandaloneApp =
     typeof window !== 'undefined' &&

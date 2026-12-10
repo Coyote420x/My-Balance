@@ -677,10 +677,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       {/* CHROME FLOTANTE COLAPSABLE AL CENTRO (MY BALANCE -> EXPANDE AL HOVER CON PILLNAV + SPECULARBUTTON) */}
       <header className="mbl-chrome">
-        <div
-          className={`mbl-island ${navOpen ? 'is-open' : ''}`}
-          onClick={() => setNavOpen((o) => !o)}
-        >
+        <div className="mbl-island">
           <div className="mbl-island__side mbl-island__side--left">
             <nav
               className="mbl-pillnav"
@@ -925,11 +922,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               const rect = el.getBoundingClientRect()
               const nx = (e.clientX - rect.left) / rect.width - 0.5
               const ny = (e.clientY - rect.top) / rect.height - 0.5
-              el.style.transform = `perspective(900px) rotateX(${(-ny * 14).toFixed(2)}deg) rotateY(${(nx * 14).toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`
+              el.style.transform = `perspective(900px) rotateX(${(-ny * 14).toFixed(2)}deg) rotateY(${(nx * 14).toFixed(2)}deg)`
             }}
             onPointerLeave={() => {
               const el = mascotStageRef.current
-              if (el) el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'
+              if (el) el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)'
             }}
           >
             <div className="mbl-mascot-ring">

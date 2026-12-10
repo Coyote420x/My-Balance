@@ -612,7 +612,7 @@
   max-width: none !important;
   width: 100%;
   margin: 0 !important;
-  padding-left: 4.5vw !important;
+  padding-left: 2.2vw !important;
   padding-right: 3vw !important;
   padding-top: 118px;
   padding-bottom: 42px;
@@ -698,7 +698,7 @@
   width: 78%;
   height: 78%;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgb(26, 177, 120) 0%, #34d399 45%, rgb(16, 130, 88) 100%);
+  background: linear-gradient(135deg, #6ee7b7 0%, rgb(26, 177, 120) 45%, #065f46 100%);
   -webkit-mask: radial-gradient(circle, transparent 48%, #000 48.6%);
   mask: radial-gradient(circle, transparent 48%, #000 48.6%);
   display: flex;

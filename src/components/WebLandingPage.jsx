@@ -3,8 +3,10 @@ import { animate, stagger } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import mascotImg from '../assets/mascot-mb.png'
 import { formatCOP } from '../lib/storage'
 import CircularGallery from './CircularGallery'
+import CircularText from './CircularText'
 import MBLogoAnimated from './MBLogoAnimated'
 import PixelCard from './PixelCard'
 import './WebLandingPage.css'
@@ -195,12 +197,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         if (pctEl) pctEl.textContent = `Creando experiencia · ${val}%`
       },
     })
-      .to(barWrap, { opacity: 0, duration: 0.22, ease: 'power1.out' })
+      .to(barWrap, { opacity: 0, duration: 0.2, ease: 'power1.out' })
       .to(
         logoBox,
         {
-          scale: 24,
-          duration: 0.78,
+          scale: 52,
+          duration: 0.95,
           ease: 'power3.in',
         },
         '-=0.05'
@@ -209,10 +211,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         [logoBox, el],
         {
           opacity: 0,
-          duration: 0.34,
+          duration: 0.26,
           ease: 'power2.out',
         },
-        '-=0.3'
+        '-=0.18'
       )
 
     return () => tl.kill()
@@ -241,21 +243,29 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
       heroTl
-        .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.06 })
-        .from(
-          '.mbl-reveal-word',
-          {
-            yPercent: 115,
-            skewY: 6,
-            duration: 0.72,
-            stagger: 0.045,
-            ease: 'power4.out',
-          },
-          '-=0.2'
-        )
-        .from('.mbl-hero-sub', { y: 18, opacity: 0, duration: 0.5 }, '-=0.35')
-        .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.3')
-        .from('.mbl-phone-mockup', { y: 24, opacity: 0, duration: 0.55 }, '-=0.4')
+        .from('.mbl-reveal-word', {
+          yPercent: 115,
+          skewY: 6,
+          duration: 0.72,
+          stagger: 0.045,
+          ease: 'power4.out',
+        })
+        .from('.mbl-hero-sub', { y: 18, opacity: 0, duration: 0.48 }, '-=0.32')
+        .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.28')
+        .from('.mbl-mascot-stage', { scale: 0.86, opacity: 0, duration: 0.55 }, '-=0.36')
+        .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')
+        .to('.mbl-num-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' }, '+=0.05')
+        .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')
+        .add(() => {
+          gsap.to('.mbl-hero-sticker', {
+            y: -6,
+            duration: 2.2,
+            repeat: -1,
+            yoyo: true,
+            stagger: 0.28,
+            ease: 'sine.inOut',
+          })
+        })
 
       gsap.to('.mbl-hero-grid', {
         y: -28,
@@ -596,7 +606,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 </span>
               ))}
               <span className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
-                <span className="mbl-reveal-word mbl-pill-highlight">NÚMEROS</span>
+                <span className="mbl-reveal-word mbl-num-wrap">
+                  <span className="mbl-num-bg" aria-hidden="true" />
+                  <span className="mbl-num-text">NÚMEROS</span>
+                </span>
               </span>
               {['NO', 'A', 'OJO.'].map((w) => (
                 <span key={w} className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
@@ -629,41 +642,19 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
           </div>
 
-          {/* Mockup visual de My Balance en celular */}
-          <div className="mbl-phone-mockup">
-            <div className="mbl-phone-screen">
-              <div className="mbl-phone-notch" />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <strong style={{ fontSize: 15, color: '#ffffff' }}>Panel · My Balance</strong>
-                <span style={{ fontSize: 10.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: 'rgba(14,181,125,0.2)', color: '#0eb57d' }}>
-                  En línea
-                </span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <div className="mbl-phone-kpi">
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>Inversión</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#818cf8', marginTop: 2 }}>$ 420.500</div>
-                </div>
-                <div className="mbl-phone-kpi">
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>Mano de Obra</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#fbbf24', marginTop: 2 }}>$ 185.000</div>
-                </div>
-                <div className="mbl-phone-kpi">
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>Ganancias</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#0eb57d', marginTop: 2 }}>$ 1.480.000</div>
-                </div>
-                <div className="mbl-phone-kpi">
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>Por Cobrar</div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#f87171', marginTop: 2 }}>$ 98.000</div>
-                </div>
-              </div>
-              <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(14,181,125,0.14)', border: '1px solid rgba(14,181,125,0.35)' }}>
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0eb57d' }}>CRONOGRAMA AUTOMÁTICO</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#ffffff', marginTop: 3 }}>
-                  Próxima entrega: Vie 17:00 · 5 en cola
-                </div>
-              </div>
+          {/* Mascota oficial sin fondo + CircularText de React Bits detrás */}
+          <div className="mbl-mascot-stage">
+            <div className="mbl-mascot-circle-bg">
+              <CircularText
+                text="MY BALANCE • FINANZAS Y PRODUCCIÓN • "
+                spinDuration={18}
+                size={310}
+                fontSize={13}
+                color="#0b0d09"
+                style={{ width: '100%', height: '100%' }}
+              />
             </div>
+            <img src={mascotImg} alt="Mascota My Balance" className="mbl-mascot-img" />
           </div>
         </div>
 

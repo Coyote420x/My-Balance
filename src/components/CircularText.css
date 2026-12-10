@@ -1,0 +1,30 @@
+.circular-text {
+  position: relative;
+  border-radius: 50%;
+  font-weight: 900;
+  text-transform: uppercase;
+  user-select: none;
+  animation: circularTextSpin var(--ct-duration, 18s) linear infinite;
+}
+
+.circular-text:hover {
+  animation-duration: var(--ct-hover-duration, 7s);
+}
+
+.circular-text span {
+  position: absolute;
+  inset: 0;
+  display: inline-block;
+  font-size: var(--ct-font-size, 15px);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+@keyframes circularTextSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

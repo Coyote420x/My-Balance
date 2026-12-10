@@ -289,11 +289,33 @@
 }
 
 .mbl-pill-highlight {
+  position: relative;
   display: inline-block;
-  padding: 2px 14px;
-  border-radius: 999px;
+  padding: 4px 16px;
+  border-radius: 14px;
   background: var(--mbl-emerald);
   color: #0b0d09;
+}
+
+.mbl-num-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 4px 18px;
+}
+
+.mbl-num-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--mbl-emerald);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 0;
+}
+
+.mbl-num-text {
+  position: relative;
+  z-index: 1;
 }
 
 .mbl-pill-highlight--dark {
@@ -483,38 +505,39 @@
   }
 }
 
-/* Mockup realista del celular en Hero */
-.mbl-phone-mockup {
-  width: 100%;
-  max-width: 340px;
+/* Escenario de Mascota + CircularText en Hero */
+.mbl-mascot-stage {
+  position: relative;
+  width: clamp(270px, 32vw, 390px);
+  height: clamp(270px, 32vw, 390px);
   margin: 0 auto;
-  border-radius: 34px;
-  padding: 14px;
-  background: #141914;
-  border: 2.5px solid #2b3329;
-  box-shadow: 10px 12px 0 var(--mbl-emerald), 0 24px 50px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.mbl-phone-screen {
-  border-radius: 24px;
-  background: #0b0f19;
-  padding: 16px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.mbl-mascot-circle-bg {
+  position: absolute;
+  width: 84%;
+  height: 84%;
+  border-radius: 50%;
+  background: var(--mbl-emerald);
+  box-shadow: 0 0 60px rgba(14, 181, 125, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
 }
 
-.mbl-phone-notch {
-  width: 84px;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  margin: 0 auto 14px;
-}
-
-.mbl-phone-kpi {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.mbl-mascot-img {
+  position: relative;
+  z-index: 2;
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Testimonios + Guía de instalación */

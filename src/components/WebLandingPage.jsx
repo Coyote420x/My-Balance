@@ -581,9 +581,9 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             <ShapeGrid
               direction="diagonal"
               speed={0.45}
-              borderColor="rgba(255, 255, 255, 0.22)"
+              borderColor="rgba(11, 13, 9, 0.18)"
               squareSize={48}
-              hoverFillColor="rgba(255, 255, 255, 0.28)"
+              hoverFillColor="rgba(255, 255, 255, 0.35)"
               hoverTrailAmount={4}
             />
           </div>

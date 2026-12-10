@@ -90,11 +90,13 @@
   gap: 0;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(20, 20, 24, 0.88);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(38, 35, 46, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   backdrop-filter: blur(18px) saturate(170%);
   -webkit-backdrop-filter: blur(18px) saturate(170%);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 40px rgba(0, 0, 0, 0.55);
   transition:
     grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     gap 0.42s cubic-bezier(0.22, 1, 0.36, 1),
@@ -121,7 +123,7 @@
   grid-template-columns: 1fr auto 1fr;
   gap: 16px;
   padding: 9px 18px;
-  border-color: rgba(14, 181, 125, 0.45);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .mbl-island__side {
@@ -177,17 +179,16 @@
   box-shadow: 2px 2px 0 #ffffff;
 }
 
-/* Estilo PillNav de React Bits (tema oscuro con píldora blanca deslizante) */
+/* Estilo PillNav de React Bits (sin contenedor doble; la barra exterior es el contenedor) */
 .mbl-pillnav {
   position: relative;
   display: none;
   align-items: center;
   gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(38, 35, 46, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 @media (min-width: 960px) {
@@ -229,11 +230,11 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  padding: 8px 16px;
+  padding: 9px 17px;
   border-radius: 999px;
-  color: rgba(244, 244, 245, 0.7);
+  color: rgba(244, 244, 245, 0.76);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 700;
   transition: color 0.22s ease;
 }
@@ -487,7 +488,7 @@
 
 .mbl-hero .mbl-wrap {
   max-width: 100%;
-  padding-left: clamp(16px, 2.2vw, 34px);
+  padding-left: clamp(16px, 2vw, 30px) !important;
   padding-right: clamp(16px, 2.5vw, 40px);
 }
 

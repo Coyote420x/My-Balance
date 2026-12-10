@@ -12,6 +12,7 @@ import robotHead1 from '../assets/robot-head-1.png'
 import robotHead2 from '../assets/robot-head-2.png'
 import robotHead3 from '../assets/robot-head-3.png'
 import { formatCOP } from '../lib/storage'
+import BorderGlow from './BorderGlow'
 import CircularGallery from './CircularGallery'
 import CircularText from './CircularText'
 import MBLogoAnimated from './MBLogoAnimated'
@@ -755,13 +756,13 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             )}
             <SpecularButton
               radius={999}
-              tint="#1e293b"
-              tintOpacity={0.92}
-              lineColor="#94a3b8"
-              baseColor="#0f172a"
+              tint="#3a3644"
+              tintOpacity={0.95}
+              lineColor="#ffffff"
+              baseColor="#27242f"
               textColor="#ffffff"
               followMouse
-              style={{ padding: '7px 14px', fontSize: 12.5, fontWeight: 700 }}
+              style={{ padding: '8px 16px', fontSize: 13.5, fontWeight: 700 }}
               onClick={(e) => {
                 e.stopPropagation()
                 onOpenLogin()
@@ -771,14 +772,13 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </SpecularButton>
             <SpecularButton
               radius={999}
-              tint="#0EB57D"
+              tint="#3a3644"
               tintOpacity={0.95}
-              lineColor="#a7f3d0"
-              baseColor="#059669"
+              lineColor="#ffffff"
+              baseColor="#27242f"
               textColor="#ffffff"
-              autoAnimate
               followMouse
-              style={{ padding: '7px 15px', fontSize: 12.5, fontWeight: 800 }}
+              style={{ padding: '8px 17px', fontSize: 13.5, fontWeight: 800 }}
               onClick={(e) => {
                 e.stopPropagation()
                 onOpenRegister()
@@ -842,43 +842,54 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </p>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 42 }}>
-              <SpecularButton
+              <BorderGlow
                 className="mbl-hero-cta"
-                radius={999}
-                tint="rgb(26, 177, 120)"
-                tintOpacity={0.95}
-                lineColor="#a7f3d0"
-                baseColor="rgb(26, 177, 120)"
-                textColor="#06150f"
-                autoAnimate
-                followMouse
-                onClick={onOpenRegister}
-                style={{
-                  padding: '24px 46px',
-                  fontSize: 'clamp(18px, 1.6vw, 25px)',
-                  fontWeight: 800,
-                }}
+                borderRadius={999}
+                backgroundColor="#27242f"
+                glowColor="160 75 55"
+                colors={['rgb(26, 177, 120)', '#a7f3d0', '#ffffff']}
+                glowIntensity={1.1}
               >
-                CREAR CUENTA GRATIS ↗
-              </SpecularButton>
-              <SpecularButton
+                <button
+                  type="button"
+                  onClick={onOpenRegister}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#ffffff',
+                    padding: '22px 44px',
+                    fontSize: 'clamp(18px, 1.55vw, 24px)',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  CREAR CUENTA GRATIS ↗
+                </button>
+              </BorderGlow>
+              <BorderGlow
                 className="mbl-hero-cta"
-                radius={999}
-                tint="#1e293b"
-                tintOpacity={0.92}
-                lineColor="#94a3b8"
-                baseColor="#0f172a"
-                textColor="#ffffff"
-                followMouse
-                onClick={onOpenLogin}
-                style={{
-                  padding: '24px 44px',
-                  fontSize: 'clamp(18px, 1.6vw, 25px)',
-                  fontWeight: 700,
-                }}
+                borderRadius={999}
+                backgroundColor="#27242f"
+                glowColor="220 20 80"
+                colors={['#ffffff', '#cbd5e1', '#94a3b8']}
+                glowIntensity={0.9}
               >
-                Iniciar sesión
-              </SpecularButton>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#ffffff',
+                    padding: '22px 42px',
+                    fontSize: 'clamp(18px, 1.55vw, 24px)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Iniciar sesión
+                </button>
+              </BorderGlow>
             </div>
           </div>
 

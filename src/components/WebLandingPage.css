@@ -90,11 +90,9 @@
   gap: 0;
   padding: 8px 18px;
   border-radius: 999px;
-  background: rgba(11, 13, 9, 0.88);
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38);
+  background: #ffffff;
+  border: 1.5px solid rgba(11, 13, 9, 0.14);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.25);
   transition:
     grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     gap 0.42s cubic-bezier(0.22, 1, 0.36, 1),
@@ -223,7 +221,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: 54px;
   padding: 24px;
   position: relative;
   overflow: hidden;
@@ -412,13 +410,18 @@
 
 .mbl-h1 {
   margin: 0;
-  font-size: clamp(46px, 8.2vw, 114px);
+  font-size: clamp(40px, 6.2vw, 92px);
   line-height: 1.18;
   font-weight: 900;
   letter-spacing: -0.04em;
   text-transform: uppercase;
   text-align: left;
-  max-width: 960px;
+  max-width: 1040px;
+}
+
+.mbl-hero-line {
+  display: block;
+  white-space: nowrap;
 }
 
 .mbl-h2 {

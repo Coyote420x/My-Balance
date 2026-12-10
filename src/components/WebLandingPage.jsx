@@ -173,22 +173,23 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
 
-  // Cursor personalizado en PC ([data-cursor])
+  // Cursor personalizado en PC (imagen Cursor.png)
   useEffect(() => {
     const cursorEl = cursorRef.current
     if (!cursorEl || window.innerWidth < 900) return undefined
     const onMove = (e) => {
-      const target = e.target?.closest?.('[data-cursor]')
-      if (target) {
-        cursorEl.textContent = target.getAttribute('data-cursor') || ''
-        cursorEl.style.opacity = '1'
-        cursorEl.style.transform = `translate3d(${e.clientX + 14}px, ${e.clientY + 14}px, 0)`
-      } else {
-        cursorEl.style.opacity = '0'
-      }
+      cursorEl.style.opacity = '1'
+      cursorEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`
+    }
+    const onLeave = () => {
+      cursorEl.style.opacity = '0'
     }
     window.addEventListener('pointermove', onMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onMove)
+    document.addEventListener('mouseleave', onLeave)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('mouseleave', onLeave)
+    }
   }, [])
 
   // Preloader: tarjeta blanca (logo MB gigante + barra) sobre fondo verde -> encoge con bordes redondeados -> robot guiñando 1.5s -> degradado a negro -> expande a toda la pantalla
@@ -705,25 +706,36 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
 
             <h1 className="mbl-h1 mbl-hero-title">
-              {['LLEVA', 'TU', 'NEGOCIO', 'POR', 'LOS'].map((w) => (
-                <span key={w} className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
-                  <span className="mbl-reveal-word">{w}</span>
-                </span>
-              ))}
-              <span className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
-                <span className="mbl-reveal-word mbl-num-wrap">
-                  <span className="mbl-num-bg" aria-hidden="true" />
-                  <span className="mbl-num-text">NÚMEROS</span>
+              <span className="mbl-hero-line">
+                {['LLEVA', 'TU', 'NEGOCIO'].map((w) => (
+                  <span key={w} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
+                    <span className="mbl-reveal-word">{w}</span>
+                  </span>
+                ))}
+              </span>
+              <span className="mbl-hero-line">
+                {['POR', 'LOS'].map((w) => (
+                  <span key={w} className="mbl-line-mask" style={{ marginRight: '0.28em', position: 'relative', zIndex: 2 }}>
+                    <span className="mbl-reveal-word">{w}</span>
+                  </span>
+                ))}
+                <span className="mbl-line-mask" style={{ marginLeft: '0.06em' }}>
+                  <span className="mbl-reveal-word mbl-num-wrap">
+                    <span className="mbl-num-bg" aria-hidden="true" />
+                    <span className="mbl-num-text">NÚMEROS</span>
+                  </span>
                 </span>
               </span>
-              {['NO', 'A', 'OJO.'].map((w) => (
-                <span key={w} className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
-                  <span className="mbl-reveal-word">{w}</span>
-                </span>
-              ))}
+              <span className="mbl-hero-line">
+                {['NO', 'A', 'OJO.'].map((w) => (
+                  <span key={w} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
+                    <span className="mbl-reveal-word">{w}</span>
+                  </span>
+                ))}
+              </span>
             </h1>
 
-            <p className="mbl-hero-sub" style={{ margin: '28px 0 0', fontSize: 'clamp(19px, 2.3vw, 28px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 760 }}>
+            <p className="mbl-hero-sub" style={{ margin: '24px 0 0', fontSize: 'clamp(15px, 1.35vw, 19px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 580 }}>
               Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
               con código QR en una sola app instalable.
             </p>

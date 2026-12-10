@@ -901,11 +901,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           >
             <div className="mbl-mascot-ring">
               <CircularText
-                text="MY BALANCE • FINANZAS Y PRODUCCIÓN • "
+                text="MY BALANCE • FINANZAS Y PRODUCCIÓN • MY BALANCE • FINANZAS Y PRODUCCIÓN • "
                 spinDuration={18}
                 hoverDuration={5}
                 size={440}
-                fontSize={17}
+                fontSize={16}
                 color="#0b0d09"
                 style={{ width: '100%', height: '100%' }}
               />

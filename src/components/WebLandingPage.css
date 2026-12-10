@@ -319,6 +319,13 @@
   color: #0b0d09;
 }
 
+.mbl-preloader__robot-group {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+}
+
 .mbl-preloader__robot {
   position: fixed;
   inset: 0;
@@ -676,6 +683,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
 }
 
 .mbl-mascot-ring {
@@ -683,17 +692,14 @@
   width: 78%;
   height: 78%;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    transparent 42%,
-    var(--mbl-emerald) 42.6%,
-    var(--mbl-emerald) 100%
-  );
+  background: linear-gradient(135deg, rgb(26, 177, 120) 0%, #34d399 45%, rgb(16, 130, 88) 100%);
+  -webkit-mask: radial-gradient(circle, transparent 48%, #000 48.6%);
+  mask: radial-gradient(circle, transparent 48%, #000 48.6%);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 10px;
-  box-shadow: 0 0 42px rgba(14, 181, 125, 0.25);
+  box-shadow: 0 0 42px rgba(26, 177, 120, 0.28), inset 0 2px 14px rgba(255, 255, 255, 0.35);
 }
 
 .mbl-mascot-img {

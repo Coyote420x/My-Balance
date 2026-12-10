@@ -146,10 +146,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   )
   const preloaderRef = useRef(null)
   const preloaderCardRef = useRef(null)
+  const preloaderGroupRef = useRef(null)
   const preloaderRobotRef = useRef(null)
   const preloaderBodyRef = useRef(null)
   const preloaderSheetsRef = useRef([])
   const preloaderBarRef = useRef(null)
+  const mascotStageRef = useRef(null)
   const preloaderPctRef = useRef(null)
   const [robotFrame, setRobotFrame] = useState(0)
   const [navOpen, setNavOpen] = useState(false)
@@ -203,14 +205,16 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     if (preloaderDone) return undefined
     const el = preloaderRef.current
     const card = preloaderCardRef.current
+    const groupEl = preloaderGroupRef.current
     const robotEl = preloaderRobotRef.current
     const bodyEl = preloaderBodyRef.current
     const sheets = preloaderSheetsRef.current.filter(Boolean)
     const logoBox = el?.querySelector('.mbl-preloader__logo')
     const barWrap = el?.querySelector('.mbl-preloader__bar-wrap')
+    const barTrack = el?.querySelector('.mbl-preloader__bar-track')
     const bar = preloaderBarRef.current
     const pctEl = preloaderPctRef.current
-    if (!el || !card || !bar || !logoBox) {
+    if (!el || !card || !bar || !logoBox || !barTrack || !groupEl) {
       setPreloaderDone(true)
       return undefined
     }
@@ -231,16 +235,30 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       },
     })
 
-    // Carga regular en 3.5s
-    tl.to(prog, { v: 100, duration: 3.5, ease: 'none', onUpdate: updateBar })
+    // Entrada suave del logo + barra que aparece como círculo y se estira desde el centro
+    tl.fromTo(
+      logoBox,
+      { opacity: 0, scale: 0.78, y: 14 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.65, ease: 'power3.out' }
+    )
+      .fromTo(
+        barTrack,
+        { width: 14, opacity: 0, scale: 0 },
+        { width: 14, opacity: 1, scale: 1, duration: 0.24, ease: 'back.out(2)' },
+        '-=0.25'
+      )
+      .to(barTrack, { width: '100%', duration: 0.45, ease: 'power3.out' })
+      .fromTo(pctEl, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.28 }, '<0.1')
+      // Carga regular en 3.5s
+      .to(prog, { v: 100, duration: 3.5, ease: 'none', onUpdate: updateBar })
       .to([logoBox, barWrap], { opacity: 0, scale: 0.75, duration: 0.18, ease: 'power2.in' })
-      // Círculo blanco gigante se encoge rápido hasta diminuto y desaparece sin pausas
+      // Círculo blanco gigante se encoge un poco más lento hasta diminuto y desaparece
       .to(card, {
         width: 24,
         height: 24,
         opacity: 0,
-        duration: 0.45,
-        ease: 'power3.in',
+        duration: 0.85,
+        ease: 'power3.inOut',
       })
       // Robot cabeza aparece enseguida con rebote y guiña el ojo
       .fromTo(
@@ -266,7 +284,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         { opacity: 1, scale: 1, y: 48, duration: 0.38, ease: 'back.out(1.4)' },
         '<'
       )
-      .to([robotEl, bodyEl], { y: '-115vh', duration: 0.78, ease: 'power2.in' }, '+=0.1')
+      // Ambos suben unidos como un solo bloque
+      .to(groupEl, { y: '-115vh', duration: 0.78, ease: 'power2.in' }, '+=0.1')
       // Cuando el robot ya está casi saliendo por arriba, empiezan a subir las 3 hojas
       .to(
         sheets,
@@ -624,12 +643,14 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
           </div>
 
-          <div ref={preloaderRobotRef} className="mbl-preloader__robot" aria-hidden="true">
-            <img src={robotImages[robotFrame] || robotHead1} alt="" />
-          </div>
+          <div ref={preloaderGroupRef} className="mbl-preloader__robot-group" aria-hidden="true">
+            <div ref={preloaderRobotRef} className="mbl-preloader__robot">
+              <img src={robotImages[robotFrame] || robotHead1} alt="" />
+            </div>
 
-          <div ref={preloaderBodyRef} className="mbl-preloader__body" aria-hidden="true">
-            <img src={robotBodyImg} alt="" />
+            <div ref={preloaderBodyRef} className="mbl-preloader__body">
+              <img src={robotBodyImg} alt="" />
+            </div>
           </div>
 
           {[
@@ -861,8 +882,23 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
           </div>
 
-          {/* Mascota oficial sin fondo + Anillo hueco grueso 50% más grande con CircularText */}
-          <div className="mbl-mascot-stage">
+          {/* Mascota oficial sin fondo + Anillo hueco con degradado, reflejo y tilt 3D al cursor */}
+          <div
+            ref={mascotStageRef}
+            className="mbl-mascot-stage"
+            onPointerMove={(e) => {
+              const el = mascotStageRef.current
+              if (!el || window.innerWidth < 900) return
+              const rect = el.getBoundingClientRect()
+              const nx = (e.clientX - rect.left) / rect.width - 0.5
+              const ny = (e.clientY - rect.top) / rect.height - 0.5
+              el.style.transform = `perspective(900px) rotateX(${(-ny * 14).toFixed(2)}deg) rotateY(${(nx * 14).toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`
+            }}
+            onPointerLeave={() => {
+              const el = mascotStageRef.current
+              if (el) el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)'
+            }}
+          >
             <div className="mbl-mascot-ring">
               <CircularText
                 text="MY BALANCE • FINANZAS Y PRODUCCIÓN • "

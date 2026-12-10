@@ -708,7 +708,7 @@
   width: 78%;
   height: 78%;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6ee7b7 0%, rgb(26, 177, 120) 45%, #065f46 100%);
+  background: linear-gradient(135deg, #a7f3d0 0%, rgb(26, 177, 120) 48%, #047857 100%);
   -webkit-mask: radial-gradient(circle, transparent 48%, #000 48.6%);
   mask: radial-gradient(circle, transparent 48%, #000 48.6%);
   display: flex;

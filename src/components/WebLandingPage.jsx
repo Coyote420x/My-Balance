@@ -239,32 +239,23 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
       }
 
-      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
       heroTl
-        .from('.mbl-hero-sticker', { y: -18, opacity: 0, duration: 0.45, stagger: 0.07 })
+        .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.06 })
         .from(
-          '.mbl-fold-word',
+          '.mbl-reveal-word',
           {
-            rotateX: -65,
-            opacity: 0,
-            duration: 0.55,
-            stagger: 0.055,
-            ease: 'power3.out',
+            yPercent: 115,
+            skewY: 6,
+            duration: 0.72,
+            stagger: 0.045,
+            ease: 'power4.out',
           },
           '-=0.2'
         )
-        .from(
-          '.mbl-hero-focus-word',
-          {
-            filter: 'blur(8px)',
-            opacity: 0,
-            duration: 0.5,
-          },
-          '-=0.35'
-        )
-        .from('.mbl-hero-sub', { filter: 'blur(6px)', opacity: 0, duration: 0.5 }, '-=0.25')
-        .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.08 }, '-=0.25')
-        .from('.mbl-phone-mockup', { scale: 0.92, opacity: 0, duration: 0.55 }, '-=0.4')
+        .from('.mbl-hero-sub', { y: 18, opacity: 0, duration: 0.5 }, '-=0.35')
+        .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.3')
+        .from('.mbl-phone-mockup', { y: 24, opacity: 0, duration: 0.55 }, '-=0.4')
 
       gsap.to('.mbl-hero-grid', {
         y: -28,
@@ -598,18 +589,18 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               </span>
             </div>
 
-            <h1 className="mbl-h1 mbl-hero-title" style={{ perspective: 900 }}>
+            <h1 className="mbl-h1 mbl-hero-title">
               {['LLEVA', 'TU', 'NEGOCIO', 'POR', 'LOS'].map((w) => (
-                <span key={w} className="mbl-fold-word" style={{ marginRight: '0.26em' }}>
-                  {w}
+                <span key={w} className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
+                  <span className="mbl-reveal-word">{w}</span>
                 </span>
               ))}
-              <span className="mbl-hero-focus-word mbl-pill-highlight" style={{ marginRight: '0.26em' }}>
-                NÚMEROS
+              <span className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
+                <span className="mbl-reveal-word mbl-pill-highlight">NÚMEROS</span>
               </span>
               {['NO', 'A', 'OJO.'].map((w) => (
-                <span key={w} className="mbl-fold-word" style={{ marginRight: '0.26em' }}>
-                  {w}
+                <span key={w} className="mbl-line-mask" style={{ marginRight: '0.26em' }}>
+                  <span className="mbl-reveal-word">{w}</span>
                 </span>
               ))}
             </h1>

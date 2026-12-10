@@ -398,10 +398,15 @@
   letter-spacing: 0.06em;
 }
 
-.mbl-fold-word {
+.mbl-line-mask {
   display: inline-block;
-  transform-origin: bottom center;
-  will-change: transform, opacity, filter;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.mbl-reveal-word {
+  display: inline-block;
+  will-change: transform;
 }
 
 /* 1. HERO a pantalla completa */

@@ -14,8 +14,8 @@ import { formatCOP } from '../lib/storage'
 import CircularGallery from './CircularGallery'
 import CircularText from './CircularText'
 import MBLogoAnimated from './MBLogoAnimated'
+import Particles from './Particles'
 import PixelCard from './PixelCard'
-import ShapeGrid from './ShapeGrid'
 import SpecularButton from './SpecularButton'
 import './WebLandingPage.css'
 
@@ -578,13 +578,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       {!preloaderDone && (
         <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
           <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'auto' }}>
-            <ShapeGrid
-              direction="diagonal"
-              speed={0.45}
-              borderColor="rgba(11, 13, 9, 0.18)"
-              squareSize={48}
-              hoverFillColor="rgba(255, 255, 255, 0.35)"
-              hoverTrailAmount={4}
+            <Particles
+              particleColors={['#ffffff', 'rgb(26, 177, 120)']}
+              particleCount={180}
+              particleSpread={10}
+              speed={0.12}
+              particleBaseSize={100}
+              moveParticlesOnHover
+              alphaParticles={false}
+              disableRotation={false}
             />
           </div>
           <div ref={preloaderCardRef} className="mbl-preloader__card" style={{ zIndex: 1 }}>

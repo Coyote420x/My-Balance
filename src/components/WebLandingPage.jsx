@@ -795,9 +795,9 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                   background: 'transparent',
                   border: 'none',
                   color: '#ffffff',
-                  padding: '8px 17px',
+                  padding: '8px 16px',
                   fontSize: 13.5,
-                  fontWeight: 800,
+                  fontWeight: 700,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                 }}
@@ -903,10 +903,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                     padding: '15px 28px',
                     fontSize: 'clamp(15px, 1.15vw, 18px)',
                     fontWeight: 700,
+                    textTransform: 'uppercase',
                     cursor: 'pointer',
                   }}
                 >
-                  Iniciar sesión
+                  INICIAR SESIÓN
                 </button>
               </BorderGlow>
             </div>

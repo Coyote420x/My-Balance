@@ -169,7 +169,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     return () => window.removeEventListener('pointermove', onMove)
   }, [])
 
-  // Preloader: logo original MB dibujándose + barra de carga 0->100% + salida tipo Netflix (zoom hacia pantalla hasta desvanecer)
+  // Preloader: fondo blanco -> logo/barra grandes -> encoger -> volverse negro -> expandir a toda la pantalla
   useEffect(() => {
     if (preloaderDone) return undefined
     const el = preloaderRef.current
@@ -197,25 +197,25 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         if (pctEl) pctEl.textContent = `Creando experiencia · ${val}%`
       },
     })
-      .to(barWrap, { opacity: 0, duration: 0.2, ease: 'power1.out' })
-      .to(
-        logoBox,
-        {
-          scale: 52,
-          duration: 0.95,
-          ease: 'power3.in',
-        },
-        '-=0.05'
-      )
-      .to(
-        [logoBox, el],
-        {
-          opacity: 0,
-          duration: 0.26,
-          ease: 'power2.out',
-        },
-        '-=0.18'
-      )
+      .to([logoBox, barWrap], { opacity: 0, scale: 0.75, duration: 0.25, ease: 'power2.in' })
+      .to(el, {
+        scale: 0.14,
+        borderRadius: '36px',
+        duration: 0.48,
+        ease: 'power3.in',
+      })
+      .set(el, { backgroundColor: '#0b0d09' })
+      .to(el, {
+        scale: 1,
+        borderRadius: '0px',
+        duration: 0.5,
+        ease: 'power3.out',
+      })
+      .to(el, {
+        opacity: 0,
+        duration: 0.22,
+        ease: 'power1.out',
+      })
 
     return () => tl.kill()
   }, [preloaderDone])
@@ -531,8 +531,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     <div ref={pageRef} className="mbl">
       {!preloaderDone && (
         <div ref={preloaderRef} className="mbl-preloader" aria-live="polite">
-          <div className="mbl-preloader__logo" style={{ background: 'transparent', border: 'none', boxShadow: 'none' }}>
-            <MBLogoAnimated size={112} />
+          <div className="mbl-preloader__logo">
+            <MBLogoAnimated size={168} />
           </div>
           <div className="mbl-preloader__bar-wrap">
             <div className="mbl-preloader__bar-track">
@@ -642,14 +642,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
           </div>
 
-          {/* Mascota oficial sin fondo + CircularText de React Bits detrás */}
+          {/* Mascota oficial sin fondo + Anillo hueco con CircularText de React Bits detrás */}
           <div className="mbl-mascot-stage">
-            <div className="mbl-mascot-circle-bg">
+            <div className="mbl-mascot-ring">
               <CircularText
                 text="MY BALANCE • FINANZAS Y PRODUCCIÓN • "
                 spinDuration={18}
-                size={310}
-                fontSize={13}
+                hoverDuration={5}
+                size={360}
+                fontSize={14}
                 color="#0b0d09"
                 style={{ width: '100%', height: '100%' }}
               />

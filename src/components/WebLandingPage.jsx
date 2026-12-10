@@ -137,6 +137,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const [openFaq, setOpenFaq] = useState(0)
   const [legalModal, setLegalModal] = useState(null) // null | 'privacy' | 'terms'
   const [installPrompt, setInstallPrompt] = useState(null)
+  const [pillIndicator, setPillIndicator] = useState({ left: 0, width: 0, opacity: 0 })
+  const [activeNavHref, setActiveNavHref] = useState('')
   const [preloaderDone, setPreloaderDone] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
@@ -603,7 +605,23 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           onClick={() => setNavOpen((o) => !o)}
         >
           <div className="mbl-island__side mbl-island__side--left">
-            <nav className="mbl-pillnav" aria-label="Navegación principal">
+            <nav
+              className="mbl-pillnav"
+              aria-label="Navegación principal"
+              onMouseLeave={() => {
+                setActiveNavHref('')
+                setPillIndicator((p) => ({ ...p, opacity: 0 }))
+              }}
+            >
+              <span
+                className="mbl-pillnav__indicator"
+                aria-hidden="true"
+                style={{
+                  width: pillIndicator.width,
+                  transform: `translate3d(${pillIndicator.left}px, 0, 0)`,
+                  opacity: pillIndicator.opacity,
+                }}
+              />
               {[
                 { href: '#strikes', label: 'Problemas' },
                 { href: '#como-funciona', label: 'Cómo funciona' },
@@ -614,7 +632,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 <a
                   key={link.href}
                   href={link.href}
-                  className="mbl-pillnav__item"
+                  className={`mbl-pillnav__item ${activeNavHref === link.href ? 'is-active' : ''}`}
+                  onMouseEnter={(e) => {
+                    const el = e.currentTarget
+                    setActiveNavHref(link.href)
+                    setPillIndicator({ left: el.offsetLeft, width: el.offsetWidth, opacity: 1 })
+                  }}
                   onClick={(e) => {
                     e.preventDefault()
                     e.stopPropagation()

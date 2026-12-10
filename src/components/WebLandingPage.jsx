@@ -754,38 +754,60 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 Instalar
               </button>
             )}
-            <SpecularButton
-              radius={999}
-              tint="#3a3644"
-              tintOpacity={0.95}
-              lineColor="#ffffff"
-              baseColor="#27242f"
-              textColor="#ffffff"
-              followMouse
-              style={{ padding: '8px 16px', fontSize: 13.5, fontWeight: 700 }}
-              onClick={(e) => {
-                e.stopPropagation()
-                onOpenLogin()
-              }}
+            <BorderGlow
+              borderRadius={999}
+              backgroundColor="#27242f"
+              glowColor="220 20 80"
+              colors={['#ffffff', '#cbd5e1', '#94a3b8']}
+              glowIntensity={0.65}
             >
-              Iniciar sesión
-            </SpecularButton>
-            <SpecularButton
-              radius={999}
-              tint="#3a3644"
-              tintOpacity={0.95}
-              lineColor="#ffffff"
-              baseColor="#27242f"
-              textColor="#ffffff"
-              followMouse
-              style={{ padding: '8px 17px', fontSize: 13.5, fontWeight: 800 }}
-              onClick={(e) => {
-                e.stopPropagation()
-                onOpenRegister()
-              }}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpenLogin()
+                }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#ffffff',
+                  padding: '8px 16px',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Iniciar sesión
+              </button>
+            </BorderGlow>
+            <BorderGlow
+              borderRadius={999}
+              backgroundColor="#27242f"
+              glowColor="160 75 55"
+              colors={['rgb(26, 177, 120)', '#a7f3d0', '#ffffff']}
+              glowIntensity={0.75}
             >
-              Crear cuenta
-            </SpecularButton>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpenRegister()
+                }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#ffffff',
+                  padding: '8px 17px',
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Crear cuenta
+              </button>
+            </BorderGlow>
           </div>
         </div>
       </header>
@@ -841,14 +863,14 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               con código QR en una sola app instalable.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, marginTop: 42 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 34 }}>
               <BorderGlow
                 className="mbl-hero-cta"
                 borderRadius={999}
                 backgroundColor="#27242f"
                 glowColor="160 75 55"
                 colors={['rgb(26, 177, 120)', '#a7f3d0', '#ffffff']}
-                glowIntensity={1.1}
+                glowIntensity={1.0}
               >
                 <button
                   type="button"
@@ -857,8 +879,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                     background: 'transparent',
                     border: 'none',
                     color: '#ffffff',
-                    padding: '22px 44px',
-                    fontSize: 'clamp(18px, 1.55vw, 24px)',
+                    padding: '15px 30px',
+                    fontSize: 'clamp(15px, 1.15vw, 18px)',
                     fontWeight: 800,
                     cursor: 'pointer',
                   }}
@@ -872,7 +894,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 backgroundColor="#27242f"
                 glowColor="220 20 80"
                 colors={['#ffffff', '#cbd5e1', '#94a3b8']}
-                glowIntensity={0.9}
+                glowIntensity={0.85}
               >
                 <button
                   type="button"
@@ -881,8 +903,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                     background: 'transparent',
                     border: 'none',
                     color: '#ffffff',
-                    padding: '22px 42px',
-                    fontSize: 'clamp(18px, 1.55vw, 24px)',
+                    padding: '15px 28px',
+                    fontSize: 'clamp(15px, 1.15vw, 18px)',
                     fontWeight: 700,
                     cursor: 'pointer',
                   }}

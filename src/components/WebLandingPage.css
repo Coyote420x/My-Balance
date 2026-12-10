@@ -55,7 +55,7 @@
 .mb-landing__nav {
   pointer-events: auto;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1480px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -149,9 +149,11 @@
 .mb-landing__section {
   position: relative;
   z-index: 2;
-  max-width: 1140px;
+  width: 100%;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 88px 20px;
+  padding: 88px clamp(20px, 4vw, 56px);
+  box-sizing: border-box;
 }
 
 .mb-landing__section--hero {
@@ -649,9 +651,11 @@
 .mb-landing__footer {
   position: relative;
   z-index: 2;
-  max-width: 1140px;
+  width: 100%;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 28px 20px 44px;
+  padding: 28px clamp(20px, 4vw, 56px) 44px;
+  box-sizing: border-box;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-wrap: wrap;

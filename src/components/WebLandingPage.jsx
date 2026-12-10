@@ -5,36 +5,50 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatCOP } from '../lib/storage'
 import CircularGallery from './CircularGallery'
-import LandingHero3D from './LandingHero3D'
 import PixelCard from './PixelCard'
-import SpecularButton from './SpecularButton'
 import './WebLandingPage.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
-const AUDIENCE_WORDS = ['creadores', 'emprendedores', 'tiendas', 'marcas propias', 'talleres']
-
-const TRUST_ITEMS = [
-  'PWA instalable (Android, iOS y PC)',
-  'Funciona sin internet + sincroniza al conectar',
-  'Cronograma automático con festivos',
-  '3 Cajas: Inversión, Mano de Obra y Ganancia',
-  'Catálogo Digital 3D + QR + PDF',
+const MARQUEE_ITEMS = [
+  'PWA instalable en Android, iOS y PC',
+  '100% Offline + sincronización en nube',
+  '5 KPIs en vivo y 3 Cajas automáticas',
+  'Cronograma Lista & Gantt con festivos',
+  'Catálogo Digital 3D + QR único + PDF',
   'Comprobantes HD y exportación CSV',
-  'Bloqueo por PIN o huella',
+  'Bloqueo con PIN o huella',
+]
+
+const STRIKES = [
+  { num: '01', variant: 'emerald', text: 'Mezclas tu ganancia con la plata de los insumos y al final no sabes cuánto ganaste.' },
+  { num: '02', variant: 'white', text: 'Prometes fechas de entrega a ojo y terminas trasnochando para cumplir.' },
+  { num: '03', variant: 'dark', text: 'Te quedas sin materiales a mitad de un pedido porque nadie te avisó a tiempo.' },
+  { num: '04', variant: 'white', text: 'Pierdes la cuenta de quién te abonó, quién te debe y cuánto falta por cobrar.' },
+  { num: '05', variant: 'emerald', text: 'Mandar fotos sueltas por chat te hace ver informal frente a clientes nuevos.' },
+]
+
+const TRADES_STICKERS = [
+  { label: 'Bisutería', tilt: '-4deg' },
+  { label: 'Repostería', tilt: '3deg' },
+  { label: 'Crochet y Tejidos', tilt: '-2deg' },
+  { label: 'Ropa y Moda', tilt: '4deg' },
+  { label: 'Velas Artesanales', tilt: '-3deg' },
+  { label: 'Papelería Creativa', tilt: '2deg' },
+  { label: 'Accesorios', tilt: '-5deg' },
+  { label: 'Cosméticos', tilt: '3deg' },
+  { label: 'Calzado', tilt: '-2deg' },
+  { label: 'Regalos y Detalles', tilt: '4deg' },
+  { label: 'Manualidades', tilt: '-3deg' },
+  { label: 'Estampados', tilt: '2deg' },
+  { label: 'Comida Casera', tilt: '-4deg' },
+  { label: 'Tiendas de Reventa', tilt: '3deg' },
 ]
 
 const SIM_PRODUCTS = [
   { id: 'bolso', name: 'Bolso tejido', price: 120000, inv: 42000, labor: 28000, profit: 50000 },
   { id: 'torta', name: 'Torta personalizada', price: 95000, inv: 34000, labor: 21000, profit: 40000 },
   { id: 'tenis', name: 'Tenis (Compro y vendo)', price: 180000, inv: 110000, labor: 10000, profit: 60000 },
-]
-
-const LANDING_THEMES = [
-  { id: 'emerald', name: 'Esmeralda Pro', accent: '#0eb57d', accent2: '#5b5ce6' },
-  { id: 'indigo', name: 'Índigo Clásico', accent: '#6366f1', accent2: '#0eb57d' },
-  { id: 'rose', name: 'Rosa Neón', accent: '#ec4899', accent2: '#8b5cf6' },
-  { id: 'amber', name: 'Ámbar Dorado', accent: '#f59e0b', accent2: '#0eb57d' },
 ]
 
 const CATALOG_DEMO_ITEMS = [
@@ -65,7 +79,7 @@ const FAQS = [
   },
   {
     q: '¿Funciona si me quedo sin internet?',
-    a: 'Sí. Puedes crear tu cuenta, registrar pedidos, abonos e inventario sin conexión; cuando vuelvas a tener internet, tus datos primordiales se sincronizan automáticamente con la nube.',
+    a: 'Sí. Puedes crear tu cuenta, registrar pedidos, abonos e inventario sin conexión; cuando vuelvas a tener internet, tus datos esenciales se sincronizan automáticamente con la nube.',
   },
   {
     q: '¿Sirve si compro y revendo productos en lugar de fabricarlos?',
@@ -77,24 +91,42 @@ const FAQS = [
   },
 ]
 
+function WaveDivider({ from, to }) {
+  return (
+    <div style={{ background: from, lineHeight: 0 }}>
+      <svg className="mbl-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path
+          d="M0,44 C360,115 1080,-18 1440,56 L1440,120 L0,120 Z"
+          fill={to}
+        />
+        <path
+          d="M0,44 C360,115 1080,-18 1440,56"
+          fill="none"
+          stroke="#0eb57d"
+          strokeWidth="3"
+        />
+      </svg>
+    </div>
+  )
+}
+
 export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const pageRef = useRef(null)
   const simRef = useRef(null)
-  const [wordIdx, setWordIdx] = useState(0)
+  const pinSectionRef = useRef(null)
+  const cursorRef = useRef(null)
+  const ringRef = useRef(null)
+
   const [simId, setSimId] = useState('bolso')
-  const [bizMode, setBizMode] = useState('create')
-  const [themeId, setThemeId] = useState('emerald')
+  const [accentTheme, setAccentTheme] = useState('#0eb57d')
   const [otpStep, setOtpStep] = useState(0)
+  const [showAllFeatures, setShowAllFeatures] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
   const [installPrompt, setInstallPrompt] = useState(null)
 
   const currentSim = useMemo(
     () => SIM_PRODUCTS.find((p) => p.id === simId) || SIM_PRODUCTS[0],
     [simId]
-  )
-  const currentTheme = useMemo(
-    () => LANDING_THEMES.find((t) => t.id === themeId) || LANDING_THEMES[0],
-    [themeId]
   )
 
   useEffect(() => {
@@ -107,60 +139,107 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   }, [])
 
   useEffect(() => {
-    const id = window.setInterval(() => setWordIdx((i) => (i + 1) % AUDIENCE_WORDS.length), 2600)
-    return () => window.clearInterval(id)
-  }, [])
-
-  // Bucle sutil de 6 dígitos OTP en sección Seguridad
-  useEffect(() => {
     const id = window.setInterval(() => setOtpStep((s) => (s + 1) % 8), 550)
     return () => window.clearInterval(id)
   }, [])
 
-  // GSAP + ScrollTrigger respetando prefers-reduced-motion
+  // Cursor personalizado en PC ([data-cursor])
+  useEffect(() => {
+    const cursorEl = cursorRef.current
+    if (!cursorEl || window.innerWidth < 900) return undefined
+    const onMove = (e) => {
+      const target = e.target?.closest?.('[data-cursor]')
+      if (target) {
+        cursorEl.textContent = target.getAttribute('data-cursor') || ''
+        cursorEl.style.opacity = '1'
+        cursorEl.style.transform = `translate3d(${e.clientX + 14}px, ${e.clientY + 14}px, 0)`
+      } else {
+        cursorEl.style.opacity = '0'
+      }
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [])
+
+  // GSAP + ScrollTrigger (anillo de progreso, Strikes en cascada, gráfica SVG, escena fijada pin en PC)
   useGSAP(
     () => {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       if (reduced) return
 
-      gsap.to('.mb-landing__progress', {
-        scaleX: 1,
-        ease: 'none',
+      if (ringRef.current) {
+        const len = 150
+        gsap.set(ringRef.current, { strokeDasharray: len, strokeDashoffset: len })
+        gsap.to(ringRef.current, {
+          strokeDashoffset: 0,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: pageRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+          },
+        })
+      }
+
+      gsap.from('.mbl-strike-card', {
+        y: 34,
+        opacity: 0,
+        scale: 0.94,
+        duration: 0.6,
+        stagger: 0.1,
+        ease: 'power3.out',
         scrollTrigger: {
-          trigger: pageRef.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: true,
+          trigger: '.mbl-strikes-grid',
+          start: 'top 82%',
+          once: true,
         },
       })
 
-      gsap.from('.mb-landing__hero-reveal', {
-        y: 24,
+      gsap.from('.mbl-trade-pill', {
+        y: 20,
         opacity: 0,
-        duration: 0.72,
-        stagger: 0.09,
-        ease: 'power3.out',
+        duration: 0.45,
+        stagger: 0.04,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: '.mbl-trades-pile',
+          start: 'top 85%',
+          once: true,
+        },
       })
 
-      gsap.to('.mb-landing__float-card', {
-        y: -9,
-        duration: 2.5,
-        repeat: -1,
-        yoyo: true,
-        stagger: 0.35,
-        ease: 'sine.inOut',
-      })
-
-      gsap.utils.toArray('.mb-landing__reveal-section').forEach((sec) => {
-        gsap.from(sec, {
-          y: 30,
-          opacity: 0,
-          duration: 0.65,
-          ease: 'power2.out',
+      const chartPath = pageRef.current?.querySelector('.mbl-growth-path')
+      if (chartPath) {
+        const totalLen = chartPath.getTotalLength?.() || 900
+        gsap.set(chartPath, { strokeDasharray: totalLen, strokeDashoffset: totalLen })
+        gsap.to(chartPath, {
+          strokeDashoffset: 0,
+          ease: 'none',
           scrollTrigger: {
-            trigger: sec,
-            start: 'top 85%',
-            once: true,
+            trigger: '.mbl-panel-box',
+            start: 'top 78%',
+            end: 'bottom 65%',
+            scrub: 0.5,
+          },
+        })
+      }
+
+      // Escena fijada (pin) solo en escritorio >= 960px
+      const mm = gsap.matchMedia()
+      mm.add('(min-width: 960px)', () => {
+        if (!pinSectionRef.current) return
+        const steps = gsap.utils.toArray('.mbl-pin-step')
+        gsap.from(steps, {
+          x: 40,
+          opacity: 0,
+          stagger: 0.4,
+          scrollTrigger: {
+            trigger: pinSectionRef.current,
+            start: 'top 14%',
+            end: '+=680',
+            pin: true,
+            scrub: 0.6,
           },
         })
       })
@@ -172,24 +251,14 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   useEffect(() => {
     const root = simRef.current
     if (!root || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-
-    const boxesAnim = animate(root.querySelectorAll('.mb-landing__sim-box'), {
+    const anim = animate(root.querySelectorAll('.mbl-sim-box'), {
       y: [12, 0],
-      opacity: [0.55, 1],
+      opacity: [0.5, 1],
       duration: 460,
-      delay: stagger(75),
+      delay: stagger(80),
       ease: 'outQuint',
     })
-    const pathsAnim = animate(root.querySelectorAll('.sim-flow-path'), {
-      strokeDashoffset: [180, 0],
-      duration: 850,
-      delay: stagger(100),
-      ease: 'outCubic',
-    })
-    return () => {
-      boxesAnim?.pause?.()
-      pathsAnim?.pause?.()
-    }
+    return () => anim?.pause?.()
   }, [simId])
 
   const galleryItems = useMemo(
@@ -224,34 +293,31 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                   fontWeight: 800,
                   background: 'rgba(255,255,255,0.16)',
                   color: '#ffffff',
-                  backdropFilter: 'blur(8px)',
                 }}
               >
                 {item.tag}
               </span>
               <div
                 style={{
-                  width: 78,
-                  height: 78,
-                  borderRadius: 22,
-                  background: 'rgba(255,255,255,0.14)',
+                  width: 74,
+                  height: 74,
+                  borderRadius: 20,
+                  background: 'rgba(255,255,255,0.15)',
                   border: '1px solid rgba(255,255,255,0.28)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#ffffff',
-                  marginBottom: 14,
+                  marginBottom: 12,
                 }}
               >
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                   <line x1="3" y1="6" x2="21" y2="6" />
                   <path d="M16 10a4 4 0 0 1-8 0" />
                 </svg>
               </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>
-                Toca para voltear
-              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>Toca para voltear</div>
             </div>
           ),
           back: (
@@ -259,7 +325,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               style={{
                 width: '100%',
                 height: '100%',
-                background: 'linear-gradient(160deg, #0f172a 0%, #1e293b 100%)',
+                background: '#0f172a',
                 color: '#ffffff',
                 padding: 20,
                 display: 'flex',
@@ -268,11 +334,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 textAlign: 'center',
               }}
             >
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: '#0eb57d', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: '#0eb57d', textTransform: 'uppercase' }}>
                 Catálogo Digital 3D
               </span>
               <div>
-                <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.25 }}>{item.name}</div>
+                <div style={{ fontSize: 17, fontWeight: 800 }}>{item.name}</div>
                 <div style={{ marginTop: 10, fontSize: 24, fontWeight: 900, color: '#34d399' }}>
                   {formatCOP(finalPrice)}
                 </div>
@@ -282,17 +348,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                   </div>
                 )}
               </div>
-              <div
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 10,
-                  background: 'rgba(14, 181, 125, 0.16)',
-                  border: '1px solid rgba(14, 181, 125, 0.35)',
-                  color: '#6ee7b7',
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
+              <div style={{ padding: '8px 12px', borderRadius: 10, background: 'rgba(14,181,125,0.18)', color: '#6ee7b7', fontSize: 12, fontWeight: 700 }}>
                 Pedir por WhatsApp
               </div>
             </div>
@@ -311,526 +367,625 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     setInstallPrompt(null)
   }
 
-  const otpSample = ['4', '8', '2', '9', '1', '5']
+  const otpDigits = ['4', '8', '2', '9', '1', '5']
 
   return (
-    <div
-      ref={pageRef}
-      className="mb-landing"
-      style={{
-        '--land-accent': currentTheme.accent,
-        '--land-accent-2': currentTheme.accent2,
-      }}
-    >
-      <div className="mb-landing__aurora" aria-hidden="true" />
-      <div className="mb-landing__progress" aria-hidden="true" />
+    <div ref={pageRef} className="mbl" style={{ '--mbl-emerald': accentTheme }}>
+      <div ref={cursorRef} className="mbl-cursor" aria-hidden="true" />
 
-      {/* 1. NAVBAR FLOTANTE CON EFECTO CRISTAL */}
-      <div className="mb-landing__nav-wrap">
-        <nav className="mb-landing__nav" aria-label="Navegación principal">
-          <a href="#inicio" className="mb-landing__brand">
-            <span
-              className="mb-landing__brand-mark"
-              style={{ background: `linear-gradient(135deg, ${currentTheme.accent} 0%, ${currentTheme.accent2} 100%)` }}
-            >
-              MB
-            </span>
-            <span>My Balance</span>
+      {/* CHROME FLOTANTE SUPERIOR */}
+      <header className="mbl-chrome">
+        <div className="mbl-island">
+          <a href="#hero" className="mbl-brand" data-cursor="INICIO">
+            <span className="mbl-brand-badge">MB</span>
+            <span>MY BALANCE</span>
           </a>
 
-          <div className="mb-landing__links">
-            <a href="#modos">Modos</a>
-            <a href="#modulos">Módulos</a>
+          <nav className="mbl-nav-links" aria-label="Navegación principal">
+            <a href="#strikes">Problemas</a>
+            <a href="#modos">2 Modos</a>
+            <a href="#tablero">Tablero</a>
             <a href="#catalogo">Catálogo 3D</a>
-            <a href="#temas">Temas</a>
-            <a href="#seguridad">Seguridad</a>
             <a href="#planes">Planes</a>
-          </div>
+          </nav>
 
-          <div className="mb-landing__nav-actions">
+          <div className="mbl-nav-actions">
             {installPrompt && (
-              <button type="button" className="mb-landing__btn-ghost" onClick={handleInstallApp}>
+              <button type="button" className="mbl-btn mbl-btn--sm mbl-btn--ghost-light" onClick={handleInstallApp}>
                 Instalar App
               </button>
             )}
-            <button type="button" className="mb-landing__btn-ghost" onClick={onOpenLogin}>
+            <button type="button" className="mbl-btn mbl-btn--sm mbl-btn--ghost-light" onClick={onOpenLogin}>
               Iniciar sesión
             </button>
-            <SpecularButton
-              radius={999}
-              tint={currentTheme.accent}
-              tintOpacity={0.94}
-              lineColor="#a7f3d0"
-              baseColor="#059669"
-              textColor="#ffffff"
-              autoAnimate
-              followMouse
-              style={{ padding: '9px 16px', fontSize: 13, fontWeight: 800 }}
-              onClick={onOpenRegister}
-            >
-              Crear cuenta
-            </SpecularButton>
-          </div>
-        </nav>
-      </div>
-
-      {/* 2. HERO */}
-      <section id="inicio" className="mb-landing__section mb-landing__section--hero">
-        <div>
-          <div className="mb-landing__shiny-badge mb-landing__hero-reveal">
-            <span className="mb-landing__shiny-dot" style={{ background: currentTheme.accent }} />
-            <span>PWA instalable en Android, iOS y PC · Online y Offline</span>
-          </div>
-
-          <h1 className="mb-landing__h1 mb-landing__hero-reveal">
-            Tu negocio en equilibrio para{' '}
-            <span key={wordIdx} className="mb-landing__rotating">
-              {AUDIENCE_WORDS[wordIdx]}
-            </span>{' '}
-            con cronograma, finanzas y catálogo 3D.
-          </h1>
-
-          <p className="mb-landing__lead mb-landing__hero-reveal">
-            Controla <strong style={{ color: '#ffffff' }}>Inversión, Mano de Obra, Ganancias, Por Cobrar y Pedidos en Cola</strong>{' '}
-            en un solo lugar. Se adapta a si fabricas desde cero o compras y vendes.
-          </p>
-
-          <div className="mb-landing__hero-ctas mb-landing__hero-reveal">
-            <SpecularButton
-              radius={14}
-              tint={currentTheme.accent}
-              tintOpacity={0.95}
-              lineColor="#a7f3d0"
-              baseColor="#059669"
-              textColor="#ffffff"
-              autoAnimate
-              followMouse
-              style={{ padding: '14px 24px', fontSize: 15, fontWeight: 800, boxShadow: '0 14px 32px rgba(14,181,125,0.34)' }}
-              onClick={onOpenRegister}
-            >
-              Probar gratis ahora
-            </SpecularButton>
             <button
               type="button"
-              className="mb-landing__btn-ghost"
-              style={{ padding: '14px 22px', fontSize: 14.5 }}
-              onClick={onOpenLogin}
+              className="mbl-btn mbl-btn--sm mbl-btn--emerald"
+              data-cursor="GRATIS"
+              onClick={onOpenRegister}
             >
-              Iniciar sesión
+              <span>Crear cuenta ↗</span>
             </button>
           </div>
+        </div>
+      </header>
 
-          <div className="mb-landing__hero-stats mb-landing__hero-reveal">
-            <div>
-              <div className="mb-landing__stat-val">5 KPIs</div>
-              <div className="mb-landing__stat-lbl">Cajas y cola en vivo</div>
+      {/* 1. HERO (OSCURO) */}
+      <section id="hero" className="mbl-surface--dark">
+        <div className="mbl-wrap mbl-hero-grid">
+          <div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
+              <span className="mbl-sticker mbl-sticker--emerald" style={{ transform: 'rotate(-3deg)' }}>
+                Gratis para empezar
+              </span>
+              <span className="mbl-sticker" style={{ transform: 'rotate(2deg)' }}>
+                Funciona Offline
+              </span>
+              <span className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>
+                Android · iOS · PC
+              </span>
             </div>
-            <div>
-              <div className="mb-landing__stat-val">34</div>
-              <div className="mb-landing__stat-lbl">Avatares + foto propia</div>
-            </div>
-            <div>
-              <div className="mb-landing__stat-val">400 KB</div>
-              <div className="mb-landing__stat-lbl">Nube + respaldo .json</div>
-            </div>
-          </div>
-        </div>
 
-        <div className="mb-landing__hero-visual">
-          <LandingHero3D />
-          <div className="mb-landing__float-card mb-landing__float-card--1">
-            <div style={{ fontSize: 10.5, color: '#94a3b8', fontWeight: 700 }}>GANANCIA NETA</div>
-            <div style={{ fontSize: 20, fontWeight: 900, color: '#34d399', marginTop: 2 }}>$ 1.480.000</div>
-          </div>
-          <div className="mb-landing__float-card mb-landing__float-card--2">
-            <div style={{ fontSize: 10.5, color: '#94a3b8', fontWeight: 700 }}>CRONOGRAMA</div>
-            <div style={{ fontSize: 13.5, fontWeight: 800, color: '#ffffff', marginTop: 2 }}>Entrega: Vie 17:00</div>
-          </div>
-          <div className="mb-landing__float-card mb-landing__float-card--3">
-            <div style={{ fontSize: 10.5, color: '#fbbf24', fontWeight: 700 }}>INVENTARIO</div>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#ffffff', marginTop: 2 }}>Alerta automática 30%</div>
-          </div>
-        </div>
-      </section>
+            <h1 className="mbl-h1">
+              LLEVA TU NEGOCIO POR LOS{' '}
+              <span className="mbl-pill-highlight">NÚMEROS</span>, NO A OJO.
+            </h1>
 
-      {/* 3. FRANJA DE CONFIANZA Y TECNOLOGÍA (MARQUEE INFINITO) */}
-      <div className="mb-landing__marquee" aria-label="Capacidades de My Balance">
-        <div className="mb-landing__marquee-track">
-          {[...TRUST_ITEMS, ...TRUST_ITEMS].map((item, i) => (
-            <span key={i} className="mb-landing__marquee-item">
-              <span style={{ color: currentTheme.accent }}>●</span>
-              <span>{item}</span>
-            </span>
-          ))}
-        </div>
-      </div>
+            <p style={{ margin: '22px 0 0', fontSize: 'clamp(16px, 1.9vw, 20px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 660 }}>
+              Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
+              con código QR en una sola app instalable.
+            </p>
 
-      {/* 4. LOS DOS MODOS DE EMPRENDIMIENTO */}
-      <section id="modos" className="mb-landing__section mb-landing__reveal-section">
-        <span className="mb-landing__kicker" style={{ color: currentTheme.accent }}>Dos modos de emprendimiento</span>
-        <h2 className="mb-landing__h2">La interfaz cambia según cómo trabajas.</h2>
-        <p className="mb-landing__sub">
-          Elige tu modo al iniciar y cámbialo en caliente cuando quieras desde Configuración.
-        </p>
-
-        <div className="mb-landing__mode-switch">
-          <button
-            type="button"
-            className={`mb-landing__mode-btn ${bizMode === 'create' ? 'is-active' : ''}`}
-            onClick={() => setBizMode('create')}
-          >
-            Creo desde 0
-          </button>
-          <button
-            type="button"
-            className={`mb-landing__mode-btn ${bizMode === 'resell' ? 'is-active' : ''}`}
-            onClick={() => setBizMode('resell')}
-          >
-            Compro y vendo
-          </button>
-        </div>
-
-        <div className="mb-landing__mode-grid">
-          {(bizMode === 'create'
-            ? [
-                { title: 'Recetas de insumos', desc: 'Registra materias primas con stock actual, cantidad suficiente, paquete de reposición y unidad de medida.' },
-                { title: 'Tiempos productivos y mano de obra', desc: 'Define horas de fabricación, costo de inversión y mano de obra para agendar entregas reales.' },
-                { title: 'Alertas al bajar del 30%', desc: 'Indicador rojo en inventario, notificación con efecto cristal y destello rojo suave en bordes.' },
-              ]
-            : [
-                { title: 'Unidades y medidas reales', desc: 'Compra por paquetes, rollos o cajas y descuenta automáticamente cada unidad que vendes.' },
-                { title: 'Sin campos de tiempo innecesarios', desc: 'Oculta los tiempos de alistamiento para enfocarte en costo de compra, precio, descuentos y margen.' },
-                { title: 'Al por mayor automático (Pro)', desc: 'Configura cantidad mínima y precio mayorista para que cotizaciones y pedidos lo apliquen solos.' },
-              ]
-          ).map((card) => (
-            <div key={card.title} className="mb-landing__card">
-              <div style={{ fontSize: 17, fontWeight: 800, color: '#ffffff' }}>{card.title}</div>
-              <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.6, color: '#94a3b8' }}>{card.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. RECORRIDO POR MÓDULOS + SIMULADOR DE LAS 3 CAJAS */}
-      <section id="modulos" className="mb-landing__section mb-landing__reveal-section">
-        <span className="mb-landing__kicker" style={{ color: currentTheme.accent }}>Módulos principales</span>
-        <h2 className="mb-landing__h2">Panel, Cronograma, Inventario y Finanzas conectados.</h2>
-        <p className="mb-landing__sub">
-          Prueba cómo se divide cada venta en las 3 cajas y recorre los módulos clave de la app.
-        </p>
-
-        <div ref={simRef} className="mb-landing__sim-shell">
-          <div className="mb-landing__sim-pills">
-            {SIM_PRODUCTS.map((p) => (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 30 }}>
               <button
-                key={p.id}
                 type="button"
-                className={`mb-landing__sim-pill ${simId === p.id ? 'is-active' : ''}`}
-                onClick={() => setSimId(p.id)}
+                className="mbl-btn mbl-btn--lg mbl-btn--emerald"
+                data-cursor="GRATIS"
+                onClick={onOpenRegister}
               >
-                {p.name} · {formatCOP(p.price)}
+                <span>CREAR CUENTA GRATIS ↗</span>
+              </button>
+              <button
+                type="button"
+                className="mbl-btn mbl-btn--lg mbl-btn--ghost-light"
+                onClick={onOpenLogin}
+              >
+                Iniciar sesión
+              </button>
+            </div>
+          </div>
+
+          <div className="mbl-stamp-wrap">
+            <div className="mbl-stamp">
+              <div className="mbl-stamp-core">
+                <span>MY</span>
+                <span>BALANCE</span>
+                <span style={{ fontSize: 10, opacity: 0.85, marginTop: 4 }}>100% REAL</span>
+              </div>
+            </div>
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>
+              Creo desde 0 · Compro y vendo
+            </div>
+          </div>
+        </div>
+
+        <div className="mbl-marquee">
+          <div className="mbl-marquee-track">
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((txt, i) => (
+              <span key={i} className="mbl-marquee-item">
+                <span style={{ color: accentTheme }}>✦</span>
+                <span>{txt}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider from="#0b0d09" to="#e6fff5" />
+
+      {/* 2. LOS 5 STRIKES (MENTA CLARO) */}
+      <section id="strikes" className="mbl-surface--mint">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow">● ¿Te suena familiar?</div>
+          <h2 className="mbl-h2">
+            Emprender ya es duro.{' '}
+            <span className="mbl-pill-highlight">Tu plata</span> no debería ser un misterio.
+          </h2>
+
+          <div className="mbl-strikes-grid">
+            {STRIKES.map((s) => (
+              <div key={s.num} className={`mbl-strike-card mbl-strike-card--${s.variant}`}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em' }}>STRIKE {s.num}</span>
+                  <span style={{ fontSize: 24, fontWeight: 900, lineHeight: 1 }}>✕</span>
+                </div>
+                <p style={{ margin: '18px 0 0', fontSize: 15, fontWeight: 700, lineHeight: 1.45 }}>{s.text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ marginTop: 36, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+            <div style={{ fontSize: 'clamp(20px, 2.5vw, 28px)', fontWeight: 900 }}>
+              5 strikes. Es momento de poner cada peso en su caja.
+            </div>
+            <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--dark" onClick={onOpenRegister}>
+              <span>EQUILIBRAR MI NEGOCIO ↗</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider from="#e6fff5" to="#0b0d09" />
+
+      {/* 3. PLAYSTACK: 2 MODOS APILADOS AL SCROLL (OSCURO) */}
+      <section id="modos" className="mbl-surface--dark">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow" style={{ color: accentTheme }}>● Dos modos, una sola app</div>
+          <h2 className="mbl-h2">
+            Se adapta a ti: <span className="mbl-pill-highlight">fabriques</span> o revendas.
+          </h2>
+
+          <div className="mbl-playstack">
+            <div className="mbl-play-card mbl-play-card--emerald">
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em' }}>MODO 01 · CREO DESDE 0</div>
+                <h3 style={{ margin: '8px 0 12px', fontSize: 'clamp(26px, 3.2vw, 38px)', fontWeight: 900 }}>
+                  Recetas, insumos y tiempos reales.
+                </h3>
+                <p style={{ margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.55 }}>
+                  Define qué materiales lleva cada producto, cuánto vale tu mano de obra y cuántas horas toma hacerlo.
+                  Cada pedido descuenta insumos solo y te avisa al bajar del 30%.
+                </p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>Descuento automático de insumos</div>
+                <div className="mbl-sticker" style={{ transform: 'rotate(2deg)' }}>Horas productivas + Festivos</div>
+                <div className="mbl-sticker" style={{ transform: 'rotate(-1deg)' }}>Alertas cristalinas al 30%</div>
+              </div>
+            </div>
+
+            <div className="mbl-play-card mbl-play-card--white">
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', color: '#059669' }}>MODO 02 · COMPRO Y VENDO</div>
+                <h3 style={{ margin: '8px 0 12px', fontSize: 'clamp(26px, 3.2vw, 38px)', fontWeight: 900 }}>
+                  Directo al grano: costo, unidad y margen.
+                </h3>
+                <p style={{ margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.55, color: '#334155' }}>
+                  Oculta los tiempos de elaboración innecesarios. Compra por paquetes o rollos, vende por unidades y
+                  activa precios automáticos al por mayor.
+                </p>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="mbl-sticker mbl-sticker--emerald" style={{ transform: 'rotate(2deg)' }}>Unidades y medidas exactas</div>
+                <div className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>Descuentos y Al por mayor</div>
+                <div className="mbl-sticker" style={{ transform: 'rotate(1deg)' }}>Cambia de modo cuando quieras</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. TABLERO + SIMULADOR ANIME.JS (OSCURO) */}
+      <section id="tablero" className="mbl-surface--dark">
+        <div className="mbl-wrap" style={{ paddingTop: 28 }}>
+          <div className="mbl-eyebrow" style={{ color: accentTheme }}>● Tu tablero de control</div>
+          <h2 className="mbl-h2">5 KPIs en vivo y 3 Cajas que cuidan tu capital.</h2>
+
+          <div ref={simRef} className="mbl-panel-box">
+            <div className="mbl-kpi-row">
+              {[
+                { label: 'Inversión Disponible', val: '$ 420.500', color: '#818cf8' },
+                { label: 'Mano de Obra', val: '$ 185.000', color: '#fbbf24' },
+                { label: 'Ganancias Netas', val: '$ 1.480.000', color: accentTheme },
+                { label: 'Por Cobrar', val: '$ 98.000', color: '#f87171' },
+                { label: 'Pedidos en Cola', val: '5 Pedidos', color: '#e2e8f0' },
+              ].map((k) => (
+                <div key={k.label} className="mbl-kpi-tile">
+                  <div style={{ fontSize: 11.5, color: '#94a3b8', fontWeight: 700 }}>{k.label}</div>
+                  <div style={{ fontSize: 20, fontWeight: 900, color: k.color, marginTop: 4 }}>{k.val}</div>
+                </div>
+              ))}
+            </div>
+
+            <svg viewBox="0 0 1000 130" width="100%" height="110" style={{ display: 'block', marginBottom: 20 }} aria-hidden="true">
+              <path
+                className="mbl-growth-path"
+                d="M 10 110 C 160 102, 260 66, 390 74 C 520 82, 660 28, 820 32 C 910 34, 960 12, 990 10"
+                fill="none"
+                stroke={accentTheme}
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            <div className="mbl-sim-pills">
+              {SIM_PRODUCTS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`mbl-sim-pill ${simId === p.id ? 'is-active' : ''}`}
+                  onClick={() => setSimId(p.id)}
+                >
+                  {p.name} · {formatCOP(p.price)}
+                </button>
+              ))}
+            </div>
+
+            <div className="mbl-sim-grid">
+              {[
+                { label: 'Inversión (Capital)', val: currentSim.inv, color: '#818cf8' },
+                { label: 'Mano de Obra (Equipo)', val: currentSim.labor, color: '#fbbf24' },
+                { label: 'Ganancia Neta (Utilidad)', val: currentSim.profit, color: accentTheme },
+              ].map((b) => (
+                <div key={b.label} className="mbl-sim-box">
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#cbd5e1' }}>{b.label}</div>
+                  <div style={{ fontSize: 26, fontWeight: 900, color: b.color, marginTop: 6 }}>{formatCOP(b.val)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider from="#0b0d09" to="#e6fff5" />
+
+      {/* 5. PILA DE 14 STICKERS + TABLA CONTRASTE (MENTA CLARO) */}
+      <section className="mbl-surface--mint">
+        <div className="mbl-wrap">
+          <div style={{ textAlign: 'center' }}>
+            <div className="mbl-eyebrow">● Hecho para emprendedores reales</div>
+            <h2 className="mbl-h2">Sirve para lo que tú haces.</h2>
+          </div>
+
+          <div className="mbl-trades-pile">
+            {TRADES_STICKERS.map((t) => (
+              <span key={t.label} className="mbl-trade-pill" style={{ transform: `rotate(${t.tilt})` }}>
+                {t.label}
+              </span>
+            ))}
+          </div>
+
+          <div className="mbl-contrast-grid">
+            <div className="mbl-contrast-col mbl-contrast-col--dark">
+              <h3 style={{ margin: '0 0 16px', fontSize: 22, fontWeight: 900 }}>Llevarlo en cuaderno o chat</h3>
+              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.9, fontSize: 14.5, color: '#cbd5e1' }}>
+                <li>No sabes cuánto es ganancia y cuánto es capital</li>
+                <li>Prometes entregas sin ver tu cola real de trabajo</li>
+                <li>Olvidas abonos parciales y cobras de más o de menos</li>
+                <li>Te enteras tarde de que se acabó un material</li>
+              </ul>
+            </div>
+
+            <div className="mbl-contrast-col mbl-contrast-col--emerald">
+              <h3 style={{ margin: '0 0 16px', fontSize: 22, fontWeight: 900 }}>Llevarlo en My Balance</h3>
+              <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.9, fontSize: 14.5, fontWeight: 700 }}>
+                <li>Cada venta se divide sola en Inversión, Mano de Obra y Ganancia</li>
+                <li>Cronograma Lista & Gantt con festivos y descansos</li>
+                <li>Abonos ligados al cliente que restan del Por Cobrar al instante</li>
+                <li>Alertas rojas al 30%, Comprobantes HD y Catálogo 3D con QR</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider from="#e6fff5" to="#ffffff" />
+
+      {/* 6. ESCENA FIJADA GSAP PIN (BLANCO PURO) */}
+      <section ref={pinSectionRef} className="mbl-surface--white">
+        <div className="mbl-wrap mbl-pin-grid">
+          <div>
+            <div className="mbl-eyebrow">● Precisión matemática</div>
+            <h2 className="mbl-h2">
+              Tu taller sin <span className="mbl-pill-highlight">caos</span> ni sorpresas.
+            </h2>
+            <p style={{ margin: '16px 0 0', fontSize: 16, lineHeight: 1.6, color: '#334155' }}>
+              Desde que cotizas hasta que entregas y cobras el último peso, todo queda conectado automáticamente.
+            </p>
+          </div>
+
+          <div className="mbl-pin-stage">
+            <div className="mbl-pin-step">
+              <strong>1 · Cotiza y agenda sin errores</strong>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>
+                Calcula precios y fecha real de entrega respetando bloques horarios y festivos sin descontar stock hasta
+                confirmar.
+              </p>
+            </div>
+            <div className="mbl-pin-step">
+              <strong>2 · Alerta automática al 30%</strong>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>
+                Cuando un material baja del 30% de tu stock suficiente, salta la alerta flotante de cristal y destello
+                en bordes.
+              </p>
+            </div>
+            <div className="mbl-pin-step">
+              <strong>3 · Abonos, Cobrar y Comprobante HD</strong>
+              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>
+                Registra abonos vinculados al cliente; se suma a la caja elegida y se resta al instante del botón Cobrar.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider from="#ffffff" to="#0b0d09" />
+
+      {/* 7. CATÁLOGO DIGITAL 3D + QR + PDF (OSCURO) */}
+      <section id="catalogo" className="mbl-surface--dark">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow" style={{ color: accentTheme }}>● Catálogo Digital 3D + QR + PDF</div>
+          <h2 className="mbl-h2">Tus productos en una galería 3D que vende sola.</h2>
+          <p style={{ margin: '12px 0 28px', fontSize: 15.5, color: '#94a3b8', maxWidth: 680 }}>
+            Pruébalo en vivo: desliza y toca una tarjeta para voltearla. Comparte tu catálogo por código QR único, enlace
+            web o PDF ejecutivo.
+          </p>
+
+          <div
+            data-cursor="GIRAR"
+            style={{
+              borderRadius: 26,
+              padding: '24px 0 28px',
+              background: '#121610',
+              border: '1.5px solid rgba(255,255,255,0.12)',
+              overflow: 'hidden',
+            }}
+          >
+            <CircularGallery items={galleryItems} bend={2.0} />
+          </div>
+        </div>
+      </section>
+
+      <WaveDivider from="#0b0d09" to="#e6fff5" />
+
+      {/* 8. PERSONALIZACIÓN EN VIVO + SEGURIDAD Y OFFLINE (MENTA CLARO) */}
+      <section className="mbl-surface--mint">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow">● Personalización, seguridad y respaldo</div>
+          <h2 className="mbl-h2">A tu estilo y bajo tu control.</h2>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 22 }}>
+            {[
+              { name: 'Esmeralda', color: '#0eb57d' },
+              { name: 'Índigo', color: '#6366f1' },
+              { name: 'Rosa', color: '#ec4899' },
+              { name: 'Ámbar', color: '#f59e0b' },
+            ].map((t) => (
+              <button
+                key={t.name}
+                type="button"
+                className="mbl-sticker"
+                style={{
+                  cursor: 'pointer',
+                  background: accentTheme === t.color ? t.color : '#ffffff',
+                }}
+                onClick={() => setAccentTheme(t.color)}
+              >
+                ● {t.name}
               </button>
             ))}
           </div>
 
-          <svg viewBox="0 0 600 54" width="100%" height="54" style={{ display: 'block', marginBottom: 4 }} aria-hidden="true">
-            <path className="sim-flow-path" d="M 300 4 C 300 32, 100 22, 100 50" fill="none" stroke="#6366f1" strokeWidth="2.5" strokeDasharray="180" />
-            <path className="sim-flow-path" d="M 300 4 L 300 50" fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeDasharray="180" />
-            <path className="sim-flow-path" d="M 300 4 C 300 32, 500 22, 500 50" fill="none" stroke={currentTheme.accent} strokeWidth="2.5" strokeDasharray="180" />
-          </svg>
-
-          <div className="mb-landing__sim-grid">
-            {[
-              { label: 'Inversión (Capital)', val: currentSim.inv, color: '#6366f1', desc: 'Reservado para reponer materiales o mercancía.' },
-              { label: 'Mano de Obra (Equipo)', val: currentSim.labor, color: '#f59e0b', desc: 'Pago justo por tu trabajo o el de tu equipo.' },
-              { label: 'Ganancia Neta (Utilidad)', val: currentSim.profit, color: currentTheme.accent, desc: 'Utilidad libre real que ganó tu negocio.' },
-            ].map((b) => {
-              const pct = Math.round((b.val / currentSim.price) * 100)
-              return (
-                <div key={b.label} className="mb-landing__sim-box">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: '#cbd5e1' }}>{b.label}</span>
-                    <span style={{ fontSize: 11.5, fontWeight: 800, color: b.color }}>{pct}%</span>
-                  </div>
-                  <div style={{ fontSize: 26, fontWeight: 900, color: '#ffffff', marginTop: 8 }}>
-                    {formatCOP(b.val)}
-                  </div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>{b.desc}</div>
-                  <div className="mb-landing__sim-bar-track">
-                    <div className="mb-landing__sim-bar-fill" style={{ width: `${pct}%`, background: b.color }} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="mb-landing__steps-grid">
-          {[
-            { num: '01', title: 'Cronograma Lista & Gantt', desc: 'Calcula fecha y hora exacta de entrega respetando bloques laborales, descansos y festivos por país, con Pedidos Prioritarios (Pro).' },
-            { num: '02', title: 'Cotización rápida', desc: 'Calcula precios, abonos sugeridos y fecha estimada según tu cola real sin descontar inventario, lista para WhatsApp.' },
-            { num: '03', title: 'Abonos y Por Cobrar', desc: 'Registra Egresos, Ingresos o Abonos vinculados a clientes con saldo pendiente; actualiza Por Cobrar y el cronograma al instante.' },
-            { num: '04', title: 'Comprobantes HD y CSV', desc: 'Genera recibos en imagen de alta definición y exporta tu balance en Imagen HD o CSV (compatible con Excel).' },
-          ].map((s) => (
-            <div key={s.num} className="mb-landing__card">
-              <div style={{ fontSize: 12, fontWeight: 900, color: currentTheme.accent, letterSpacing: '0.08em' }}>MÓDULO {s.num}</div>
-              <div style={{ fontSize: 17, fontWeight: 800, color: '#ffffff', marginTop: 8 }}>{s.title}</div>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, lineHeight: 1.58, color: '#94a3b8' }}>{s.desc}</p>
+          <div className="mbl-bento-3">
+            <div className="mbl-card-solid">
+              <strong style={{ fontSize: 18 }}>PIN, huella o reconocimiento facial</strong>
+              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
+                Protege el acceso en tu dispositivo y recupera tu cuenta con código OTP de 6 dígitos.
+              </p>
+              <div className="mbl-otp-row" aria-hidden="true">
+                {otpDigits.map((d, i) => (
+                  <span key={i} className="mbl-otp-box">
+                    {i < otpStep ? d : '•'}
+                  </span>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* 6. CATÁLOGO DIGITAL 3D + QR + PDF */}
-      <section id="catalogo" className="mb-landing__section mb-landing__reveal-section">
-        <span className="mb-landing__kicker" style={{ color: currentTheme.accent }}>Catálogo Digital 3D + QR + PDF</span>
-        <h2 className="mb-landing__h2">Tus productos en una galería 3D que vende sola.</h2>
-        <p className="mb-landing__sub">
-          Desliza la galería y toca la tarjeta central para voltearla. Comparte tu catálogo por código QR único, enlace
-          público o PDF ejecutivo.
-        </p>
+            <div className="mbl-card-solid">
+              <strong style={{ fontSize: 18 }}>Online y Offline (400 KB nube)</strong>
+              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
+                Crea cuenta y trabaja sin internet; cuando vuelva la conexión se sincroniza con la nube para abrir tu
+                cuenta en cualquier PC o celular.
+              </p>
+            </div>
 
-        <div className="mb-landing__catalog-demo">
-          <CircularGallery items={galleryItems} bend={2.0} />
-          <div style={{ textAlign: 'center', fontSize: 12.5, color: '#94a3b8', marginTop: 8, padding: '0 16px' }}>
-            Desliza para girar · Toca la tarjeta central para ver precio, oferta y botón de WhatsApp
-          </div>
-        </div>
-      </section>
-
-      {/* 7. PERSONALIZACIÓN EN VIVO (TEMAS Y AVATARES) */}
-      <section id="temas" className="mb-landing__section mb-landing__reveal-section">
-        <span className="mb-landing__kicker" style={{ color: currentTheme.accent }}>Personalización en vivo</span>
-        <h2 className="mb-landing__h2">Haz que la app combine con tu marca.</h2>
-        <p className="mb-landing__sub">
-          Prueba cambiar el color de acento aquí mismo. Dentro de My Balance tienes Modo Claro/Oscuro/Automático, 13
-          temas básicos, temas premium con degradados, colores personalizados y 34 avatares (16 gratis + 18 Pro + foto
-          propia).
-        </p>
-
-        <div className="mb-landing__theme-swatches">
-          {LANDING_THEMES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`mb-landing__swatch ${themeId === t.id ? 'is-active' : ''}`}
-              onClick={() => setThemeId(t.id)}
-            >
-              <span className="mb-landing__swatch-dot" style={{ background: t.accent }} />
-              <span>{t.name}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* 8. SEGURIDAD, ACCESO Y OFFLINE */}
-      <section id="seguridad" className="mb-landing__section mb-landing__reveal-section">
-        <span className="mb-landing__kicker" style={{ color: currentTheme.accent }}>Acceso, seguridad y respaldo</span>
-        <h2 className="mb-landing__h2">Tus datos siempre disponibles y protegidos en tu dispositivo.</h2>
-
-        <div className="mb-landing__bento">
-          <div className="mb-landing__card">
-            <div style={{ fontSize: 12, fontWeight: 800, color: currentTheme.accent }}>BLOQUEO EN DISPOSITIVO</div>
-            <h3 style={{ margin: '8px 0', fontSize: 18, fontWeight: 800 }}>PIN, huella o reconocimiento facial</h3>
-            <p style={{ margin: 0, fontSize: 13.5, color: '#94a3b8', lineHeight: 1.6 }}>
-              Protege el acceso a tu app con PIN o biometría, además de recuperación de cuenta mediante código OTP de 6
-              dígitos.
-            </p>
-            <div className="mb-landing__otp-row" aria-hidden="true">
-              {otpSample.map((d, i) => (
-                <span key={i} className="mb-landing__otp-box">
-                  {i < otpStep ? d : '•'}
-                </span>
-              ))}
+            <div className="mbl-card-solid">
+              <strong style={{ fontSize: 18 }}>Copia de seguridad .json</strong>
+              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
+                Exporta e importa respaldos locales cuando quieras, incluso archivos recibidos por WhatsApp, con vista
+                previa del archivo elegido.
+              </p>
             </div>
           </div>
-
-          <div className="mb-landing__card">
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#818cf8' }}>ONLINE Y OFFLINE</div>
-            <h3 style={{ margin: '8px 0', fontSize: 18, fontWeight: 800 }}>Trabaja sin internet y sincroniza</h3>
-            <p style={{ margin: 0, fontSize: 13.5, color: '#94a3b8', lineHeight: 1.6 }}>
-              Crea cuenta y registra operaciones incluso sin conexión. Al reconectarte, sincroniza tus datos esenciales
-              (hasta 400 KB en nube) para abrir tu cuenta en cualquier PC o celular.
-            </p>
-          </div>
-
-          <div className="mb-landing__card">
-            <div style={{ fontSize: 12, fontWeight: 800, color: '#f59e0b' }}>RESPALDO LOCAL</div>
-            <h3 style={{ margin: '8px 0', fontSize: 18, fontWeight: 800 }}>Copia de seguridad .json</h3>
-            <p style={{ margin: 0, fontSize: 13.5, color: '#94a3b8', lineHeight: 1.6 }}>
-              Exporta e importa copias de seguridad locales en cualquier momento (incluso archivos recibidos por WhatsApp)
-              con vista previa del nombre del archivo elegido.
-            </p>
-          </div>
         </div>
       </section>
 
-      {/* 9. PLANES BÁSICO VS PRO + TABLA COMPARATIVA */}
-      <section id="planes" className="mb-landing__section mb-landing__reveal-section">
-        <span className="mb-landing__kicker" style={{ color: currentTheme.accent }}>Planes claros</span>
-        <h2 className="mb-landing__h2">Básico gratis para empezar. Pro 30 días para escalar.</h2>
+      <WaveDivider from="#e6fff5" to="#0b0d09" />
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: 20,
-            marginTop: 32,
-          }}
-        >
-          <div className="mb-landing__card" style={{ display: 'flex', flexDirection: 'column', padding: 26 }}>
-            <span style={{ alignSelf: 'flex-start', padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: 'rgba(255,255,255,0.08)', color: '#e2e8f0' }}>
-              Gratis
-            </span>
-            <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900 }}>Básico</h3>
-            <p style={{ margin: 0, fontSize: 13.5, color: '#94a3b8' }}>Todo lo esencial para organizar tu emprendimiento.</p>
-            <ul style={{ margin: '18px 0 22px', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5, color: '#e2e8f0', flex: 1 }}>
-              <li>✓ Modos Creo desde 0 y Compro y vendo</li>
-              <li>✓ Pedidos, inventario, abonos y Vista Lista</li>
-              <li>✓ Inversión, Mano de Obra, Ganancia y Comprobantes HD</li>
-              <li>✓ Cotización rápida, PIN/huella y 13 Temas Básicos</li>
-              <li>✓ Uso offline, 400 KB nube y copia local (.json)</li>
-            </ul>
-            <button type="button" className="mb-landing__btn-ghost" style={{ width: '100%', padding: '13px 18px', fontSize: 14 }} onClick={onOpenRegister}>
-              Crear cuenta gratis
-            </button>
-          </div>
+      {/* 9. PLANES CLAROS + DESPLEGABLE (OSCURO) */}
+      <section id="planes" className="mbl-surface--dark">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow" style={{ color: accentTheme }}>● Planes claros</div>
+          <h2 className="mbl-h2">Básico gratis. Pro 30 días cuando quieras escalar.</h2>
 
-          <PixelCard
-            colors={['#a7f3d0', '#34d399', '#0EB57D']}
-            glowColor="#0EB57D"
-            gap={9}
-            speed={24}
-            pixelSize={2}
-            opacity={0.68}
-            trigger="always"
-            theme="dark"
-            radius={22}
-          >
-            <div style={{ padding: 26, display: 'flex', flexDirection: 'column', height: '100%', width: '100%', boxSizing: 'border-box' }}>
-              <span style={{ alignSelf: 'flex-start', padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 800, background: 'rgba(14,181,125,0.18)', color: '#0EB57D', border: '1px solid rgba(14,181,125,0.4)' }}>
-                Plan Pro · 30 días
-              </span>
-              <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900, color: '#0EB57D' }}>Pro 30 días</h3>
-              <p style={{ margin: 0, fontSize: 13.5, color: '#cbd5e1' }}>Herramientas avanzadas para vender más y lucir profesional.</p>
-              <ul style={{ margin: '18px 0 22px', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5, color: '#f8fafc', flex: 1 }}>
-                <li>✓ Catálogo Digital 3D con fotos, PDF y QR único</li>
-                <li>✓ Exportar Balance en Imagen HD y CSV (compatible con Excel)</li>
-                <li>✓ Analítica completa, gráfica ampliada y rankings</li>
-                <li>✓ Temas Premium, Custom, foto propia y 34 avatares</li>
-                <li>✓ Al por mayor, Vista Gantt, prioridad y notas diarias</li>
+          <div className="mbl-plans-grid">
+            <div className="mbl-panel-box" style={{ marginTop: 0, display: 'flex', flexDirection: 'column' }}>
+              <span className="mbl-sticker" style={{ alignSelf: 'flex-start' }}>Gratis</span>
+              <h3 style={{ margin: '14px 0 6px', fontSize: 28, fontWeight: 900 }}>Básico</h3>
+              <p style={{ margin: 0, fontSize: 14, color: '#94a3b8' }}>Todo lo esencial para organizar tu emprendimiento.</p>
+              <ul style={{ margin: '18px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#e2e8f0', flex: 1 }}>
+                <li>Modos Creo desde 0 y Compro y vendo</li>
+                <li>Pedidos, inventario, abonos y Vista Lista</li>
+                <li>Inversión, Mano de Obra, Ganancia y Comprobantes HD</li>
+                <li>13 Temas Básicos, 16 avatares y 400 KB nube</li>
               </ul>
-              <SpecularButton
-                radius={14}
-                tint="#0EB57D"
-                tintOpacity={0.95}
-                lineColor="#a7f3d0"
-                baseColor="#059669"
-                textColor="#ffffff"
-                autoAnimate
-                followMouse
-                style={{ width: '100%', padding: '13px 18px', fontSize: 14, fontWeight: 800 }}
-                onClick={onOpenRegister}
-              >
-                Empezar y probar Pro
-              </SpecularButton>
+              <button type="button" className="mbl-btn mbl-btn--white" style={{ width: '100%' }} onClick={onOpenRegister}>
+                Crear cuenta gratis
+              </button>
             </div>
-          </PixelCard>
-        </div>
 
-        <div className="mb-landing__compare-wrap">
-          <table className="mb-landing__compare-table">
-            <thead>
-              <tr>
-                <th>Función</th>
-                <th>Básico</th>
-                <th style={{ color: '#0eb57d' }}>Pro 30 días</th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE_ROWS.map((row) => (
-                <tr key={row.feature}>
-                  <td style={{ color: '#e2e8f0', fontWeight: 600 }}>{row.feature}</td>
-                  <td style={{ color: '#94a3b8' }}>{row.basic}</td>
-                  <td style={{ color: '#34d399', fontWeight: 700 }}>{row.pro}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* 10. FAQ */}
-        <div style={{ marginTop: 64 }}>
-          <h3 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>Preguntas frecuentes</h3>
-          <div className="mb-landing__faq-list">
-            {FAQS.map((f, idx) => {
-              const isOpen = openFaq === idx
-              return (
-                <div key={f.q} className="mb-landing__faq-item">
-                  <button
-                    type="button"
-                    className="mb-landing__faq-q"
-                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  >
-                    <span>{f.q}</span>
-                    <span style={{ color: currentTheme.accent, fontSize: 18 }}>{isOpen ? '−' : '+'}</span>
-                  </button>
-                  {isOpen && <div className="mb-landing__faq-a">{f.a}</div>}
-                </div>
-              )
-            })}
+            <PixelCard
+              colors={['#a7f3d0', '#34d399', '#0EB57D']}
+              glowColor="#0EB57D"
+              gap={9}
+              speed={24}
+              pixelSize={2}
+              opacity={0.68}
+              trigger="always"
+              theme="dark"
+              radius={24}
+            >
+              <div style={{ padding: 28, display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
+                <span className="mbl-sticker mbl-sticker--emerald" style={{ alignSelf: 'flex-start' }}>Pro · 30 días</span>
+                <h3 style={{ margin: '14px 0 6px', fontSize: 28, fontWeight: 900, color: '#0EB57D' }}>Pro 30 días</h3>
+                <p style={{ margin: 0, fontSize: 14, color: '#cbd5e1' }}>Potencia visual, catálogo 3D y analítica completa.</p>
+                <ul style={{ margin: '18px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#f8fafc', flex: 1 }}>
+                  <li>Catálogo Digital 3D con fotos, PDF y QR único</li>
+                  <li>Exportar balance en Imagen HD y CSV (compatible con Excel)</li>
+                  <li>Vista Gantt, prioridad, notas diarias y Al por mayor</li>
+                  <li>Temas Premium, Custom, foto propia y 34 avatares</li>
+                </ul>
+                <button
+                  type="button"
+                  className="mbl-btn mbl-btn--emerald"
+                  style={{ width: '100%' }}
+                  data-cursor="PRO"
+                  onClick={onOpenRegister}
+                >
+                  <span>Empezar y probar Pro ↗</span>
+                </button>
+              </div>
+            </PixelCard>
           </div>
-        </div>
 
-        {/* 11. CIERRE (CTA FINAL + INSTALAR PWA) */}
-        <div className="mb-landing__final-cta" style={{ marginTop: 64 }}>
-          <h2 className="mb-landing__h2">Organiza tu negocio con My Balance hoy mismo.</h2>
-          <p className="mb-landing__sub" style={{ margin: '12px auto 0', textAlign: 'center' }}>
+          <div style={{ textAlign: 'center', marginTop: 22 }}>
+            <button
+              type="button"
+              className="mbl-btn mbl-btn--ghost-light"
+              onClick={() => setShowAllFeatures((s) => !s)}
+            >
+              {showAllFeatures ? 'Ocultar lista de funciones ↑' : 'Ver todas las funciones (11) ↓'}
+            </button>
+          </div>
+
+          {showAllFeatures && (
+            <div className="mbl-compare-wrap">
+              <table className="mbl-compare-table">
+                <thead>
+                  <tr>
+                    <th>Función</th>
+                    <th>Básico</th>
+                    <th style={{ color: accentTheme }}>Pro 30 días</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARE_ROWS.map((r) => (
+                    <tr key={r.feature}>
+                      <td style={{ fontWeight: 700 }}>{r.feature}</td>
+                      <td style={{ color: '#94a3b8' }}>{r.basic}</td>
+                      <td style={{ color: '#34d399', fontWeight: 800 }}>{r.pro}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <WaveDivider from="#0b0d09" to="#ffffff" />
+
+      {/* 10. FAQ (BLANCO PURO) */}
+      <section className="mbl-surface--white">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow">● Preguntas frecuentes</div>
+          <h2 className="mbl-h2" style={{ marginBottom: 28 }}>Dudas resueltas en segundos.</h2>
+
+          {FAQS.map((f, idx) => {
+            const isOpen = openFaq === idx
+            return (
+              <div key={f.q} className="mbl-faq-item">
+                <button type="button" className="mbl-faq-q" onClick={() => setOpenFaq(isOpen ? -1 : idx)}>
+                  <span>{f.q}</span>
+                  <span style={{ fontSize: 20 }}>{isOpen ? '−' : '+'}</span>
+                </button>
+                {isOpen && <div className="mbl-faq-a">{f.a}</div>}
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 11. CIERRE FULL-BLEED EN VERDE #0EB57D */}
+      <section className="mbl-surface--emerald">
+        <div className="mbl-wrap" style={{ textAlign: 'center', paddingTop: 84, paddingBottom: 84 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 22 }}>
+            <span className="mbl-sticker" style={{ transform: 'rotate(-4deg)' }}>GRATIS</span>
+            <span className="mbl-sticker" style={{ transform: 'rotate(3deg)' }}>3 CAJAS</span>
+            <span className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>QR 3D</span>
+          </div>
+
+          <h2 className="mbl-h1" style={{ fontSize: 'clamp(34px, 5.4vw, 66px)' }}>
+            CADA PESO EN SU CAJA. ¿LISTO PARA TU{' '}
+            <span className="mbl-pill-highlight mbl-pill-highlight--dark">BALANCE</span>?
+          </h2>
+
+          <p style={{ margin: '18px auto 0', fontSize: 17, fontWeight: 700, maxWidth: 620 }}>
             Crea tu cuenta en menos de 30 segundos o instálala como app en tu celular o computador.
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 12, marginTop: 26 }}>
-            <SpecularButton
-              radius={14}
-              tint={currentTheme.accent}
-              tintOpacity={0.95}
-              lineColor="#a7f3d0"
-              baseColor="#059669"
-              textColor="#ffffff"
-              autoAnimate
-              followMouse
-              style={{ padding: '14px 28px', fontSize: 15, fontWeight: 800 }}
-              onClick={onOpenRegister}
-            >
-              Probar gratis
-            </SpecularButton>
-            {installPrompt && (
-              <button
-                type="button"
-                className="mb-landing__btn-ghost"
-                style={{ padding: '14px 22px', fontSize: 14.5 }}
-                onClick={handleInstallApp}
-              >
-                Instalar la app
-              </button>
-            )}
+
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 14, marginTop: 28 }}>
             <button
               type="button"
-              className="mb-landing__btn-ghost"
-              style={{ padding: '14px 22px', fontSize: 14.5 }}
-              onClick={onOpenLogin}
+              className="mbl-btn mbl-btn--lg mbl-btn--dark"
+              data-cursor="GRATIS"
+              onClick={onOpenRegister}
             >
-              Iniciar sesión
+              <span>PROBAR GRATIS ↗</span>
             </button>
+            <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--white" onClick={onOpenLogin}>
+              INICIAR SESIÓN ↗
+            </button>
+            {installPrompt && (
+              <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--white" onClick={handleInstallApp}>
+                INSTALAR LA APP
+              </button>
+            )}
           </div>
         </div>
       </section>
 
-      <footer className="mb-landing__footer">
-        <div>
-          <strong style={{ color: '#ffffff' }}>My Balance</strong> · Gestión inteligente para emprendedores
+      {/* FOOTER OSCURO */}
+      <footer className="mbl-surface--dark">
+        <div className="mbl-wrap" style={{ paddingTop: 48, paddingBottom: 42, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+          <div>
+            <strong style={{ fontSize: 18 }}>MY BALANCE</strong>
+            <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>
+              Finanzas, inventario, cronograma y catálogo 3D para emprendedores.
+            </div>
+          </div>
+          <div style={{ fontSize: 13, color: '#64748b' }}>
+            © {new Date().getFullYear()} My Balance · Todos los derechos reservados
+          </div>
         </div>
-        <div>© {new Date().getFullYear()} My Balance</div>
       </footer>
+
+      {/* BOTÓN FLOTANTE VOLVER ARRIBA CON ANILLO DE PROGRESO */}
+      <button
+        type="button"
+        className="mbl-back-top"
+        aria-label="Volver arriba"
+        data-cursor="SUBIR"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      >
+        <svg className="mbl-ring" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
+          <circle cx="27" cy="27" r="24" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="3" />
+          <circle ref={ringRef} cx="27" cy="27" r="24" fill="none" stroke="#0eb57d" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="18 15 12 9 6 15" />
+        </svg>
+      </button>
     </div>
   )
 }

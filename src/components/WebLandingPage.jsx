@@ -1167,8 +1167,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             Todo conectado. Tus pedidos, tu tiempo y tu plata <span className="mbl-pill-highlight">en orden</span>.
           </h2>
           <p className="mbl-product-intro">
-            Explora una vista de demostración: cambia de sección, actualiza pedidos y ajusta existencias. Así puedes ver
-            cómo My Balance reúne el trabajo diario en un solo lugar.
+            Recorre las pantallas reales de Panel, Producción, Finanzas, Inventario y Productos. Usa el Dock para cambiar
+            de sección; Configuración queda fuera de esta muestra.
           </p>
 
           <LandingProductPreview />

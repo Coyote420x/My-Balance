@@ -250,7 +250,7 @@ const shaderSource = (body, flags) =>
     `#define SLOTS ${SLOTS}`,
     ...flags.map(flag => `#define ${flag}`),
     body
-  ].join('');
+  ].join('\n');
 
 const FRAGMENTS = { glow: GLOW, compose: COMPOSE, line: LINE };
 const PASSES = ['glow', 'compose', 'line'];
@@ -402,7 +402,6 @@ const MagicRings = ({
   const wakeRef = useRef(null);
   const releaseRef = useRef(0);
   const [generation, setGeneration] = useState(0);
-  const [fallback, setFallback] = useState(false);
 
   const light = theme === 'light';
   const first = parseColor(color);
@@ -457,11 +456,7 @@ const MagicRings = ({
       stencil: false,
       powerPreference: 'default'
     });
-    if (!gl) {
-      setFallback(true);
-      return;
-    }
-    setFallback(false);
+    if (!gl) return;
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
     const variants = new Map();
     const linked = variant =>
@@ -489,10 +484,7 @@ const MagicRings = ({
       }
       return variant;
     };
-    if (!parallel && variantFor([]).programs.includes(null)) {
-      setFallback(true);
-      return;
-    }
+    if (!parallel && variantFor([]).programs.includes(null)) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const vao = gl.createVertexArray();
@@ -766,12 +758,6 @@ const MagicRings = ({
         if (visible && pageVisible) raf = requestAnimationFrame(frame);
         return;
       }
-      if (stage.programs.some(program => !program)) {
-        setFallback(true);
-        if (visible && pageVisible) raf = requestAnimationFrame(frame);
-        return;
-      }
-      setFallback(false);
       const s = settingsRef.current;
       const dt = clamp((now - last) / 1000 || 0, 0, 0.05);
       last = Math.max(last, now);
@@ -953,7 +939,7 @@ const MagicRings = ({
   }, [generation]);
 
   return (
-    <div ref={containerRef} className={`magic-rings${fallback ? ' magic-rings--fallback' : ''}${className ? ` ${className}` : ''}`} style={style}>
+    <div ref={containerRef} className={`magic-rings${className ? ` ${className}` : ''}`} style={style}>
       <canvas ref={canvasRef} className="magic-rings__canvas" aria-hidden="true" />
     </div>
   );

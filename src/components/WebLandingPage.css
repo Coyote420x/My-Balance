@@ -699,6 +699,7 @@
   justify-content: center;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   transform-style: preserve-3d;
+  overflow: hidden;
 }
 
 .mbl-mascot-ring {
@@ -725,6 +726,7 @@
   filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
   pointer-events: none;
   user-select: none;
+  will-change: transform, opacity;
 }
 
 /* Testimonios + Guía de instalación */

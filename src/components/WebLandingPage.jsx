@@ -370,6 +370,19 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
       }
 
+      gsap.set('.mbl-mascot-stage', { opacity: 1, scale: 1 })
+      gsap.set('.mbl-mascot-ring', {
+        opacity: 0,
+        scale: 0.06,
+        transformOrigin: '50% 50%',
+      })
+      gsap.set('.mbl-mascot-img', {
+        opacity: 0,
+        scale: 0.18,
+        y: 120,
+        transformOrigin: '50% 100%',
+      })
+
       const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
       heroTl
         .from('.mbl-reveal-word', {
@@ -379,9 +392,21 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           stagger: 0.045,
           ease: 'power4.out',
         })
+        .fromTo(
+          '.mbl-mascot-ring',
+          { opacity: 0, scale: 0.06 },
+          { opacity: 1, scale: 1, duration: 0.86, ease: 'back.out(1.45)' },
+          '-=0.42'
+        )
         .from('.mbl-hero-sub', { y: 18, opacity: 0, duration: 0.48 }, '-=0.32')
         .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.28')
-        .from('.mbl-mascot-stage', { scale: 0.86, opacity: 0, duration: 0.55 }, '-=0.36')
+        .fromTo(
+          '.mbl-mascot-img',
+          { opacity: 0, scale: 0.18, y: 120 },
+          { opacity: 1, scale: 0.48, y: 46, duration: 0.48, ease: 'power2.out' },
+          '>-0.12'
+        )
+        .to('.mbl-mascot-img', { scale: 1, y: 0, duration: 0.72, ease: 'power3.out' }, '>-0.02')
         .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')
         .to('.mbl-num-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' }, '+=0.05')
         .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')

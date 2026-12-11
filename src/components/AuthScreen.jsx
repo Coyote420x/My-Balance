@@ -460,8 +460,8 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'auto' }}>
         <MagicRings
           style={{ width: '100%', height: '100%', position: 'relative' }}
-          color="#A855F7"
-          colorTwo="#6366F1"
+          color="#1ab178"
+          colorTwo="#a7f3d0"
           motion="pulse"
           ringCount={6}
           speed={1}

@@ -372,24 +372,24 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
 
       gsap.to('.mbl-hero-line--left', {
-        x: -70,
+        x: -160,
         ease: 'none',
         scrollTrigger: {
           trigger: '.mbl-hero',
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.6,
+          scrub: 0.45,
         },
       })
 
       gsap.to('.mbl-hero-line--right', {
-        x: 70,
+        x: 160,
         ease: 'none',
         scrollTrigger: {
           trigger: '.mbl-hero',
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.6,
+          scrub: 0.45,
         },
       })
 
@@ -947,6 +947,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                     fontSize: 'clamp(13px, 1vw, 16px)',
                     fontWeight: 700,
                     textTransform: 'uppercase',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '100%',
                     cursor: 'pointer',
                   }}
                 >
@@ -963,8 +967,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 text="MY BALANCE • FINANZAS Y PRODUCCIÓN • MY BALANCE • FINANZAS Y PRODUCCIÓN • "
                 spinDuration={18}
                 hoverDuration={5}
-                size={440}
-                fontSize={16}
+                size={480}
+                fontSize={17}
                 color="#0b0d09"
                 style={{ width: '100%', height: '100%' }}
               />

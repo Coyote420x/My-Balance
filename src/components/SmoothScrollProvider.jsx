@@ -26,7 +26,9 @@ export default function SmoothScrollProvider({ children }) {
       root
       options={{
         autoRaf: false,
-        duration: 1.05,
+        duration: 1.35,
+        lerp: 0.08,
+        wheelMultiplier: 0.95,
         smoothWheel: true,
         syncTouch: false,
         prevent: (node) =>

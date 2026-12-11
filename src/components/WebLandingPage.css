@@ -804,7 +804,7 @@
   align-items: center;
   gap: 0;
   width: max-content;
-  animation: mblMarquee 65s linear infinite;
+  animation: mblMarquee 85s linear infinite;
 }
 
 @keyframes mblMarquee {

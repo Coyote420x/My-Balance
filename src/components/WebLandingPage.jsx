@@ -34,6 +34,10 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const MARQUEE_CYCLES = 20
 const MARQUEE_PLATFORMS = [androidLogo, appleLogo, windowsLogo]
+const MARQUEE_SEQUENCE = Array.from({ length: MARQUEE_CYCLES * MARQUEE_PLATFORMS.length }, (_, index) => ({
+  logo: MARQUEE_PLATFORMS[index % MARQUEE_PLATFORMS.length],
+  separator: index % 2 === 0 ? coinImage : boxImage,
+}))
 
 const STRIKES = [
   { num: '01', variant: 'emerald', text: 'Mezclas tu ganancia con la plata de los insumos y al final no sabes cuánto ganaste.' },
@@ -1090,17 +1094,16 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           <div ref={marqueeTrackRef} className="mbl-marquee-track">
             {[0, 1].map((copy) => (
               <div className="mbl-marquee-group" key={copy} aria-hidden="true">
-                {Array.from({ length: MARQUEE_CYCLES }, (_, cycle) => (
-                  <span className="mbl-marquee-cycle" key={cycle}>
-                    {MARQUEE_PLATFORMS.map((logo) => (
-                      <span className="mbl-marquee-platform-unit" key={logo}>
-                        <span className="mbl-marquee-platform">
-                          <img src={logo} alt="" />
-                        </span>
-                        <img className="mbl-marquee-coin" src={coinImage} alt="" />
-                        <img className="mbl-marquee-box" src={boxImage} alt="" />
-                      </span>
-                    ))}
+                {MARQUEE_SEQUENCE.map(({ logo, separator }, index) => (
+                  <span className="mbl-marquee-platform-unit" key={index}>
+                    <span className="mbl-marquee-platform">
+                      <img src={logo} alt="" />
+                    </span>
+                    <img
+                      className={separator === coinImage ? 'mbl-marquee-coin' : 'mbl-marquee-box'}
+                      src={separator}
+                      alt=""
+                    />
                   </span>
                 ))}
               </div>

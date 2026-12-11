@@ -410,7 +410,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             opacity: 1,
             scale: 0.55,
             y: -portalSize * 0.08,
-            duration: 0.8,
+            duration: 0.64,
             ease: 'none',
           },
           '>-0.08'
@@ -423,13 +423,13 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .to('.mbl-mascot-img--front', {
           scale: 0.74,
           y: portalSize * 0.1,
-          duration: 0.29,
+          duration: 0.232,
           ease: 'none',
         }, 'portalExit')
         .to('.mbl-mascot-img--front', {
           scale: 1,
           y: 0,
-          duration: 0.4,
+          duration: 0.32,
           ease: 'none',
         })
         .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')

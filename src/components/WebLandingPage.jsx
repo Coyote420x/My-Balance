@@ -6,10 +6,14 @@ import { useLenis } from 'lenis/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import androidLogo from '../../Imagenes/Android.png'
 import appleLogo from '../../Imagenes/Apple.png'
+import barsImage from '../../Imagenes/Barras.png'
+import boxImage from '../../Imagenes/Caja.png'
 import cursorImg from '../../Imagenes/Cursor.png'
+import arrowImage from '../../Imagenes/Flecha.png'
 import logoNoBg from '../../Imagenes/Logo sin fondo.png'
 import mascotImg from '../../Imagenes/Mascota con moneda.png'
 import coinImage from '../../Imagenes/Moneda.png'
+import percentImage from '../../Imagenes/Porciento.png'
 import robotBodyImg from '../../Imagenes/Resto del cuerpo del robot.png'
 import windowsLogo from '../../Imagenes/wINDOWS.png'
 import robotHead1 from '../assets/robot-head-1.png'
@@ -962,16 +966,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         </div>
         <div className="mbl-wrap mbl-hero-grid">
           <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
-              <span className="mbl-sticker mbl-sticker--emerald mbl-hero-sticker" style={{ transform: 'rotate(-3deg)' }}>
-                Gratis para empezar
-              </span>
-              <span className="mbl-sticker mbl-hero-sticker" style={{ transform: 'rotate(2deg)' }}>
-                Funciona Offline
-              </span>
-              <span className="mbl-sticker mbl-hero-sticker" style={{ transform: 'rotate(-2deg)' }}>
-                Android · iOS · PC
-              </span>
+            <div className="mbl-hero-icons">
+              <img className="mbl-hero-sticker mbl-hero-icon" src={percentImage} alt="Porcentaje" />
+              <img className="mbl-hero-sticker mbl-hero-icon" src={arrowImage} alt="Flecha ascendente" />
+              <img className="mbl-hero-sticker mbl-hero-icon" src={barsImage} alt="Gráfico de barras" />
             </div>
 
             <h1 className="mbl-h1 mbl-hero-title">
@@ -1100,6 +1098,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                           <img src={logo} alt="" />
                         </span>
                         <img className="mbl-marquee-coin" src={coinImage} alt="" />
+                        <img className="mbl-marquee-box" src={boxImage} alt="" />
                       </span>
                     ))}
                   </span>

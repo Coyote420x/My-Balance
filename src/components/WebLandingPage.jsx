@@ -380,7 +380,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         opacity: 0,
         scale: 0.08,
         y: 0,
-        transformOrigin: '50% 100%',
+        transformOrigin: '50% 50%',
       })
       gsap.set('.mbl-mascot-portal', { clipPath: 'circle(0% at 50% 50%)' })
 
@@ -405,23 +405,24 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.28')
         .fromTo(
           '.mbl-mascot-img--behind',
-          { opacity: 0, scale: 0.035, y: portalSize * 0.22 },
+          { opacity: 0, scale: 0.035, y: portalSize * 0.42 },
           {
             opacity: 1,
             scale: 0.3,
-            y: -portalSize * 0.13,
-            duration: 1.35,
+            y: -portalSize * 0.08,
+            duration: 1.5,
             ease: 'power1.inOut',
           },
           '>-0.08'
         )
         .to('.mbl-mascot-portal', { clipPath: 'circle(42% at 50% 50%)', duration: 1.1, ease: 'power1.inOut' }, '<')
         .addLabel('portalExit')
+        .set('.mbl-mascot-img--front', { scale: 0.3, y: -portalSize * 0.08 }, 'portalExit')
         .to('.mbl-mascot-img--front', {
           opacity: 1,
           scale: 1,
           y: 0,
-          duration: 1.45,
+          duration: 1.55,
           ease: 'power1.inOut',
         }, 'portalExit')
         .to('.mbl-mascot-img--behind', { opacity: 0, duration: 0.48, ease: 'power1.inOut' }, 'portalExit+=0.12')

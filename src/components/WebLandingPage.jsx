@@ -408,7 +408,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           { opacity: 0, scale: 0.035, y: portalSize * 0.42 },
           {
             opacity: 1,
-            scale: 0.3,
+            scale: 0.55,
             y: -portalSize * 0.08,
             duration: 1.05,
             ease: 'none',
@@ -417,11 +417,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         )
         .to('.mbl-mascot-portal', { clipPath: 'circle(42% at 50% 50%)', duration: 1.1, ease: 'power1.inOut' }, '<')
         .addLabel('portalExit')
-        .set('.mbl-mascot-img--front', { scale: 0.3, y: -portalSize * 0.08 }, 'portalExit')
+        .set('.mbl-mascot-img--front', { scale: 0.55, y: -portalSize * 0.08 }, 'portalExit')
         .set('.mbl-mascot-img--behind', { opacity: 0 }, 'portalExit')
         .set('.mbl-mascot-img--front', { opacity: 1 }, 'portalExit')
         .to('.mbl-mascot-img--front', {
-          scale: 0.46,
+          scale: 0.74,
           y: portalSize * 0.1,
           duration: 0.38,
           ease: 'none',

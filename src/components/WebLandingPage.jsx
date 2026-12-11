@@ -741,7 +741,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         <img src={cursorImg} alt="" style={{ width: 32, height: 32, objectFit: 'contain', display: 'block' }} />
       </div>
 
-      {['rgb(26, 177, 120)', 'rgb(17, 34, 59)', '#ffffff'].map((bg, i) => (
+      {['rgb(26, 177, 120)', 'rgb(17, 34, 59)', '#0b0d09'].map((bg, i) => (
         <div
           key={`auth-sheet-${bg}`}
           ref={(node) => {

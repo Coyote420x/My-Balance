@@ -12,7 +12,7 @@ import {
   normalizeUsername,
 } from '../lib/userLog'
 import AppLoadingOverlay from './AppLoadingOverlay'
-import GlassCoinsBg from './GlassCoinsBg'
+import Particles from './Particles'
 import PhoneInput, { validatePhone } from './PhoneInput'
 
 const MONTHS = [
@@ -456,8 +456,19 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
       : 'Iniciando sesión en My Balance...'
 
   return (
-    <div className="auth-wrap" style={{ background: '#ffffff', position: 'relative', overflow: 'hidden' }}>
-      <GlassCoinsBg />
+    <div className="auth-wrap" style={{ background: '#0b0d09', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'auto' }}>
+        <Particles
+          particleColors={['#ffffff', 'rgb(26, 177, 120)']}
+          particleCount={180}
+          particleSpread={10}
+          speed={0.12}
+          particleBaseSize={100}
+          moveParticlesOnHover
+          alphaParticles={false}
+          disableRotation={false}
+        />
+      </div>
       <AppLoadingOverlay visible={loading} message={loadingMessage} />
       <div className="auth-card" style={{ position: 'relative', zIndex: 1 }}>
         {onBackToLanding && (

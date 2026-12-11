@@ -15,7 +15,7 @@ import { formatCOP } from '../lib/storage'
 import BorderGlow from './BorderGlow'
 import CircularGallery from './CircularGallery'
 import CircularText from './CircularText'
-import InterferenceRibbonsBg from './InterferenceRibbonsBg'
+import GhostFibersBg from './GhostFibersBg'
 import MBLogoAnimated from './MBLogoAnimated'
 import Particles from './Particles'
 import PixelCard from './PixelCard'
@@ -896,7 +896,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       {/* 1. HERO CON MOCKUP DE LA APP */}
       <section id="hero" className="mbl-surface--dark" style={{ position: 'relative', overflow: 'hidden' }}>
-        <InterferenceRibbonsBg />
+        <GhostFibersBg />
         <div className="mbl-wrap mbl-hero-grid">
           <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>

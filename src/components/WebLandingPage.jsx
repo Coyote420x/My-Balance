@@ -404,29 +404,27 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .from('.mbl-hero-sub', { y: 18, opacity: 0, duration: 0.48 }, '-=0.32')
         .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.28')
         .fromTo(
-          '.mbl-mascot-img',
+          '.mbl-mascot-img--behind',
           { opacity: 0, scale: 0.035, y: portalSize * 0.22 },
           {
             opacity: 1,
             scale: 0.3,
             y: -portalSize * 0.13,
-            duration: 1.05,
+            duration: 1.35,
             ease: 'power1.inOut',
           },
           '>-0.08'
         )
-        .to('.mbl-mascot-portal', { clipPath: 'circle(42% at 50% 50%)', duration: 0.78, ease: 'power2.out' }, '<')
-        .set('.mbl-mascot-img--behind', { opacity: 1 }, '<')
+        .to('.mbl-mascot-portal', { clipPath: 'circle(42% at 50% 50%)', duration: 1.1, ease: 'power1.inOut' }, '<')
         .addLabel('portalExit')
-        .to('.mbl-mascot-img', {
-          scale: 0.78,
-          y: -portalSize * 0.11,
-          duration: 0.78,
-          ease: 'none',
+        .to('.mbl-mascot-img--front', {
+          opacity: 1,
+          scale: 1,
+          y: 0,
+          duration: 1.45,
+          ease: 'power1.inOut',
         }, 'portalExit')
-        .to('.mbl-mascot-img--front', { opacity: 1, duration: 0.14, ease: 'none' }, 'portalExit')
-        .to('.mbl-mascot-img--behind', { opacity: 0, duration: 0.14, ease: 'none' }, 'portalExit')
-        .to('.mbl-mascot-img', { scale: 1, y: 0, duration: 0.78, ease: 'power2.out' })
+        .to('.mbl-mascot-img--behind', { opacity: 0, duration: 0.48, ease: 'power1.inOut' }, 'portalExit+=0.12')
         .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')
         .to('.mbl-num-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' }, '+=0.05')
         .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')

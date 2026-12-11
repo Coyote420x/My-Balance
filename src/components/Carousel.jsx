@@ -208,6 +208,8 @@ export default function Carousel({
   draggable = true,
   round = false,
   initialIndex = 0,
+  activeIndex,
+  clickToNavigate = true,
   theme = 'dark',
   onChange,
   className = '',
@@ -613,6 +615,10 @@ export default function Carousel({
     onChangeRef.current?.(active);
   }, [active]);
 
+  useEffect(() => {
+    if (activeIndex !== undefined && activeIndex !== null) engineRef.current?.goTo(activeIndex);
+  }, [activeIndex]);
+
   useIsomorphicLayoutEffect(() => {
     const previous = previousRef.current;
     previousRef.current = active;
@@ -774,7 +780,7 @@ export default function Carousel({
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${count}`}
                 onClick={() => {
-                  if (index !== active) engineRef.current?.goTo(index);
+                  if (clickToNavigate && index !== active) engineRef.current?.goTo(index);
                 }}
               >
                 <Card item={item} round={round} compact={round && cardWidth < 240} />

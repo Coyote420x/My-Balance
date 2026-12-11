@@ -44,7 +44,7 @@ export default function LandingProductPreview() {
   const dockItems = sections.map((section,index) => ({ icon: <span className="mb-dock-icon"><SectionIcon name={section.glyph} /></span>, label: section.label, active: active === index, onClick: () => setActive(index) }))
   return <div className="lp-preview lp-preview--real">
     <div className="lp-preview__brandbar"><img src="/logo.png" alt=""/><b>My Balance</b><span>Finanzas y Negocios</span></div>
-    <Carousel key={active} items={slides} initialIndex={active} baseWidth={900} aspectRatio={1.42} effect="tilt" indicator="dots" frame arrows={false} loop={false} autoplay={false} pauseOnHover={false} theme="light" style={{ width:'100%' }} />
+    <Carousel items={slides} activeIndex={active} clickToNavigate={false} draggable={false} baseWidth={900} aspectRatio={1.42} effect="tilt" indicator="none" frame arrows={false} loop={false} autoplay={false} pauseOnHover={false} theme="light" style={{ width:'100%' }} />
     <div className="lp-preview__dock"><Dock items={dockItems} baseItemSize={48} magnification={64} panelHeight={68} theme="dark" showLabels /></div>
   </div>
 }

@@ -198,6 +198,7 @@ export default function Carousel({
   gap = 16,
   radius = 12,
   frame = true,
+  edgeFade = true,
   effect = 'tilt',
   indicator = 'dots',
   arrows = false,
@@ -242,7 +243,7 @@ export default function Carousel({
   const diameter = frame ? slot : Math.min(slot, slot / ratio);
   const cardWidth = round ? diameter : slot;
   const cardHeight = round ? diameter : slot / ratio;
-  const clipped = !frame && !stacked;
+  const clipped = edgeFade && !frame && !stacked;
   const bleed = clipped ? Math.round(Math.min(48, cardWidth * 0.12)) : 0;
   const inset = bleed + (width - cardWidth) / 2;
   const settings = {

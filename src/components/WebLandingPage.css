@@ -1129,6 +1129,54 @@
   box-shadow: 4px 4px 0 #0b0d09;
 }
 
+.mbl-product-intro {
+  max-width: 690px;
+  margin: 14px 0 0;
+  color: #526158;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.mbl-flow-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.mbl-flow-strip article {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px 18px;
+  border: 1px solid #e5eee8;
+  border-radius: 15px;
+  background: #f8fcf9;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.mbl-flow-strip article:hover {
+  transform: translateY(-4px);
+  border-color: #a9e4c2;
+  box-shadow: 0 10px 24px rgba(14, 55, 37, .08);
+}
+
+.mbl-flow-strip article > span {
+  flex: none;
+  color: #0a9b65;
+  font-size: 12px;
+  font-weight: 950;
+  letter-spacing: .04em;
+}
+
+.mbl-flow-strip strong { display: block; font-size: 13px; }
+.mbl-flow-strip p { margin: 5px 0 0; color: #64736a; font-size: 11px; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .mbl-flow-strip { grid-template-columns: 1fr; gap: 9px; margin-top: 20px; }
+  .mbl-product-intro { font-size: 14px; }
+}
+
 /* 8. SEGURIDAD + TEMAS EN VIVO */
 .mbl-bento-3 {
   display: grid;

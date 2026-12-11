@@ -25,6 +25,7 @@ import CircularGallery from './CircularGallery'
 import CircularCarousel from './CircularCarousel'
 import CircularText from './CircularText'
 import GhostFibers from './GhostFibers'
+import LandingProductPreview from './LandingProductPreview'
 import MBLogoAnimated from './MBLogoAnimated'
 import Particles from './Particles'
 import PixelCard from './PixelCard'
@@ -99,24 +100,6 @@ const CATALOG_DEMO_ITEMS = [
   { id: 'd4', name: 'Bolso de Mano Ejecutivo', price: 140000, discount: 0, tag: 'Nuevo', color: '#f59e0b' },
 ]
 
-const TESTIMONIALS = [
-  {
-    name: 'Natally P.',
-    role: 'Accesorios y Bisutería',
-    quote: 'Antes mezclaba todo en la misma cuenta. Ahora sé exactamente cuánto es para materiales y cuánto es mi ganancia real.',
-  },
-  {
-    name: 'Camila R.',
-    role: 'Repostería Personalizada',
-    quote: 'El cronograma me calcula la fecha exacta de entrega según mis horarios. Ya no me comprometo con pedidos imposibles.',
-  },
-  {
-    name: 'Andrés M.',
-    role: 'Tienda de Calzado',
-    quote: 'Con el catálogo 3D y el QR mis clientes ven los modelos desde su celular y me escriben directo al WhatsApp.',
-  },
-]
-
 const COMPARE_ROWS = [
   { feature: 'Modos Creo desde 0 y Compro y vendo', basic: '✅', pro: '✅' },
   { feature: '5 KPIs, 3 Cajas, Abonos y Comprobantes HD', basic: '✅', pro: '✅' },
@@ -169,7 +152,6 @@ function WaveDivider({ from, to, triple = false }) {
 export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const pageRef = useRef(null)
   const simRef = useRef(null)
-  const pinSectionRef = useRef(null)
   const cursorRef = useRef(null)
   const ringRef = useRef(null)
   const kpiRefs = useRef([])
@@ -616,23 +598,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
       })
 
-      const mm = gsap.matchMedia()
-      mm.add('(min-width: 960px)', () => {
-        if (!pinSectionRef.current) return
-        const steps = gsap.utils.toArray('.mbl-pin-step')
-        gsap.from(steps, {
-          x: 40,
-          opacity: 0,
-          stagger: 0.4,
-          scrollTrigger: {
-            trigger: pinSectionRef.current,
-            start: 'top 14%',
-            end: '+=680',
-            pin: true,
-            scrub: 0.6,
-          },
-        })
-      })
     },
       { dependencies: [preloaderDone], scope: pageRef }
     )
@@ -1179,39 +1144,24 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       <WaveDivider from="#e6fff5" to="#ffffff" />
 
-      {/* 3. CÓMO FUNCIONA EN 3 PASOS (ESCENA FIJADA GSAP PIN EN PC) */}
-      <section id="como-funciona" ref={pinSectionRef} className="mbl-surface--white">
-        <div className="mbl-wrap mbl-pin-grid">
-          <div>
-            <div className="mbl-eyebrow">● Cómo funciona en 3 pasos</div>
-            <h2 className="mbl-h2">
-              De la cotización al cobro sin <span className="mbl-pill-highlight">caos</span>.
-            </h2>
-            <p style={{ margin: '16px 0 0', fontSize: 16, lineHeight: 1.6, color: '#334155' }}>
-              Creada por emprendedores para emprendedores: configuras una vez y la app trabaja por ti.
-            </p>
-          </div>
+      {/* 3. DEMO INTERACTIVA DE LA APP */}
+      <section id="como-funciona" className="mbl-surface--white">
+        <div className="mbl-wrap">
+          <div className="mbl-eyebrow">● Así se ve tu negocio por dentro</div>
+          <h2 className="mbl-h2">
+            Todo conectado. Tus pedidos, tu tiempo y tu plata <span className="mbl-pill-highlight">en orden</span>.
+          </h2>
+          <p className="mbl-product-intro">
+            Explora una vista de demostración: cambia de sección, actualiza pedidos y ajusta existencias. Así puedes ver
+            cómo My Balance reúne el trabajo diario en un solo lugar.
+          </p>
 
-          <div className="mbl-pin-stage">
-            <div className="mbl-pin-step">
-              <strong>1 · Creas tus productos y materiales</strong>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>
-                Cargas tus insumos o productos con costo de inversión, mano de obra y precio de venta.
-              </p>
-            </div>
-            <div className="mbl-pin-step">
-              <strong>2 · Cotizas y agendas pedidos</strong>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>
-                El cronograma calcula fecha y hora real respetando tus horarios y festivos, y descuenta stock solo (con
-                alerta al 30%).
-              </p>
-            </div>
-            <div className="mbl-pin-step">
-              <strong>3 · Repartes tu dinero y cobras abonos</strong>
-              <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>
-                Cada pago o abono va a Inversión, Mano de Obra o Ganancia, restándose al instante del saldo pendiente.
-              </p>
-            </div>
+          <LandingProductPreview />
+
+          <div className="mbl-flow-strip mbl-reveal">
+            <article><span>01</span><div><strong>Registra lo que vendes</strong><p>Productos, materiales, costos y precio en una sola ficha.</p></div></article>
+            <article><span>02</span><div><strong>Organiza cada pedido</strong><p>Abonos, existencias y fechas de entrega siempre visibles.</p></div></article>
+            <article><span>03</span><div><strong>Separa lo que ganaste</strong><p>Inversión, mano de obra y utilidad en cajas distintas.</p></div></article>
           </div>
         </div>
       </section>
@@ -1398,23 +1348,28 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       <WaveDivider from="#e6fff5" to="#ffffff" />
 
-      {/* 7. TESTIMONIOS (BLANCO PURO) */}
+      {/* 7. EJEMPLOS DE USO (BLANCO PURO) */}
       <section className="mbl-surface--white">
         <div className="mbl-wrap">
-          <div className="mbl-eyebrow">● Experiencias reales</div>
-          <h2 className="mbl-h2">Emprendedores que ya ordenaron sus números.</h2>
+          <div className="mbl-eyebrow">● Hecha para el trabajo de todos los días</div>
+          <h2 className="mbl-h2">Una app útil tanto si produces como si revendes.</h2>
 
           <div className="mbl-testimonials-grid mbl-reveal">
-            {TESTIMONIALS.map((t) => (
-              <div key={t.name} className="mbl-card-solid" style={{ background: '#e6fff5' }}>
-                <div style={{ fontSize: 28, fontWeight: 900, color: '#0eb57d', lineHeight: 1 }}>“</div>
-                <p style={{ margin: '10px 0 16px', fontSize: 14.5, fontWeight: 600, lineHeight: 1.55, color: '#0b0d09' }}>
-                  {t.quote}
-                </p>
-                <div style={{ fontWeight: 900, fontSize: 14 }}>{t.name}</div>
-                <div style={{ fontSize: 12, color: '#334155' }}>{t.role}</div>
-              </div>
-            ))}
+            <div className="mbl-card-solid" style={{ background: '#e6fff5' }}>
+              <div style={{ fontSize: 12, fontWeight: 900, color: '#078353', letterSpacing: '.08em' }}>SI FABRICAS</div>
+              <h3 style={{ margin: '12px 0 8px', fontSize: 20, fontWeight: 900 }}>Conoce el costo real de cada pedido.</h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>Registra materiales y tiempo de trabajo, calcula tu precio y descuenta insumos cuando avanzas con la producción.</p>
+            </div>
+            <div className="mbl-card-solid" style={{ background: '#ffffff' }}>
+              <div style={{ fontSize: 12, fontWeight: 900, color: '#078353', letterSpacing: '.08em' }}>SI COBRAS POR ABONOS</div>
+              <h3 style={{ margin: '12px 0 8px', fontSize: 20, fontWeight: 900 }}>Ten claro cuánto falta por cobrar.</h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>Guarda cada pago en el pedido y consulta el saldo pendiente junto a la fecha de entrega.</p>
+            </div>
+            <div className="mbl-card-solid" style={{ background: '#e6fff5' }}>
+              <div style={{ fontSize: 12, fontWeight: 900, color: '#078353', letterSpacing: '.08em' }}>SI REVENDES</div>
+              <h3 style={{ margin: '12px 0 8px', fontSize: 20, fontWeight: 900 }}>Controla existencias y margen.</h3>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>Registra compras, unidades y precios para saber qué tienes disponible y cuánto deja cada venta.</p>
+            </div>
           </div>
         </div>
       </section>

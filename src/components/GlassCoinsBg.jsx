@@ -157,12 +157,12 @@ export default function GlassCoinsBg() {
         c.flickAngle *= 0.94
         c.pulseBoost *= 0.93
 
-        const ripple = Math.sin(t * 2.1 - p * 4.2) * 0.48
+        const ripple = Math.sin(t * 2.1 - p * 4.2) * 0.73
         c.mesh.position.set(x, y, z)
         c.mesh.scale.setScalar(s)
         c.mesh.rotation.set(
-          0.35 + ripple * 0.55 - c.pulseBoost * 0.8,
-          1.15 + ripple + c.flickAngle - c.pulseBoost * 1.1,
+          0.21,
+          1.57 + ripple + c.flickAngle - c.pulseBoost * 1.25,
           0.21
         )
       })

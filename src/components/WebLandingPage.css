@@ -796,13 +796,13 @@
   overflow: hidden;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
-  padding: 14px 0;
+  padding: 10px 0;
 }
 
 .mbl-marquee-track {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 0;
   width: max-content;
   animation: mblMarquee 26s linear infinite;
 }
@@ -813,14 +813,44 @@
   }
 }
 
-.mbl-marquee-item {
+.mbl-marquee-group {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #e2e8f0;
-  white-space: nowrap;
+  flex: 0 0 auto;
+  gap: 18px;
+}
+
+.mbl-marquee-cycle {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mbl-marquee-platform-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mbl-marquee-platform {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+}
+
+.mbl-marquee-platform img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mbl-marquee-coin {
+  display: block;
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
 }
 
 /* 2. LOS 5 STRIKES */

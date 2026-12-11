@@ -4,10 +4,14 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import androidLogo from '../../Imagenes/Android.png'
+import appleLogo from '../../Imagenes/Apple.png'
 import cursorImg from '../../Imagenes/Cursor.png'
 import logoNoBg from '../../Imagenes/Logo sin fondo.png'
 import mascotImg from '../../Imagenes/Mascota con moneda.png'
+import coinImage from '../../Imagenes/Moneda.png'
 import robotBodyImg from '../../Imagenes/Resto del cuerpo del robot.png'
+import windowsLogo from '../../Imagenes/wINDOWS.png'
 import robotHead1 from '../assets/robot-head-1.png'
 import robotHead2 from '../assets/robot-head-2.png'
 import robotHead3 from '../assets/robot-head-3.png'
@@ -24,15 +28,8 @@ import './WebLandingPage.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
-const MARQUEE_ITEMS = [
-  'PWA instalable en Android, iOS y PC',
-  'Funciona sin internet y sincroniza al conectar',
-  '5 KPIs en vivo y 3 Cajas automáticas',
-  'Cronograma Lista & Gantt con festivos',
-  'Catálogo Digital 3D + QR único + PDF',
-  'Comprobantes HD y exportación CSV',
-  'Bloqueo con PIN o huella',
-]
+const MARQUEE_CYCLES = 20
+const MARQUEE_PLATFORMS = [androidLogo, appleLogo, windowsLogo]
 
 const STRIKES = [
   { num: '01', variant: 'emerald', text: 'Mezclas tu ganancia con la plata de los insumos y al final no sabes cuánto ganaste.' },
@@ -1093,11 +1090,21 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
         <div className="mbl-marquee">
           <div ref={marqueeTrackRef} className="mbl-marquee-track">
-            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((txt, i) => (
-              <span key={i} className="mbl-marquee-item">
-                <span style={{ color: '#0eb57d' }}>✦</span>
-                <span>{txt}</span>
-              </span>
+            {[0, 1].map((copy) => (
+              <div className="mbl-marquee-group" key={copy} aria-hidden="true">
+                {Array.from({ length: MARQUEE_CYCLES }, (_, cycle) => (
+                  <span className="mbl-marquee-cycle" key={cycle}>
+                    {MARQUEE_PLATFORMS.map((logo) => (
+                      <span className="mbl-marquee-platform-unit" key={logo}>
+                        <span className="mbl-marquee-platform">
+                          <img src={logo} alt="" />
+                        </span>
+                        <img className="mbl-marquee-coin" src={coinImage} alt="" />
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
         </div>

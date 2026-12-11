@@ -378,12 +378,13 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       })
       gsap.set('.mbl-mascot-img', {
         opacity: 0,
-        scale: 0.18,
-        y: 120,
+        scale: 0.08,
+        y: 0,
         transformOrigin: '50% 100%',
         zIndex: 1,
-        clipPath: 'circle(0% at 50% 100%)',
       })
+
+      const portalSize = mascotStageRef.current?.clientWidth || 640
 
       const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
       heroTl
@@ -404,21 +405,30 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.28')
         .fromTo(
           '.mbl-mascot-img',
-          { opacity: 0, scale: 0.16, y: 92, clipPath: 'circle(0% at 50% 100%)' },
+          { opacity: 0, scale: 0.08, y: -portalSize * 0.06 },
           {
             opacity: 1,
-            scale: 0.42,
-            y: 22,
-            clipPath: 'circle(42% at 50% 56%)',
-            duration: 0.72,
-            ease: 'power2.out',
+            scale: 0.3,
+            y: -portalSize * 0.27,
+            duration: 0.66,
+            ease: 'power2.inOut',
           },
-          '>-0.12'
+          '>-0.08'
         )
-        .to('.mbl-mascot-img', { scale: 0.58, y: 12, duration: 0.34, ease: 'power2.inOut' })
-        .set('.mbl-mascot-img', { zIndex: 3, clipPath: 'none' })
-        .to('.mbl-mascot-img', { scale: 0.78, y: 0, duration: 0.32, ease: 'power2.out' })
-        .to('.mbl-mascot-img', { scale: 1, y: 0, duration: 0.62, ease: 'power3.out' })
+        .to('.mbl-mascot-img', {
+          scale: 0.54,
+          y: -portalSize * 0.36,
+          duration: 0.4,
+          ease: 'power2.out',
+        })
+        .set('.mbl-mascot-img', { zIndex: 3 })
+        .to('.mbl-mascot-img', {
+          scale: 0.78,
+          y: -portalSize * 0.11,
+          duration: 0.48,
+          ease: 'power2.inOut',
+        })
+        .to('.mbl-mascot-img', { scale: 1, y: 0, duration: 0.55, ease: 'power3.out' })
         .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')
         .to('.mbl-num-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' }, '+=0.05')
         .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')

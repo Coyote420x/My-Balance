@@ -12,7 +12,7 @@ import {
   normalizeUsername,
 } from '../lib/userLog'
 import AppLoadingOverlay from './AppLoadingOverlay'
-import Particles from './Particles'
+import MagicRings from './MagicRings'
 import PhoneInput, { validatePhone } from './PhoneInput'
 
 const MONTHS = [
@@ -458,15 +458,17 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
   return (
     <div className="auth-wrap" style={{ background: '#0b0d09', position: 'relative', overflow: 'hidden' }}>
       <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'auto' }}>
-        <Particles
-          particleColors={['#ffffff', 'rgb(26, 177, 120)']}
-          particleCount={180}
-          particleSpread={10}
-          speed={0.12}
-          particleBaseSize={100}
-          moveParticlesOnHover
-          alphaParticles={false}
-          disableRotation={false}
+        <MagicRings
+          style={{ width: '100%', height: '100%', position: 'relative' }}
+          color="#A855F7"
+          colorTwo="#6366F1"
+          motion="pulse"
+          ringCount={6}
+          speed={1}
+          lineThickness={2}
+          glow={1}
+          hoverScale={1.2}
+          clickBurst={true}
         />
       </div>
       <AppLoadingOverlay visible={loading} message={loadingMessage} />

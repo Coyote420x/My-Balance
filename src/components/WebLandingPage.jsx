@@ -420,12 +420,18 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .set('.mbl-mascot-img--front', { scale: 0.3, y: -portalSize * 0.08 }, 'portalExit')
         .to('.mbl-mascot-img--front', {
           opacity: 1,
-          scale: 1,
-          y: 0,
-          duration: 1.55,
+          scale: 0.46,
+          y: portalSize * 0.1,
+          duration: 0.62,
           ease: 'power1.inOut',
         }, 'portalExit')
-        .to('.mbl-mascot-img--behind', { opacity: 0, duration: 0.48, ease: 'power1.inOut' }, 'portalExit+=0.12')
+        .to('.mbl-mascot-img--behind', { opacity: 0, duration: 0.62, ease: 'power1.inOut' }, 'portalExit')
+        .to('.mbl-mascot-img--front', {
+          scale: 1,
+          y: 0,
+          duration: 0.82,
+          ease: 'power1.inOut',
+        })
         .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')
         .to('.mbl-num-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' }, '+=0.05')
         .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')

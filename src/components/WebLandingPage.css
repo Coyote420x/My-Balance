@@ -693,7 +693,7 @@
   position: relative;
   width: clamp(360px, 48vw, 640px);
   height: clamp(360px, 48vw, 640px);
-  margin: clamp(185px, 19vh, 250px) auto 0;
+  margin: clamp(240px, 24vh, 310px) auto 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -722,7 +722,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  clip-path: circle(20% at 50% 50%);
+  clip-path: circle(42% at 50% 50%);
   pointer-events: none;
 }
 

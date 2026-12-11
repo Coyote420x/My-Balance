@@ -381,6 +381,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         scale: 0.18,
         y: 120,
         transformOrigin: '50% 100%',
+        zIndex: 1,
+        clipPath: 'circle(0% at 50% 100%)',
       })
 
       const heroTl = gsap.timeline({ defaults: { ease: 'power4.out' } })
@@ -402,11 +404,21 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .from('.mbl-hero-cta', { y: 14, opacity: 0, duration: 0.4, stagger: 0.07 }, '-=0.28')
         .fromTo(
           '.mbl-mascot-img',
-          { opacity: 0, scale: 0.18, y: 120 },
-          { opacity: 1, scale: 0.48, y: 46, duration: 0.48, ease: 'power2.out' },
+          { opacity: 0, scale: 0.16, y: 92, clipPath: 'circle(0% at 50% 100%)' },
+          {
+            opacity: 1,
+            scale: 0.42,
+            y: 22,
+            clipPath: 'circle(42% at 50% 56%)',
+            duration: 0.72,
+            ease: 'power2.out',
+          },
           '>-0.12'
         )
-        .to('.mbl-mascot-img', { scale: 1, y: 0, duration: 0.72, ease: 'power3.out' }, '>-0.02')
+        .to('.mbl-mascot-img', { scale: 0.58, y: 12, duration: 0.34, ease: 'power2.inOut' })
+        .set('.mbl-mascot-img', { zIndex: 3, clipPath: 'none' })
+        .to('.mbl-mascot-img', { scale: 0.78, y: 0, duration: 0.32, ease: 'power2.out' })
+        .to('.mbl-mascot-img', { scale: 1, y: 0, duration: 0.62, ease: 'power3.out' })
         .from('.mbl-hero-sticker', { y: -16, opacity: 0, duration: 0.42, stagger: 0.08 }, '-=0.15')
         .to('.mbl-num-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' }, '+=0.05')
         .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')

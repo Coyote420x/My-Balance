@@ -63,21 +63,21 @@ export default function GlassCoinsBg() {
     coinGeo.rotateX(Math.PI / 2)
 
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#d1fae5'),
-      attenuationColor: new THREE.Color('#1ab178'),
-      attenuationDistance: 1.4,
-      transmission: 0.92,
+      color: new THREE.Color('#ffffff'),
+      attenuationColor: new THREE.Color('#6ee7b7'),
+      attenuationDistance: 2.8,
+      transmission: 0.98,
       opacity: 1,
       transparent: true,
-      ior: 1.45,
-      thickness: 0.85,
-      roughness: 0.09,
-      metalness: 0.02,
+      ior: 1.5,
+      thickness: 1.2,
+      roughness: 0.03,
+      metalness: 0.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      iridescence: 0.55,
-      iridescenceIOR: 1.3,
-      envMapIntensity: 1.65,
+      clearcoatRoughness: 0.02,
+      iridescence: 0.75,
+      iridescenceIOR: 1.35,
+      envMapIntensity: 2.2,
     })
 
     const COUNT = 10

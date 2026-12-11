@@ -901,6 +901,7 @@
 .mbl-strikes-heading .mbl-strikes-word-mask {
   display: inline-block;
   overflow: hidden;
+  margin-right: 0.24em;
   vertical-align: bottom;
 }
 
@@ -916,6 +917,7 @@
   border-radius: 14px;
   isolation: isolate;
   color: #0b0d09;
+  white-space: nowrap;
 }
 
 .mbl-strikes-pill-bg {

@@ -47,9 +47,29 @@ const STRIKES = [
   { num: '04', variant: 'white', text: 'Pierdes la cuenta de quién te abonó, quién te debe y cuánto falta por cobrar.' },
   { num: '05', variant: 'emerald', text: 'Mandar fotos sueltas por chat te hace ver informal frente a clientes nuevos.' },
 ]
-const STRIKE_CAROUSEL_IMAGES = [coinImage, arrowImage, boxImage, percentImage, barsImage]
+const STRIKE_CARD_IMAGES = STRIKES.map((strike) => {
+  const lines = []
+  let line = ''
+  strike.text.split(/\s+/).forEach((word) => {
+    const next = line ? `${line} ${word}` : word
+    if (next.length > 27 && line) {
+      lines.push(line)
+      line = word
+    } else {
+      line = next
+    }
+  })
+  if (line) lines.push(line)
+  const lineHeight = 72
+  const firstLineY = 610 - ((lines.length - 1) * lineHeight) / 2
+  const description = lines.map((text, index) => (
+    `<text x="450" y="${firstLineY + index * lineHeight}" text-anchor="middle">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>`
+  )).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><rect x="24" y="24" width="852" height="1152" rx="54" fill="#0b0d09" stroke="#1ab178" stroke-width="8"/><text x="84" y="170" fill="#1ab178" font-family="Arial,sans-serif" font-size="34" font-weight="900" letter-spacing="4">STRIKE ${strike.num}</text><path d="M84 215H816" stroke="#1ab178" stroke-opacity=".55" stroke-width="4"/><g fill="#fff" font-family="Arial,sans-serif" font-size="44" font-weight="700">${description}</g></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+})
 const STRIKE_CAROUSEL_ITEMS = STRIKES.map((strike, index) => ({
-  src: STRIKE_CAROUSEL_IMAGES[index],
+  src: STRIKE_CARD_IMAGES[index],
   alt: strike.text,
   title: `STRIKE ${strike.num}`,
   subtitle: strike.text,
@@ -1125,16 +1145,16 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           <h2 className="mbl-h2 mbl-strikes-heading">
             {['Emprender', 'ya', 'es', 'duro.'].map((word, index) => (
               <span className="mbl-strikes-word-mask" key={`start-${word}`}>
-                <span className="mbl-strikes-word">{word}</span>{index < 3 ? ' ' : ''}
+                <span className="mbl-strikes-word">{word}</span>
               </span>
-            ))}{' '}
-            <span className="mbl-strikes-pill">
+            ))}
+            <span className="mbl-strikes-word-mask mbl-strikes-pill">
               <span className="mbl-strikes-pill-bg" aria-hidden="true" />
-              <span className="mbl-strikes-pill-text">Tu plata</span>
-            </span>{' '}
+              <span className="mbl-strikes-word mbl-strikes-pill-text">Tu plata</span>
+            </span>
             {['no', 'debería', 'ser', 'un', 'misterio.'].map((word, index) => (
               <span className="mbl-strikes-word-mask" key={`end-${word}`}>
-                <span className="mbl-strikes-word">{word}</span>{index < 4 ? ' ' : ''}
+                <span className="mbl-strikes-word">{word}</span>
               </span>
             ))}
           </h2>
@@ -1147,7 +1167,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               cardWidth={220}
               aspectRatio={0.75}
               speed={14}
-              captions
               gap={38}
               tilt={0}
               perspective={1800}

@@ -1,51 +1,103 @@
 import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 /**
- * Fondo interactivo Glass Coins sobre blanco (#ffffff):
- * - 10 monedas 3D gruesas con canto satinado, doble bisel y tinte cristalino esmeralda/azul marino
- * - Corriente diagonal continua (stream) con balanceo en onda (rocking + ripple)
- * - Parallax al mover el cursor, impulso (flick) al pasar rápido y onda de volteo (pulse) al hacer clic
+ * Glass Coins 3D real en Three.js sobre fondo blanco (#ffffff):
+ * - Geometría LatheGeometry con canto grueso, doble bisel y cara interior rebajada
+ * - MeshPhysicalMaterial con transmisión, IOR 1.45, clearcoat, iridiscencia y atenuación esmeralda
+ * - Corriente diagonal (stream) de 10 monedas con balanceo en onda, parallax, flick y pulse al clic
  */
 export default function GlassCoinsBg() {
-  const canvasRef = useRef(null)
+  const mountRef = useRef(null)
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return undefined
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return undefined
+    const container = mountRef.current
+    if (!container) return undefined
 
-    let rafId = 0
-    let w = 0
-    let h = 0
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let w = window.innerWidth
+    let h = window.innerHeight
 
-    const resize = () => {
-      w = window.innerWidth
-      h = window.innerHeight
-      canvas.width = Math.floor(w * dpr)
-      canvas.height = Math.floor(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    resize()
-    window.addEventListener('resize', resize)
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setSize(w, h)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.18
+    container.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = envTex
+
+    const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100)
+    camera.position.set(0, 0, 12)
+
+    // Iluminación de estudio para reflejos nítidos en biseles
+    const keyLight = new THREE.DirectionalLight('#ffffff', 2.4)
+    keyLight.position.set(-5, 6, 8)
+    scene.add(keyLight)
+
+    const rimLight = new THREE.DirectionalLight('#1ab178', 2.2)
+    rimLight.position.set(6, -4, 4)
+    scene.add(rimLight)
+
+    const fillLight = new THREE.DirectionalLight('#a7f3d0', 1.4)
+    fillLight.position.set(0, 5, -6)
+    scene.add(fillLight)
+
+    // Perfil 3D de moneda gruesa con doble bisel y cara interior rebajada
+    const pts = [
+      new THREE.Vector2(0.0, -0.11),
+      new THREE.Vector2(0.76, -0.11),
+      new THREE.Vector2(0.82, -0.18),
+      new THREE.Vector2(0.95, -0.18),
+      new THREE.Vector2(1.0, -0.12),
+      new THREE.Vector2(1.0, 0.12),
+      new THREE.Vector2(0.95, 0.18),
+      new THREE.Vector2(0.82, 0.18),
+      new THREE.Vector2(0.76, 0.11),
+      new THREE.Vector2(0.0, 0.11),
+    ]
+    const coinGeo = new THREE.LatheGeometry(pts, 64)
+    coinGeo.rotateX(Math.PI / 2)
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color('#d1fae5'),
+      attenuationColor: new THREE.Color('#1ab178'),
+      attenuationDistance: 1.4,
+      transmission: 0.92,
+      opacity: 1,
+      transparent: true,
+      ior: 1.45,
+      thickness: 0.85,
+      roughness: 0.09,
+      metalness: 0.02,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      iridescence: 0.55,
+      iridescenceIOR: 1.3,
+      envMapIntensity: 1.65,
+    })
 
     const COUNT = 10
-    const coins = Array.from({ length: COUNT }, (_, i) => ({
-      phase: i / COUNT,
-      flickVel: 0,
-      flickAngle: 0,
-      pulseBoost: 0,
-      screenX: 0,
-      screenY: 0,
-      screenR: 0,
-    }))
+    const coins = Array.from({ length: COUNT }, (_, i) => {
+      const mesh = new THREE.Mesh(coinGeo, glassMat)
+      scene.add(mesh)
+      return {
+        mesh,
+        phase: i / COUNT,
+        flickVel: 0,
+        flickAngle: 0,
+        pulseBoost: 0,
+      }
+    })
 
-    const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0, lastX: 0.5, lastY: 0.5 }
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, lastX: 0, lastY: 0 }
 
     const onMove = (e) => {
-      const nx = e.clientX / Math.max(1, w)
-      const ny = e.clientY / Math.max(1, h)
+      const nx = (e.clientX / Math.max(1, w)) * 2 - 1
+      const ny = -(e.clientY / Math.max(1, h)) * 2 + 1
       pointer.vx = nx - pointer.lastX
       pointer.vy = ny - pointer.lastY
       pointer.lastX = nx
@@ -54,143 +106,91 @@ export default function GlassCoinsBg() {
       pointer.ty = ny
 
       const speed = Math.hypot(pointer.vx, pointer.vy)
-      if (speed > 0.008) {
+      if (speed > 0.015) {
         coins.forEach((c) => {
-          const dist = Math.hypot(e.clientX - c.screenX, e.clientY - c.screenY)
-          if (dist < c.screenR * 1.45) {
-            c.flickVel += Math.min(speed * 18, 0.38) * (pointer.vx >= 0 ? 1 : -1)
-          }
+          c.flickVel += Math.min(speed * 0.65, 0.18) * (pointer.vx >= 0 ? 1 : -1)
         })
       }
     }
 
-    const onClick = (e) => {
-      coins.forEach((c) => {
-        const dist = Math.hypot(e.clientX - c.screenX, e.clientY - c.screenY)
-        const falloff = Math.max(0, 1 - dist / Math.max(w * 0.55, 360))
-        if (falloff > 0.05) {
-          c.pulseBoost = Math.max(c.pulseBoost, falloff * 1.25)
-        }
+    const onClick = () => {
+      coins.forEach((c, idx) => {
+        c.pulseBoost = Math.max(c.pulseBoost, 1.15 - idx * 0.04)
       })
+    }
+
+    const onResize = () => {
+      w = window.innerWidth
+      h = window.innerHeight
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w, h)
     }
 
     window.addEventListener('pointermove', onMove, { passive: true })
     window.addEventListener('pointerdown', onClick, { passive: true })
+    window.addEventListener('resize', onResize)
 
-    let start = performance.now()
+    let rafId = 0
+    const start = performance.now()
 
-    const drawCoin = (c, t) => {
-      const progress = (c.phase + t * 0.085) % 1
-      const depth = progress // 0 = lejos arriba-izq, 1 = cerca abajo-der
-      const px = (pointer.x - 0.5) * (34 + depth * 46)
-      const py = (pointer.y - 0.5) * (24 + depth * 36)
-
-      const sway = Math.sin(progress * Math.PI * 2 + t * 0.7) * 28
-      const cx = w * (-0.08 + progress * 1.16) + sway + px
-      const cy = h * (-0.08 + progress * 1.16) - sway * 0.45 + py
-      const r = (26 + depth * 56) * (Math.min(w, h) / 900 + 0.35)
-
-      c.screenX = cx
-      c.screenY = cy
-      c.screenR = r
-
-      // Balanceo ondulatorio (rocking) + flick + pulse
-      const ripple = Math.sin(t * 2.1 - progress * 4.2) * 0.52
-      const rockAngle = 1.05 + ripple + c.flickAngle - c.pulseBoost * 0.95
-      const cosA = Math.max(0.18, Math.abs(Math.cos(rockAngle)))
-      const sinA = Math.sin(rockAngle)
-      const thickness = r * 0.24 * Math.abs(sinA)
-      const tilt = 0.21 // ~12 deg
-
-      ctx.save()
-      ctx.translate(cx, cy)
-      ctx.rotate(tilt)
-
-      // Sombra suave sobre blanco
-      ctx.save()
-      ctx.translate(6 + depth * 8, 12 + depth * 10)
-      ctx.beginPath()
-      ctx.ellipse(0, 0, r * 0.96, r * cosA * 0.96, 0, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(17, 34, 59, ${0.06 + depth * 0.06})`
-      ctx.fill()
-      ctx.restore()
-
-      // Canto 3D satinado (frost)
-      const rimGrad = ctx.createLinearGradient(-r, -thickness, r, thickness)
-      rimGrad.addColorStop(0, 'rgba(17, 34, 59, 0.32)')
-      rimGrad.addColorStop(0.35, 'rgba(26, 177, 120, 0.36)')
-      rimGrad.addColorStop(0.65, 'rgba(255, 255, 255, 0.85)')
-      rimGrad.addColorStop(1, 'rgba(17, 34, 59, 0.28)')
-
-      ctx.beginPath()
-      ctx.ellipse(0, thickness, r, r * cosA, 0, 0, Math.PI * 2)
-      ctx.fillStyle = rimGrad
-      ctx.fill()
-
-      // Cara frontal translúcida con refracción esmeralda/navy
-      const faceGrad = ctx.createLinearGradient(-r, -r * cosA, r, r * cosA)
-      faceGrad.addColorStop(0, 'rgba(255, 255, 255, 0.86)')
-      faceGrad.addColorStop(0.45, 'rgba(26, 177, 120, 0.22)')
-      faceGrad.addColorStop(0.85, 'rgba(17, 34, 59, 0.16)')
-      faceGrad.addColorStop(1, 'rgba(255, 255, 255, 0.72)')
-
-      ctx.beginPath()
-      ctx.ellipse(0, 0, r, r * cosA, 0, 0, Math.PI * 2)
-      ctx.fillStyle = faceGrad
-      ctx.fill()
-
-      // Doble bisel especular
-      ctx.lineWidth = Math.max(1.5, r * 0.055)
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)'
-      ctx.stroke()
-
-      ctx.beginPath()
-      ctx.ellipse(0, 0, r * 0.82, r * cosA * 0.82, 0, 0, Math.PI * 2)
-      ctx.lineWidth = Math.max(1, r * 0.025)
-      ctx.strokeStyle = 'rgba(26, 177, 120, 0.42)'
-      ctx.stroke()
-
-      // Reflejo especular superior izquierdo
-      ctx.beginPath()
-      ctx.ellipse(-r * 0.22, -r * cosA * 0.28, r * 0.48, r * cosA * 0.24, -0.35, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.48)'
-      ctx.fill()
-
-      ctx.restore()
-    }
-
-    const tick = (now) => {
-      rafId = requestAnimationFrame(tick)
+    const animate = (now) => {
+      rafId = requestAnimationFrame(animate)
       const t = (now - start) / 1000
-      pointer.x += (pointer.tx - pointer.x) * 0.08
-      pointer.y += (pointer.ty - pointer.y) * 0.08
+      pointer.x += (pointer.tx - pointer.x) * 0.07
+      pointer.y += (pointer.ty - pointer.y) * 0.07
 
-      ctx.clearRect(0, 0, w, h)
+      camera.position.x = pointer.x * 0.85
+      camera.position.y = pointer.y * 0.65
+      camera.lookAt(0, 0, 0)
 
-      // Ordenar por profundidad para superposición correcta
-      const sorted = [...coins].sort((a, b) => ((a.phase + t * 0.085) % 1) - ((b.phase + t * 0.085) % 1))
-      sorted.forEach((c) => {
+      coins.forEach((c) => {
+        const p = (c.phase + t * 0.085) % 1
+        const sway = Math.sin(p * Math.PI * 2 + t * 0.7) * 0.45
+        const x = -7.2 + p * 14.4 + sway
+        const y = 4.6 - p * 9.2 - sway * 0.35
+        const z = -5.5 + p * 8.0
+        const s = 0.75 + p * 0.75
+
         c.flickAngle += c.flickVel
         c.flickVel *= 0.92
         c.flickAngle *= 0.94
         c.pulseBoost *= 0.93
-        drawCoin(c, t)
+
+        const ripple = Math.sin(t * 2.1 - p * 4.2) * 0.48
+        c.mesh.position.set(x, y, z)
+        c.mesh.scale.setScalar(s)
+        c.mesh.rotation.set(
+          0.35 + ripple * 0.55 - c.pulseBoost * 0.8,
+          1.15 + ripple + c.flickAngle - c.pulseBoost * 1.1,
+          0.21
+        )
       })
+
+      renderer.render(scene, camera)
     }
 
-    rafId = requestAnimationFrame(tick)
+    rafId = requestAnimationFrame(animate)
 
     return () => {
       cancelAnimationFrame(rafId)
-      window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerdown', onClick)
+      window.removeEventListener('resize', onResize)
+      coinGeo.dispose()
+      glassMat.dispose()
+      envTex.dispose()
+      pmrem.dispose()
+      renderer.dispose()
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement)
+      }
     }
   }, [])
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={mountRef}
       aria-hidden="true"
       style={{
         position: 'fixed',

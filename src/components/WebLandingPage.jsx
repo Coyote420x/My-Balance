@@ -169,9 +169,9 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       return
     }
     authTransitioningRef.current = true
-    gsap.set(sheets, { y: '-100%', display: 'block' })
+    gsap.set(sheets, { yPercent: -100, y: 0, display: 'block' })
     gsap.to(sheets, {
-      y: '0%',
+      yPercent: 0,
       duration: 0.52,
       stagger: 0.11,
       ease: 'power2.inOut',

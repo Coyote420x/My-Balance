@@ -902,7 +902,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           aria-hidden="true"
         >
           <GhostFibers
-            glowColor="#8b5cf6"
+            glowColor="#1ab178"
             layers={3}
             twist={1.2}
             threads={72}

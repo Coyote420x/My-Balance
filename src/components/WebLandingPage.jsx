@@ -122,12 +122,17 @@ const FAQS = [
   },
 ]
 
-function WaveDivider({ from, to }) {
+function WaveDivider({ from, to, triple = false }) {
+  const edge = triple
+    ? 'M0,38 C120,25 120,170 260,154 C390,138 360,26 500,48 C650,72 610,196 780,164 C930,136 890,20 1030,44 C1180,70 1140,212 1290,174 C1370,154 1390,58 1440,82'
+    : 'M0,44 C360,115 1080,-18 1440,56'
+  const curve = triple ? `${edge} L1440,240 L0,240 Z` : `${edge} L1440,120 L0,120 Z`
+  const viewBox = triple ? '0 0 1440 240' : '0 0 1440 120'
   return (
     <div style={{ background: from, lineHeight: 0 }}>
-      <svg className="mbl-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0,44 C360,115 1080,-18 1440,56 L1440,120 L0,120 Z" fill={to} />
-        <path d="M0,44 C360,115 1080,-18 1440,56" fill="none" stroke="#0eb57d" strokeWidth="3" />
+      <svg className={`mbl-wave${triple ? ' mbl-wave--triple' : ''}`} viewBox={viewBox} preserveAspectRatio="none" aria-hidden="true">
+        <path d={curve} fill={to} />
+        <path d={edge} fill="none" stroke="#0eb57d" strokeWidth="3" />
       </svg>
     </div>
   )
@@ -1112,7 +1117,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         </div>
       </section>
 
-      <WaveDivider from="#0b0d09" to="#e6fff5" />
+      <WaveDivider from="#0b0d09" to="#e6fff5" triple />
 
       {/* 2. LOS 5 STRIKES (MENTA CLARO) */}
       <section id="strikes" className="mbl-surface--mint">

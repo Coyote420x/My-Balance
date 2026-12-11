@@ -372,24 +372,24 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
 
       gsap.to('.mbl-hero-line--left', {
-        x: -160,
+        x: -360,
         ease: 'none',
         scrollTrigger: {
           trigger: '.mbl-hero',
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.45,
+          scrub: 0.2,
         },
       })
 
       gsap.to('.mbl-hero-line--right', {
-        x: 160,
+        x: 360,
         ease: 'none',
         scrollTrigger: {
           trigger: '.mbl-hero',
           start: 'top top',
           end: 'bottom top',
-          scrub: 0.45,
+          scrub: 0.2,
         },
       })
 

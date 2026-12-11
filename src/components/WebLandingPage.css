@@ -691,7 +691,7 @@
   position: relative;
   width: clamp(360px, 48vw, 640px);
   height: clamp(360px, 48vw, 640px);
-  margin: 0 auto;
+  margin: clamp(72px, 8vh, 120px) auto 0;
   display: flex;
   align-items: center;
   justify-content: center;

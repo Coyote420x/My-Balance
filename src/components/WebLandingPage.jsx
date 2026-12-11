@@ -157,6 +157,30 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const preloaderPctRef = useRef(null)
   const [robotFrame, setRobotFrame] = useState(0)
   const [navOpen, setNavOpen] = useState(false)
+  const authSheetsRef = useRef([])
+  const authTransitioningRef = useRef(false)
+
+  const handleAuthTransition = (mode) => {
+    if (authTransitioningRef.current) return
+    const sheets = authSheetsRef.current.filter(Boolean)
+    if (!sheets.length) {
+      if (mode === 'login') onOpenLogin()
+      else onOpenRegister()
+      return
+    }
+    authTransitioningRef.current = true
+    gsap.set(sheets, { y: '-100%', display: 'block' })
+    gsap.to(sheets, {
+      y: '0%',
+      duration: 0.52,
+      stagger: 0.11,
+      ease: 'power2.inOut',
+      onComplete: () => {
+        if (mode === 'login') onOpenLogin()
+        else onOpenRegister()
+      },
+    })
+  }
   const marqueeTrackRef = useRef(null)
   const scrollBoostDecayRef = useRef(0)
   const lenis = useLenis(({ velocity }) => {
@@ -717,6 +741,25 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         <img src={cursorImg} alt="" style={{ width: 32, height: 32, objectFit: 'contain', display: 'block' }} />
       </div>
 
+      {['rgb(26, 177, 120)', 'rgb(17, 34, 59)', '#ffffff'].map((bg, i) => (
+        <div
+          key={`auth-sheet-${bg}`}
+          ref={(node) => {
+            authSheetsRef.current[i] = node
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: bg,
+            zIndex: 250 + i,
+            transform: 'translateY(-100%)',
+            display: 'none',
+            pointerEvents: 'none',
+          }}
+          aria-hidden="true"
+        />
+      ))}
+
       {/* CHROME FLOTANTE COLAPSABLE AL CENTRO (MY BALANCE -> EXPANDE AL HOVER CON PILLNAV + SPECULARBUTTON) */}
       <header className="mbl-chrome">
         <div className="mbl-island">
@@ -804,7 +847,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation()
-                  onOpenLogin()
+                  handleAuthTransition('login')
                 }}
                 style={{
                   background: 'transparent',
@@ -831,7 +874,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation()
-                  onOpenRegister()
+                  handleAuthTransition('register')
                 }}
                 style={{
                   background: 'transparent',
@@ -916,7 +959,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               >
                 <button
                   type="button"
-                  onClick={onOpenRegister}
+                  onClick={() => handleAuthTransition('register')}
                   style={{
                     background: 'transparent',
                     border: 'none',
@@ -940,7 +983,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               >
                 <button
                   type="button"
-                  onClick={onOpenLogin}
+                  onClick={() => handleAuthTransition('login')}
                   style={{
                     background: 'transparent',
                     border: 'none',

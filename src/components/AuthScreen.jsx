@@ -12,6 +12,7 @@ import {
   normalizeUsername,
 } from '../lib/userLog'
 import AppLoadingOverlay from './AppLoadingOverlay'
+import GlassCoinsBg from './GlassCoinsBg'
 import PhoneInput, { validatePhone } from './PhoneInput'
 
 const MONTHS = [
@@ -455,9 +456,10 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
       : 'Iniciando sesión en My Balance...'
 
   return (
-    <div className="auth-wrap">
+    <div className="auth-wrap" style={{ background: '#ffffff', position: 'relative', overflow: 'hidden' }}>
+      <GlassCoinsBg />
       <AppLoadingOverlay visible={loading} message={loadingMessage} />
-      <div className="auth-card">
+      <div className="auth-card" style={{ position: 'relative', zIndex: 1 }}>
         {onBackToLanding && (
           <button
             type="button"

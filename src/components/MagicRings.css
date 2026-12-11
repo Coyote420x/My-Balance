@@ -13,3 +13,29 @@
   height: 100%;
   pointer-events: none;
 }
+
+.magic-rings--fallback::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    circle at center,
+    transparent 0 24px,
+    rgba(26, 177, 120, 0.72) 25px 27px,
+    rgba(167, 243, 208, 0.32) 28px 29px,
+    transparent 30px 52px
+  );
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 18%, transparent 78%);
+  mask-image: radial-gradient(ellipse at center, #000 18%, transparent 78%);
+  animation: magic-rings-fallback-pulse 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.magic-rings--fallback .magic-rings__canvas {
+  z-index: 1;
+}
+
+@keyframes magic-rings-fallback-pulse {
+  from { transform: scale(0.88); opacity: 0.56; }
+  to { transform: scale(1.08); opacity: 0.95; }
+}

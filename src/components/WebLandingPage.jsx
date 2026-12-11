@@ -1128,14 +1128,29 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             <CircularCarousel
               items={STRIKE_CAROUSEL_ITEMS}
               preset="panorama"
-              intro="assemble"
+              intro="rise"
               cardWidth={220}
               aspectRatio={0.75}
-              speed={14}
-              gap={38}
+              curve={1}
               tilt={0}
               perspective={1800}
-              fadeColor="#e6fff5"
+              autoplay="drift"
+              speed={14}
+              interval={3}
+              direction="left"
+              momentum={0.6}
+              parallax={0.3}
+              stretch={0.5}
+              snap
+              pauseOnHover
+              focusOnClick
+              draggable
+              depthFade={0.55}
+              fadeColor="#120f17"
+              innerShade={0.6}
+              cornerRadius={12}
+              gap={25}
+              captions={false}
               style={{ width: '100%', height: '560px' }}
             />
           </div>

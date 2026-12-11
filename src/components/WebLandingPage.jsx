@@ -381,7 +381,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         scale: 0.08,
         y: 0,
         transformOrigin: '50% 100%',
-        zIndex: 1,
       })
 
       const portalSize = mascotStageRef.current?.clientWidth || 640
@@ -407,7 +406,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           '.mbl-mascot-img',
           { opacity: 0, scale: 0.08, y: -portalSize * 0.06 },
           {
-            opacity: 1,
             scale: 0.3,
             y: -portalSize * 0.27,
             duration: 0.66,
@@ -415,13 +413,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           },
           '>-0.08'
         )
+        .set('.mbl-mascot-img--behind', { opacity: 1 }, '<')
         .to('.mbl-mascot-img', {
           scale: 0.54,
           y: -portalSize * 0.36,
           duration: 0.4,
           ease: 'power2.out',
         })
-        .set('.mbl-mascot-img', { zIndex: 3 })
+        .set('.mbl-mascot-img--behind', { opacity: 0 })
+        .set('.mbl-mascot-img--front', { opacity: 1 }, '<')
         .to('.mbl-mascot-img', {
           scale: 0.78,
           y: -portalSize * 0.11,
@@ -1081,7 +1081,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 style={{ width: '100%', height: '100%' }}
               />
             </div>
-            <img src={mascotImg} alt="Mascota My Balance" className="mbl-mascot-img" />
+            <div className="mbl-mascot-portal" aria-hidden="true">
+              <img src={mascotImg} alt="" className="mbl-mascot-img mbl-mascot-img--behind" />
+            </div>
+            <img src={mascotImg} alt="Mascota My Balance" className="mbl-mascot-img mbl-mascot-img--front" />
           </div>
         </div>
 

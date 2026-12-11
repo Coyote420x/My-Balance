@@ -718,6 +718,14 @@
   box-shadow: 0 0 42px rgba(26, 177, 120, 0.28), inset 0 2px 14px rgba(255, 255, 255, 0.35);
 }
 
+.mbl-mascot-portal {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  clip-path: circle(20% at 50% 50%);
+  pointer-events: none;
+}
+
 .mbl-mascot-img {
   position: absolute;
   left: 5%;
@@ -730,6 +738,10 @@
   pointer-events: none;
   user-select: none;
   will-change: transform, opacity;
+}
+
+.mbl-mascot-img--front {
+  z-index: 3;
 }
 
 /* Testimonios + Guía de instalación */

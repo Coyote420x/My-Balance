@@ -72,7 +72,8 @@
 }
 
 .mbl-wave--triple {
-  height: clamp(110px, 12vw, 190px);
+  height: clamp(76px, 8vw, 120px);
+  margin-top: 0;
 }
 
 /* Barra superior flotante colapsable (MyBalance al centro -> expande al hover) */
@@ -871,6 +872,16 @@
   object-fit: contain;
 }
 
+.mbl-marquee-coin,
+.mbl-marquee-box {
+  transform-style: preserve-3d;
+  animation: mblSeparatorSpin 1.8s linear infinite;
+}
+
+@keyframes mblSeparatorSpin {
+  to { transform: perspective(320px) rotateY(360deg); }
+}
+
 .mbl-hero-icons {
   display: flex;
   flex-wrap: wrap;
@@ -887,44 +898,50 @@
   object-fit: contain;
 }
 
-/* 2. LOS 5 STRIKES */
-.mbl-strikes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+.mbl-strikes-heading .mbl-strikes-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.mbl-strikes-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.mbl-strikes-pill {
+  position: relative;
+  display: inline-block;
+  padding: 4px 16px;
+  border-radius: 14px;
+  isolation: isolate;
+  color: #0b0d09;
+}
+
+.mbl-strikes-pill-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--mbl-emerald);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.mbl-strikes-pill-text {
+  position: relative;
+  z-index: 1;
+}
+
+.mbl-strikes-carousel-wrap {
+  width: 100%;
+  height: 560px;
   margin-top: 34px;
 }
 
-.mbl-strike-card {
-  border-radius: 20px;
-  padding: 22px;
-  border: 2px solid #0b0d09;
-  box-shadow: 5px 5px 0 #0b0d09;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 210px;
-  transition: transform 0.22s ease;
-}
-
-.mbl-strike-card:hover {
-  transform: translateY(-4px);
-}
-
-.mbl-strike-card--emerald {
-  background: var(--mbl-emerald);
+/* 2. LOS 5 STRIKES */
+.mbl-strikes-carousel-wrap .circular-carousel {
   color: #0b0d09;
-}
-
-.mbl-strike-card--white {
-  background: #ffffff;
-  color: #0b0d09;
-}
-
-.mbl-strike-card--dark {
-  background: #0b0d09;
-  color: #ffffff;
-  box-shadow: 5px 5px 0 var(--mbl-emerald);
 }
 
 /* 3. PLAYSTACK TARJETAS APILADAS */

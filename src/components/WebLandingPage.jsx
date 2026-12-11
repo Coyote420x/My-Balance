@@ -22,6 +22,7 @@ import robotHead3 from '../assets/robot-head-3.png'
 import { formatCOP } from '../lib/storage'
 import BorderGlow from './BorderGlow'
 import CircularGallery from './CircularGallery'
+import CircularCarousel from './CircularCarousel'
 import CircularText from './CircularText'
 import GhostFibers from './GhostFibers'
 import MBLogoAnimated from './MBLogoAnimated'
@@ -46,6 +47,13 @@ const STRIKES = [
   { num: '04', variant: 'white', text: 'Pierdes la cuenta de quién te abonó, quién te debe y cuánto falta por cobrar.' },
   { num: '05', variant: 'emerald', text: 'Mandar fotos sueltas por chat te hace ver informal frente a clientes nuevos.' },
 ]
+const STRIKE_CAROUSEL_IMAGES = [coinImage, arrowImage, boxImage, percentImage, barsImage]
+const STRIKE_CAROUSEL_ITEMS = STRIKES.map((strike, index) => ({
+  src: STRIKE_CAROUSEL_IMAGES[index],
+  alt: strike.text,
+  title: `STRIKE ${strike.num}`,
+  subtitle: strike.text,
+}))
 
 const TRADES_STICKERS = [
   { label: 'Bisutería', tilt: '-4deg' },
@@ -124,10 +132,10 @@ const FAQS = [
 
 function WaveDivider({ from, to, triple = false }) {
   const edge = triple
-    ? 'M0,38 C120,25 120,170 260,154 C390,138 360,26 500,48 C650,72 610,196 780,164 C930,136 890,20 1030,44 C1180,70 1140,212 1290,174 C1370,154 1390,58 1440,82'
+    ? 'M0,38 C70,42 95,108 210,114 C330,120 350,48 490,48 C620,48 650,55 760,54 C900,53 930,124 1060,122 C1190,120 1210,54 1320,48 C1370,46 1400,83 1440,90'
     : 'M0,44 C360,115 1080,-18 1440,56'
-  const curve = triple ? `${edge} L1440,240 L0,240 Z` : `${edge} L1440,120 L0,120 Z`
-  const viewBox = triple ? '0 0 1440 240' : '0 0 1440 120'
+  const curve = triple ? `${edge} L1440,160 L0,160 Z` : `${edge} L1440,120 L0,120 Z`
+  const viewBox = triple ? '0 0 1440 160' : '0 0 1440 120'
   return (
     <div style={{ background: from, lineHeight: 0 }}>
       <svg className={`mbl-wave${triple ? ' mbl-wave--triple' : ''}`} viewBox={viewBox} preserveAspectRatio="none" aria-hidden="true">
@@ -363,7 +371,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   useGSAP(
     () => {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      if (reduced || !preloaderDone) return
+      if (reduced || !preloaderDone) {
+        gsap.set('.mbl-strikes-pill-bg', { scaleX: 1 })
+        return
+      }
 
       if (ringRef.current) {
         const len = 150
@@ -447,11 +458,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         .to('.mbl-num-text', { color: '#0b0d09', duration: 0.28 }, '<0.12')
         .add(() => {
           gsap.to('.mbl-hero-sticker', {
-            y: -6,
-            duration: 2.2,
+            y: -14,
+            duration: 1.55,
             repeat: -1,
             yoyo: true,
-            stagger: 0.28,
+            stagger: 0.22,
             ease: 'sine.inOut',
           })
         })
@@ -490,36 +501,24 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         },
       })
 
-      gsap.from('.mbl-strike-card', {
-        y: 38,
-        opacity: 0,
-        scale: 0.94,
-        duration: 0.55,
-        stagger: 0.09,
-        ease: 'power3.out',
+      gsap.set('.mbl-strikes-pill-bg', { scaleX: 0 })
+      const strikesIntro = gsap.timeline({
         scrollTrigger: {
-          trigger: '.mbl-strikes-grid',
-          start: 'top 84%',
+          trigger: '.mbl-strikes-heading',
+          start: 'top 78%',
           toggleActions: 'play none none reverse',
         },
       })
-
-      const xPaths = gsap.utils.toArray('.mbl-strike-x-path')
-      xPaths.forEach((p) => {
-        const len = p.getTotalLength?.() || 40
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len })
-      })
-      gsap.to(xPaths, {
-        strokeDashoffset: 0,
-        duration: 0.5,
-        stagger: 0.09,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: '.mbl-strikes-grid',
-          start: 'top 80%',
-          toggleActions: 'play none none reverse',
-        },
-      })
+      strikesIntro
+        .from('.mbl-strikes-word', {
+          yPercent: -115,
+          skewY: -6,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.045,
+          ease: 'power4.out',
+        })
+        .to('.mbl-strikes-pill-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' })
 
       gsap.to('.mbl-play-card--emerald', {
         scale: 0.93,
@@ -1123,24 +1122,38 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       <section id="strikes" className="mbl-surface--mint">
         <div className="mbl-wrap">
           <div className="mbl-eyebrow">● ¿Te suena familiar?</div>
-          <h2 className="mbl-h2">
-            Emprender ya es duro.{' '}
-            <span className="mbl-pill-highlight">Tu plata</span> no debería ser un misterio.
+          <h2 className="mbl-h2 mbl-strikes-heading">
+            {['Emprender', 'ya', 'es', 'duro.'].map((word, index) => (
+              <span className="mbl-strikes-word-mask" key={`start-${word}`}>
+                <span className="mbl-strikes-word">{word}</span>{index < 3 ? ' ' : ''}
+              </span>
+            ))}{' '}
+            <span className="mbl-strikes-pill">
+              <span className="mbl-strikes-pill-bg" aria-hidden="true" />
+              <span className="mbl-strikes-pill-text">Tu plata</span>
+            </span>{' '}
+            {['no', 'debería', 'ser', 'un', 'misterio.'].map((word, index) => (
+              <span className="mbl-strikes-word-mask" key={`end-${word}`}>
+                <span className="mbl-strikes-word">{word}</span>{index < 4 ? ' ' : ''}
+              </span>
+            ))}
           </h2>
 
-          <div className="mbl-strikes-grid">
-            {STRIKES.map((s) => (
-              <div key={s.num} className={`mbl-strike-card mbl-strike-card--${s.variant}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em' }}>STRIKE {s.num}</span>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
-                    <path className="mbl-strike-x-path" d="M5 5 L19 19" />
-                    <path className="mbl-strike-x-path" d="M19 5 L5 19" />
-                  </svg>
-                </div>
-                <p style={{ margin: '18px 0 0', fontSize: 15, fontWeight: 700, lineHeight: 1.45 }}>{s.text}</p>
-              </div>
-            ))}
+          <div className="mbl-strikes-carousel-wrap">
+            <CircularCarousel
+              items={STRIKE_CAROUSEL_ITEMS}
+              preset="panorama"
+              intro="assemble"
+              cardWidth={220}
+              aspectRatio={0.75}
+              speed={14}
+              captions
+              gap={38}
+              tilt={0}
+              perspective={1800}
+              fadeColor="#e6fff5"
+              style={{ width: '100%', height: '560px' }}
+            />
           </div>
         </div>
       </section>

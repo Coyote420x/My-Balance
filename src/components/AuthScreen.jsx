@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
 import {
   loginOffline,
   registerOffline,
@@ -131,6 +132,7 @@ function OtpBoxes({ value, onChange }) {
 }
 
 export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBackToLanding }) {
+  const authCardRef = useRef(null)
   const [mode, setMode] = useState(initialMode || 'login') // 'login' | 'register' | 'forgot'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -158,6 +160,17 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
   const [resendSeconds, setResendSeconds] = useState(0)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+
+  useEffect(() => {
+    const card = authCardRef.current
+    if (!card) return
+    const entrance = gsap.fromTo(
+      card,
+      { opacity: 0, y: 14, scale: 0.99 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.68, ease: 'power3.out', clearProps: 'transform' }
+    )
+    return () => entrance.kill()
+  }, [])
 
   useEffect(() => {
     if (mode !== 'forgot' || forgotStep !== 'verify') return
@@ -472,7 +485,7 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
         />
       </div>
       <AppLoadingOverlay visible={loading} message={loadingMessage} />
-      <div className="auth-card" style={{ position: 'relative', zIndex: 1 }}>
+      <div ref={authCardRef} className="auth-card" style={{ position: 'relative', zIndex: 1 }}>
         {onBackToLanding && (
           <button
             type="button"

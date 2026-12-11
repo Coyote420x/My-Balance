@@ -156,7 +156,26 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const preloaderPctRef = useRef(null)
   const [robotFrame, setRobotFrame] = useState(0)
   const [navOpen, setNavOpen] = useState(false)
-  const lenis = useLenis(() => ScrollTrigger.update())
+  const marqueeTrackRef = useRef(null)
+  const scrollBoostDecayRef = useRef(0)
+  const lenis = useLenis(({ velocity }) => {
+    ScrollTrigger.update()
+    const boost = 1 + Math.min(Math.abs(velocity || 0) * 0.22, 4.5)
+    window.__mblScrollBoost = boost
+    const track = marqueeTrackRef.current
+    if (track) {
+      track.getAnimations?.().forEach((anim) => {
+        anim.playbackRate = boost
+      })
+    }
+    window.clearTimeout(scrollBoostDecayRef.current)
+    scrollBoostDecayRef.current = window.setTimeout(() => {
+      window.__mblScrollBoost = 1
+      marqueeTrackRef.current?.getAnimations?.().forEach((anim) => {
+        anim.playbackRate = 1
+      })
+    }, 120)
+  })
 
   const scrollToTarget = (target) => {
     if (lenis) {
@@ -351,6 +370,28 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             ease: 'sine.inOut',
           })
         })
+
+      gsap.to('.mbl-hero-line--left', {
+        x: -70,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.mbl-hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6,
+        },
+      })
+
+      gsap.to('.mbl-hero-line--right', {
+        x: 70,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.mbl-hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6,
+        },
+      })
 
       gsap.to('.mbl-hero-grid', {
         y: -28,
@@ -826,27 +867,29 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </div>
 
             <h1 className="mbl-h1 mbl-hero-title">
-              <span className="mbl-hero-line">
+              <span className="mbl-hero-line mbl-hero-line--left">
                 {['LLEVA', 'TU', 'NEGOCIO'].map((w) => (
                   <span key={w} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
                     <span className="mbl-reveal-word">{w}</span>
                   </span>
                 ))}
               </span>
-              <span className="mbl-hero-line">
+              <span className="mbl-hero-line mbl-hero-line--right">
                 {['POR', 'LOS'].map((w) => (
-                  <span key={w} className="mbl-line-mask" style={{ marginRight: '0.28em', position: 'relative', zIndex: 2 }}>
+                  <span key={w} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
                     <span className="mbl-reveal-word">{w}</span>
                   </span>
                 ))}
-                <span className="mbl-line-mask" style={{ marginLeft: '0.06em' }}>
+              </span>
+              <span className="mbl-hero-line mbl-hero-line--left">
+                <span className="mbl-line-mask">
                   <span className="mbl-reveal-word mbl-num-wrap">
                     <span className="mbl-num-bg" aria-hidden="true" />
                     <span className="mbl-num-text">NÚMEROS</span>
                   </span>
                 </span>
               </span>
-              <span className="mbl-hero-line">
+              <span className="mbl-hero-line mbl-hero-line--right">
                 {['NO', 'A', 'OJO.'].map((w) => (
                   <span key={w} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
                     <span className="mbl-reveal-word">{w}</span>
@@ -855,12 +898,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               </span>
             </h1>
 
-            <p className="mbl-hero-sub" style={{ margin: '28px 0 0', fontSize: 'clamp(18px, 1.75vw, 24px)', lineHeight: 1.55, color: '#cbd5e1', maxWidth: 720 }}>
+            <p className="mbl-hero-sub" style={{ margin: '18px 0 0', fontSize: 'clamp(14px, 1.15vw, 17px)', lineHeight: 1.5, color: '#cbd5e1', maxWidth: 560 }}>
               Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
               con código QR en una sola app instalable.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 34 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 24 }}>
               <BorderGlow
                 className="mbl-hero-cta"
                 borderRadius={999}
@@ -876,8 +919,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                     background: 'transparent',
                     border: 'none',
                     color: '#ffffff',
-                    padding: '15px 30px',
-                    fontSize: 'clamp(15px, 1.15vw, 18px)',
+                    padding: '12px 24px',
+                    fontSize: 'clamp(13px, 1vw, 16px)',
                     fontWeight: 800,
                     cursor: 'pointer',
                   }}
@@ -900,8 +943,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                     background: 'transparent',
                     border: 'none',
                     color: '#ffffff',
-                    padding: '15px 28px',
-                    fontSize: 'clamp(15px, 1.15vw, 18px)',
+                    padding: '12px 24px',
+                    fontSize: 'clamp(13px, 1vw, 16px)',
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     cursor: 'pointer',
@@ -931,7 +974,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         </div>
 
         <div className="mbl-marquee">
-          <div className="mbl-marquee-track">
+          <div ref={marqueeTrackRef} className="mbl-marquee-track">
             {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((txt, i) => (
               <span key={i} className="mbl-marquee-item">
                 <span style={{ color: '#0eb57d' }}>✦</span>

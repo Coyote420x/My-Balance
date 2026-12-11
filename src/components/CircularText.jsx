@@ -33,7 +33,8 @@ export default function CircularText({
 
       const targetSpeed = hoveredRef.current ? fastSpeed : baseSpeed
       currentSpeed += (targetSpeed - currentSpeed) * 0.1
-      angle = (angle + currentSpeed * dt) % 360
+      const boost = typeof window !== 'undefined' ? (window.__mblScrollBoost || 1) : 1
+      angle = (angle + currentSpeed * boost * dt) % 360
       el.style.transform = `rotate(${angle.toFixed(2)}deg)`
     }
 

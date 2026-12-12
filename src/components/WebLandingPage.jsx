@@ -3,6 +3,7 @@ import { animate, stagger } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import androidLogo from '../../Imagenes/Android.png'
 import appleLogo from '../../Imagenes/Apple.png'
@@ -41,6 +42,29 @@ const MARQUEE_SEQUENCE = Array.from({ length: MARQUEE_CYCLES * MARQUEE_PLATFORMS
   logo: MARQUEE_PLATFORMS[index % MARQUEE_PLATFORMS.length],
   separator: index % 2 === 0 ? coinImage : boxImage,
 }))
+
+const PREVIEW_COPY = [
+  {
+    left: ['Organiza tus datos en un solo lugar: productos, materiales, costos y precios siempre claros.', 'Planifica cada pedido con un cronograma que muestra lo que debes preparar, cuándo entregarlo y cuánto cobrar.'],
+    right: ['Consulta tu calendario, separa tus cajas de inversión, mano de obra y ganancias, y entiende cómo va tu negocio.', 'Controla existencias y productos terminados para trabajar con orden, evitar faltantes y tomar mejores decisiones.'],
+  },
+  {
+    left: ['Revisa tus pedidos entregados y conserva un historial claro de cada cliente, producto y valor cobrado.', 'Sigue el balance de tu negocio desde una lista sencilla, con entregas y fechas visibles.'],
+    right: ['Consulta rápidamente qué trabajos ya terminaste y cuáles valores entraron a tu negocio.', 'Ten una referencia ordenada para responder a tus clientes y preparar tus próximos pedidos.'],
+  },
+  {
+    left: ['Registra ingresos, egresos y abonos desde una sola pantalla, con el concepto y el medio de pago.', 'Separa cada movimiento en la caja correcta para saber qué dinero puedes usar.'],
+    right: ['Consulta tu historial financiero y encuentra cada movimiento sin perderte entre apuntes.', 'Entiende cuánto tienes invertido, cuánto corresponde a tu trabajo y qué utilidad estás generando.'],
+  },
+  {
+    left: ['Conoce en segundos cuánto material tienes disponible y qué insumo debes reponer primero.', 'Usa niveles de stock para anticiparte a los faltantes antes de aceptar un pedido.'],
+    right: ['Mantén tus materiales organizados con cantidades actuales y niveles suficientes visibles.', 'Trabaja con más tranquilidad porque sabes qué tienes disponible para producir.'],
+  },
+  {
+    left: ['Registra cada producto con su precio, inversión, mano de obra y ganancia real.', 'Guarda una receta breve de insumos para repetir tus productos con más orden.'],
+    right: ['Compara tus productos y detecta cuáles dejan mejor margen para tu negocio.', 'Ten tu catálogo listo para cotizar y tomar decisiones sin hacer cuentas aparte.'],
+  },
+]
 
 const STRIKES = [
   { num: '01', variant: 'emerald', text: 'Mezclas tu ganancia con la plata de los insumos y al final no sabes cuánto ganaste.' },
@@ -158,6 +182,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const kpiRefs = useRef([])
 
   const [simId, setSimId] = useState('bolso')
+  const [previewSection, setPreviewSection] = useState(0)
   const [showAllFeatures, setShowAllFeatures] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
   const [legalModal, setLegalModal] = useState(null) // null | 'privacy' | 'terms'
@@ -1168,17 +1193,19 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             Todo conectado. Tus pedidos, tu tiempo y tu plata <span className="mbl-pill-highlight">en orden</span>.
           </h2>
           <div className="mbl-product-showcase">
-            <aside className="mbl-product-copy mbl-product-copy--left" aria-label="Beneficios de la aplicación">
-              <BlurText text="Organiza tus datos en un solo lugar: productos, materiales, costos y precios siempre claros." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
-              <BlurText text="Planifica cada pedido con un cronograma que muestra lo que debes preparar, cuándo entregarlo y cuánto cobrar." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
-            </aside>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.aside key={`left-${previewSection}`} className="mbl-product-copy mbl-product-copy--left" aria-label="Beneficios de la aplicación" initial={{ opacity: 1, x: -18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -34 }} transition={{ duration: .14, ease: 'easeOut' }}>
+                {PREVIEW_COPY[previewSection].left.map((text, index) => <BlurText key={text} text={text} effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={70} stepDuration={0.38} blur={8} distance={24} className="mbl-product-copy__item" />)}
+              </motion.aside>
+            </AnimatePresence>
 
-            <LandingProductPreview />
+            <LandingProductPreview onSectionChange={setPreviewSection} />
 
-            <aside className="mbl-product-copy mbl-product-copy--right" aria-label="Funciones y beneficios">
-              <BlurText text="Consulta tu calendario, separa tus cajas de inversión, mano de obra y ganancias, y entiende cómo va tu negocio." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
-              <BlurText text="Controla existencias y productos terminados para trabajar con orden, evitar faltantes y tomar mejores decisiones." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
-            </aside>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.aside key={`right-${previewSection}`} className="mbl-product-copy mbl-product-copy--right" aria-label="Funciones y beneficios" initial={{ opacity: 1, x: 18 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 34 }} transition={{ duration: .14, ease: 'easeOut' }}>
+                {PREVIEW_COPY[previewSection].right.map(text => <BlurText key={text} text={text} effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={70} stepDuration={0.38} blur={8} distance={24} className="mbl-product-copy__item" />)}
+              </motion.aside>
+            </AnimatePresence>
           </div>
 
           <div className="mbl-flow-strip mbl-reveal">

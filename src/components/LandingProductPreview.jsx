@@ -50,9 +50,9 @@ function Inventory() { return <section className="mbd-card mbd-list-card"><CardT
 function Products() { return <section className="mbd-card mbd-list-card"><CardTitle title="Catálogo de Productos" sub="Toca un producto para editarlo" action={<VisualButton green>+ Agregar producto</VisualButton>}/>{products.map(p=><div className="mbd-product" key={p.name}><div className="mbd-product-top"><strong>{p.name}</strong><div><em className="mbd-tag success">{p.hours}h productivas</em><span className="mbd-icon-btn">▣</span><span className="mbd-delete">−</span></div></div><p>Precio <b>{money(p.price)}</b> · Inversión <b>{money(p.investment)}</b> · Mano de obra <b>{money(p.labor)}</b> · Ganancia <b>{money(p.profit)}</b></p><p>Insumos {p.recipe}</p></div>)}</section> }
 function DemoScreen({ section }) { return <div className="mbd-screen" aria-label={`Vista de demostración de ${section.label}`}><Heading title={section.label}/><div className="mbd-content">{section.id === 'panel' && <Panel/>}{section.id === 'produccion' && <Production/>}{section.id === 'finanzas' && <Finance/>}{section.id === 'inventario' && <Inventory/>}{section.id === 'productos' && <Products/>}</div></div> }
 
-export default function LandingProductPreview() {
+export default function LandingProductPreview({ onSectionChange }) {
   const [active, setActive] = useState(0)
   const slides = useMemo(() => sections.map(section => <DemoScreen key={section.id} section={section}/>), [])
-  const dockItems = sections.map((section,index) => ({ icon: <SectionIcon name={section.icon}/>, label: section.label, active: active === index, onClick: () => setActive(index) }))
+  const dockItems = sections.map((section,index) => ({ icon: <SectionIcon name={section.icon}/>, label: section.label, active: active === index, onClick: () => { setActive(index); onSectionChange?.(index) } }))
   return <div className="mbd"><div className="mbd-carousel"><Carousel items={slides} activeIndex={active} clickToNavigate={false} draggable={false} baseWidth={1160} aspectRatio={1.62} effect="tilt" indicator="none" frame={false} edgeFade={false} arrows={false} loop={false} autoplay={false} theme="light" style={{width:'100%'}}/></div><div className="mbd-dock"><Dock items={dockItems} baseItemSize={48} magnification={66} panelHeight={68} theme="dark" showLabels/></div></div>
 }

@@ -38,6 +38,7 @@
 .mbd-controls span,.mbd-choice { padding:4px 8px; border:1px solid #dfe5ee; border-radius:8px; background:#fff; font-size:10px; font-weight:700; }
 .mbd-controls .chosen,.mbd-choice.selected { background:linear-gradient(110deg,#267687,#4eea81); border-color:transparent; color:#fff; }
 .mbd-order { display:grid; grid-template-columns:9px minmax(0,1fr) auto; gap:10px; margin-top:15px; padding-left:4px; }
+.mbd-order-status { display:flex; align-items:center; gap:6px; align-self:start; }
 .mbd-order-dot { width:9px; height:9px; margin-top:3px; border-radius:50%; background:#12b88c; box-shadow:0 0 0 3px #d9f6e9; }
 .mbd-order strong,.mbd-list-row strong,.mbd-product strong,.mbd-stock strong { font-size:12px; }
 .mbd-order p,.mbd-product p { margin:4px 0; color:#65708a; font-size:10px; }

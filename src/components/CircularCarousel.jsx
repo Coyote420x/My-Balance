@@ -202,6 +202,7 @@ const CircularCarousel = ({
   innerShade = 0.6,
   cornerRadius = 12,
   captions = false,
+  activeIndex,
   onChange,
   onItemClick,
   className = '',
@@ -342,7 +343,7 @@ const CircularCarousel = ({
       setLeaving(null);
       setList(next);
     }
-    const sources = next.slice(0, 16).map(item => item.src);
+    const sources = next.slice(0, 16).map(item => item.src).filter(Boolean);
     const load = src =>
       new Promise(resolve => {
         const image = new Image();
@@ -695,6 +696,10 @@ const CircularCarousel = ({
     wakeRef.current();
   }, []);
 
+  useEffect(() => {
+    if (Number.isInteger(activeIndex)) focusIndex(clamp(activeIndex, 0, count - 1));
+  }, [activeIndex, count, focusIndex]);
+
   const stepBy = useCallback(delta => {
     const state = stateRef.current;
     const s = settingsRef.current;
@@ -863,14 +868,20 @@ const CircularCarousel = ({
           className="circular-carousel__frame"
           style={{ height: axis === 'x' ? size : cardH, borderRadius: frameRadius }}
         >
-          <img
-            className="circular-carousel__photo"
-            src={item.src}
-            alt=""
-            draggable={false}
-            decoding="async"
-            style={photoStyle}
-          />
+          {item.content ? (
+            <div className="circular-carousel__content" style={{ ...photoStyle, width: cardW, height: cardH }} aria-hidden="true">
+              {item.content}
+            </div>
+          ) : (
+            <img
+              className="circular-carousel__photo"
+              src={item.src}
+              alt=""
+              draggable={false}
+              decoding="async"
+              style={photoStyle}
+            />
+          )}
           {gone && (
             <img
               key={`leaving-${leaving.id}`}

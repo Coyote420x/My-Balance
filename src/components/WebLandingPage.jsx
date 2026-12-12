@@ -23,7 +23,6 @@ import robotHead3 from '../assets/robot-head-3.png'
 import { formatCOP } from '../lib/storage'
 import BorderGlow from './BorderGlow'
 import CircularGallery from './CircularGallery'
-import CircularCarousel from './CircularCarousel'
 import CircularText from './CircularText'
 import GhostFibers from './GhostFibers'
 import LandingProductPreview from './LandingProductPreview'
@@ -45,8 +44,8 @@ const MARQUEE_SEQUENCE = Array.from({ length: MARQUEE_CYCLES * MARQUEE_PLATFORMS
 
 const PREVIEW_COPY = [
   {
-    left: ['Organiza tus datos en un solo lugar: productos, materiales, costos y precios siempre claros.', 'Planifica cada pedido con un cronograma que muestra lo que debes preparar, cuándo entregarlo y cuánto cobrar.'],
-    right: ['Consulta tu calendario, separa tus cajas de inversión, mano de obra y ganancias, y entiende cómo va tu negocio.', 'Controla existencias y productos terminados para trabajar con orden, evitar faltantes y tomar mejores decisiones.'],
+    left: ['Mira en un solo tablero cuánto tienes disponible, qué estás produciendo y qué te falta cobrar.', 'Organiza cada pedido con fechas, insumos, cobros y estado de entrega en un mismo lugar.'],
+    right: ['Consulta el calendario y el rendimiento para entender cómo se mueve tu negocio.', 'Separa inversión, mano de obra y ganancia para no confundir la plata del negocio.'],
   },
   {
     left: ['Revisa tus pedidos entregados y conserva un historial claro de cada cliente, producto y valor cobrado.', 'Sigue el balance de tu negocio desde una lista sencilla, con entregas y fechas visibles.'],
@@ -66,40 +65,37 @@ const PREVIEW_COPY = [
   },
 ]
 
-const STRIKES = [
-  { num: '01', variant: 'emerald', text: 'Mezclas tu ganancia con la plata de los insumos y al final no sabes cuánto ganaste.' },
-  { num: '02', variant: 'white', text: 'Prometes fechas de entrega a ojo y terminas trasnochando para cumplir.' },
-  { num: '03', variant: 'dark', text: 'Te quedas sin materiales a mitad de un pedido porque nadie te avisó a tiempo.' },
-  { num: '04', variant: 'white', text: 'Pierdes la cuenta de quién te abonó, quién te debe y cuánto falta por cobrar.' },
-  { num: '05', variant: 'emerald', text: 'Mandar fotos sueltas por chat te hace ver informal frente a clientes nuevos.' },
+const COMMON_PROBLEMS = [
+  {
+    number: '01',
+    title: 'No sabes cuánto ganas realmente',
+    description: 'Cuando mezclas insumos, trabajo y cobros, el dinero entra pero no queda claro qué parte es ganancia.',
+    label: 'Finanzas',
+    card: (
+      <div className="mbl-problem-ui mbl-problem-ui--finance">
+        <div className="mbl-problem-ui__top"><span>Ganancias netas</span><b>Este mes</b></div>
+        <strong className="mbl-problem-ui__total">$ 1.480.000</strong>
+        <div className="mbl-problem-ui__trend">+18% frente al mes anterior</div>
+        <div className="mbl-problem-ui__bars"><i style={{ height: '38%' }} /><i style={{ height: '58%' }} /><i style={{ height: '46%' }} /><i style={{ height: '78%' }} /><i style={{ height: '66%' }} /><i style={{ height: '92%' }} /></div>
+        <div className="mbl-problem-ui__split"><span><b>Inversión</b>$ 420.500</span><span><b>Mano de obra</b>$ 185.000</span><span><b>Utilidad</b>$ 874.500</span></div>
+      </div>
+    ),
+  },
+  {
+    number: '02',
+    title: 'Prometes entregas sin un plan',
+    description: 'Sin fechas, tareas e insumos visibles, cada pedido depende de la memoria y terminas corriendo para cumplir.',
+    label: 'Producción',
+    card: <ScheduleDemo />,
+  },
+  {
+    number: '03',
+    title: 'Te quedas sin materiales a mitad del pedido',
+    description: 'Cuando no sabes qué tienes disponible, aceptas trabajos que luego no puedes terminar a tiempo.',
+    label: 'Inventario',
+    card: <StockDemo />,
+  },
 ]
-const STRIKE_CARD_IMAGES = STRIKES.map((strike) => {
-  const lines = []
-  let line = ''
-  strike.text.split(/\s+/).forEach((word) => {
-    const next = line ? `${line} ${word}` : word
-    if (next.length > 27 && line) {
-      lines.push(line)
-      line = word
-    } else {
-      line = next
-    }
-  })
-  if (line) lines.push(line)
-  const lineHeight = 72
-  const firstLineY = 610 - ((lines.length - 1) * lineHeight) / 2
-  const description = lines.map((text, index) => (
-    `<text x="450" y="${firstLineY + index * lineHeight}" text-anchor="middle">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>`
-  )).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><rect x="24" y="24" width="852" height="1152" rx="54" fill="#0b0d09" stroke="#1ab178" stroke-width="8"/><text x="84" y="170" fill="#1ab178" font-family="Arial,sans-serif" font-size="34" font-weight="900" letter-spacing="4">STRIKE ${strike.num}</text><path d="M84 215H816" stroke="#1ab178" stroke-opacity=".55" stroke-width="4"/><g fill="#fff" font-family="Arial,sans-serif" font-size="44" font-weight="700">${description}</g></svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-})
-const STRIKE_CAROUSEL_ITEMS = STRIKES.map((strike, index) => ({
-  src: STRIKE_CARD_IMAGES[index],
-  alt: strike.text,
-  title: `STRIKE ${strike.num}`,
-  subtitle: strike.text,
-}))
 
 const TRADES_STICKERS = [
   { label: 'Bisutería', tilt: '-4deg' },
@@ -158,6 +154,250 @@ const FAQS = [
   },
 ]
 
+function ClosingDecorIcon({ src, className, delay = 0, rotate = 0, opacity = 0.8 }) {
+  const iconRef = useRef(null)
+
+  useEffect(() => {
+    const radius = 130
+    const onPointerMove = (event) => {
+      const node = iconRef.current
+      if (!node) return
+      const rect = node.getBoundingClientRect()
+      const dx = event.clientX - (rect.left + rect.width / 2)
+      const dy = event.clientY - (rect.top + rect.height / 2)
+      const distance = Math.hypot(dx, dy)
+      const intensity = distance < radius ? (1 - distance / radius) ** 2 : 0
+      if (!intensity || distance < 1) {
+        node.style.setProperty('--repel-x', '0px')
+        node.style.setProperty('--repel-y', '0px')
+        return
+      }
+      node.style.setProperty('--repel-x', `${(-dx / distance) * 34 * intensity}px`)
+      node.style.setProperty('--repel-y', `${(-dy / distance) * 34 * intensity}px`)
+    }
+    const reset = () => {
+      iconRef.current?.style.setProperty('--repel-x', '0px')
+      iconRef.current?.style.setProperty('--repel-y', '0px')
+    }
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    window.addEventListener('blur', reset)
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('blur', reset)
+    }
+  }, [])
+
+  return (
+    <div ref={iconRef} className={`mbl-closing-icon ${className}`}>
+      <div className="mbl-closing-icon-float">
+        <motion.img
+          className="mbl-closing-icon-image"
+          src={src}
+          alt=""
+          initial={{ opacity: 0, scale: 0.08, rotate }}
+          whileInView={{ opacity, scale: [0.08, 1.12, 0.96, 1], rotate: 0 }}
+          transition={{ duration: 0.95, delay, ease: 'easeOut' }}
+          viewport={{ once: true, amount: 0.35 }}
+        />
+      </div>
+    </div>
+  )
+}
+
+function ScheduleDemo() {
+  const fieldRef = useRef(null)
+  const rowRefs = useRef([])
+  const [targets, setTargets] = useState([])
+  const [active, setActive] = useState(-1)
+  const [cursorIndex, setCursorIndex] = useState(-1)
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const measure = () => {
+      const field = fieldRef.current
+      if (!field) return
+      const fieldRect = field.getBoundingClientRect()
+      const rows = rowRefs.current.filter(Boolean)
+      if (rows.length !== 3) return
+      setTargets(rows.map((row) => {
+        if (!row) return { x: 0, y: 0 }
+        const rowRect = row.getBoundingClientRect()
+        return {
+          // La imagen se posiciona por su esquina; compensamos para que su punta caiga en el centroide de la fila.
+          x: rowRect.left - fieldRect.left + rowRect.width / 2 - 4,
+          y: rowRect.top - fieldRect.top + rowRect.height / 2 - 3,
+        }
+      }))
+    }
+    const initialTimer = window.setTimeout(measure, 760)
+    window.addEventListener('resize', measure)
+    return () => {
+      window.clearTimeout(initialTimer)
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (targets.length !== 3) return undefined
+    let cancelled = false
+    let timer
+    const moveTo = (index) => {
+      if (cancelled) return
+      setCursorIndex(index)
+      timer = window.setTimeout(() => {
+        if (cancelled) return
+        setActive(index)
+        if (index < 2) {
+          timer = window.setTimeout(() => moveTo(index + 1), 720)
+        } else {
+          timer = window.setTimeout(() => {
+            setActive(-1)
+            setCursorIndex(-1)
+            setVisible(false)
+            timer = window.setTimeout(() => run(0), 7000)
+          }, 1000)
+        }
+      }, 320)
+    }
+    const run = (index = 0) => {
+      if (cancelled) return
+      if (index === 0) {
+        setVisible(true)
+        setActive(-1)
+        setCursorIndex(-1)
+        timer = window.setTimeout(() => {
+          moveTo(0)
+        }, 900)
+        return
+      }
+      moveTo(index)
+    }
+    timer = window.setTimeout(() => run(0), 800)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [targets])
+
+  const orders = [
+    ['Bolso Aurora', 'Preparar materiales · 2 h', 'En proceso', 'is-active'],
+    ['Strap Luna', 'Entrega · 4:30 p. m.', 'Programado', ''],
+    ['Pedido de Valentina', 'Cobrar saldo · $ 60.000', 'Pendiente', ''],
+  ]
+
+  return (
+    <div ref={fieldRef} className="mbl-problem-ui mbl-problem-ui--schedule">
+      <div className="mbl-problem-ui__top"><span>Cronograma de producción</span><b>Hoy</b></div>
+      {orders.map(([title, detail, status, dot], index) => (
+        <motion.div
+          key={title}
+          ref={(node) => { rowRefs.current[index] = node }}
+          className="mbl-problem-ui__order mbl-schedule-demo-order"
+          animate={active === index ? { scale: 1.025, borderColor: '#21b779', boxShadow: '0 0 0 2px rgba(33, 183, 121, .22), 0 8px 18px rgba(33, 183, 121, .14)' } : { scale: 1, borderColor: '#d6e9df', boxShadow: 'none' }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+        >
+          <i className={dot} /><div><b>{title}</b><small>{detail}</small></div><em>{status}</em>
+        </motion.div>
+      ))}
+      <motion.img className="mbl-demo-cursor mbl-demo-cursor--schedule" src={cursorImg} alt="" initial={false} style={{ display: visible ? 'block' : 'none' }} animate={{ opacity: 1, left: cursorIndex < 0 ? 10 : (targets[cursorIndex]?.x ?? 10), top: cursorIndex < 0 ? 10 : (targets[cursorIndex]?.y ?? 10), scale: 1 }} transition={{ duration: 0.32, ease: 'easeOut' }} />
+    </div>
+  )
+}
+
+function StockDemo() {
+  const fieldRef = useRef(null)
+  const noticeRef = useRef(null)
+  const [target, setTarget] = useState(null)
+  const [active, setActive] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [complete, setComplete] = useState(false)
+
+  useEffect(() => {
+    const measure = () => {
+      const field = fieldRef.current
+      const notice = noticeRef.current
+      if (!field || !notice) return
+      const fieldRect = field.getBoundingClientRect()
+      const noticeRect = notice.getBoundingClientRect()
+      setTarget({
+        x: noticeRect.left - fieldRect.left + noticeRect.width / 2 + 86,
+        y: noticeRect.top - fieldRect.top + noticeRect.height / 2 + 21,
+      })
+    }
+    const frame = window.requestAnimationFrame(measure)
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    if (fieldRef.current && observer) observer.observe(fieldRef.current)
+    window.addEventListener('resize', measure)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!target) return undefined
+    let cancelled = false
+    const timers = []
+    const schedule = (callback, delay) => {
+      const timer = window.setTimeout(callback, delay)
+      timers.push(timer)
+    }
+    const run = () => {
+      if (cancelled) return
+      setVisible(true)
+      setActive(false)
+      setComplete(false)
+      schedule(() => {
+        if (cancelled) return
+        setActive(true)
+        schedule(() => {
+          if (cancelled) return
+          setComplete(true)
+          schedule(() => {
+            if (cancelled) return
+            setActive(false)
+            setComplete(false)
+            setVisible(false)
+            schedule(run, 7000)
+          }, 1000)
+        }, 340)
+      }, 900)
+    }
+    schedule(run, 450)
+    return () => {
+      cancelled = true
+      timers.forEach((timer) => window.clearTimeout(timer))
+    }
+  }, [target])
+
+  const rows = [
+    ['Hilo de algodón', '92%', 'Óptimo', ''],
+    ['Broche magnético', '60%', 'Reponer', 'is-reorder'],
+    ['Correa de cuero', '20%', 'Bajo', 'is-low'],
+  ]
+  return (
+    <div ref={fieldRef} className={`mbl-problem-ui mbl-problem-ui--stock mbl-stock-demo ${complete ? 'is-stock-complete' : ''}`}>
+      <div className="mbl-problem-ui__top"><span>Inventario de insumos</span><b>3 alertas</b></div>
+      {rows.map(([name, width, status, tone]) => (
+        <div className={`mbl-problem-ui__stock ${tone}`} key={name}>
+          <div><b>{name}</b><em className="mbl-stock-status">{complete ? 'Óptimo' : status}</em></div>
+          <span><i style={{ width, '--stock-width': width }} /></span>
+        </div>
+      ))}
+      <motion.div
+        ref={noticeRef}
+        className="mbl-problem-ui__notice"
+        animate={active && complete ? { scale: 1.025, borderColor: '#21b779', boxShadow: '0 0 0 2px rgba(33, 183, 121, .22), 0 8px 18px rgba(33, 183, 121, .14)' } : { scale: 1, borderColor: '#c6ead9', boxShadow: 'none' }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+      >
+        Reponer antes de aceptar un nuevo pedido
+      </motion.div>
+      <motion.img className="mbl-demo-cursor mbl-demo-cursor--stock" src={cursorImg} alt="" initial={false} style={{ display: visible ? 'block' : 'none' }} animate={{ opacity: 1, left: active ? (target?.x ?? 10) : 10, top: active ? (target?.y ?? 10) : 10, scale: 1 }} transition={{ duration: 0.32, ease: 'easeOut' }} />
+    </div>
+  )
+}
+
 function WaveDivider({ from, to, triple = false }) {
   const edge = triple
     ? 'M0,38 C70,42 95,108 210,114 C330,120 350,48 490,48 C620,48 650,55 760,54 C900,53 930,124 1060,122 C1190,120 1210,54 1320,48 C1370,46 1400,83 1440,90'
@@ -180,9 +420,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const cursorRef = useRef(null)
   const ringRef = useRef(null)
   const kpiRefs = useRef([])
+  const problemsRef = useRef(null)
 
   const [simId, setSimId] = useState('bolso')
   const [previewSection, setPreviewSection] = useState(0)
+  const [activeProblem, setActiveProblem] = useState(0)
   const [showAllFeatures, setShowAllFeatures] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
   const [legalModal, setLegalModal] = useState(null) // null | 'privacy' | 'terms'
@@ -270,6 +512,20 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     }
     window.addEventListener('beforeinstallprompt', handler)
     return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
+
+  useEffect(() => {
+    const section = problemsRef.current
+    if (!section) return undefined
+    const onScroll = () => {
+      const rect = section.getBoundingClientRect()
+      const travel = Math.max(1, section.offsetHeight - window.innerHeight)
+      const progress = Math.min(0.999, Math.max(0, -rect.top / travel))
+      setActiveProblem(Math.min(COMMON_PROBLEMS.length - 1, Math.floor(progress * COMMON_PROBLEMS.length)))
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   // Cursor personalizado en PC (imagen Cursor.png)
@@ -366,13 +622,13 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         }, 150)
       })
       .to({}, { duration: 0.75 })
-      // Cuerpo aparece ampliándose desde el centro de la cabeza hacia su posición final bajo el cuello
+      // Cabeza y cuerpo suben como una sola pieza: conservan la misma separación durante todo el recorrido
       .add(() => window.clearInterval(frameTimer))
-      .to(robotEl, { y: -56, duration: 0.36, ease: 'power2.out' })
+      .fromTo(robotEl, { y: 44 }, { y: -56, duration: 0.42, ease: 'power2.out' })
       .fromTo(
         bodyEl,
-        { opacity: 0, scale: 0.15, y: -40 },
-        { opacity: 1, scale: 1, y: 48, duration: 0.38, ease: 'back.out(1.4)' },
+        { opacity: 0, scale: 0.15, y: 148 },
+        { opacity: 1, scale: 1, y: 48, duration: 0.42, ease: 'power2.out' },
         '<'
       )
       // Ambos suben unidos como un solo bloque
@@ -606,6 +862,19 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         scrollTrigger: {
           trigger: '.mbl-trades-pile',
           start: 'top 85%',
+          toggleActions: 'play none none reverse',
+        },
+      })
+
+      gsap.from('.mbl-business-reveal-word', {
+        yPercent: 115,
+        skewY: 6,
+        duration: 0.72,
+        stagger: 0.045,
+        ease: 'power4.out',
+        scrollTrigger: {
+          trigger: '#como-funciona',
+          start: 'top 78%',
           toggleActions: 'play none none reverse',
         },
       })
@@ -984,7 +1253,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           />
         </div>
         <div className="mbl-wrap mbl-hero-grid">
-          <div>
+          <div className="mbl-hero-copy">
             <div className="mbl-hero-icons">
               <img className="mbl-hero-sticker mbl-hero-icon" src={percentImage} alt="Porcentaje" />
               <img className="mbl-hero-sticker mbl-hero-icon" src={arrowImage} alt="Flecha ascendente" />
@@ -1024,8 +1293,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </h1>
 
             <p className="mbl-hero-sub" style={{ margin: '18px 0 0', fontSize: 'clamp(14px, 1.15vw, 17px)', lineHeight: 1.5, color: '#cbd5e1', maxWidth: 560 }}>
-              Cronograma automático, 3 cajas financieras, control de inventario al 30%, abonos y Catálogo Digital 3D
-              con código QR en una sola app instalable.
+              Organiza pedidos, inventario y dinero en un solo lugar. Calcula lo que realmente ganas,
+              controla tus entregas y cobra con claridad, incluso cuando trabajas sin internet.
             </p>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 24 }}>
@@ -1111,8 +1380,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               <div className="mbl-marquee-group" key={copy} aria-hidden="true">
                 {MARQUEE_SEQUENCE.map(({ logo, separator }, index) => (
                   <span className="mbl-marquee-platform-unit" key={index}>
-                    <span className="mbl-marquee-platform">
-                      <img src={logo} alt="" />
+                    <span className={`mbl-marquee-platform${logo === appleLogo ? ' mbl-marquee-platform--apple' : ''}`}>
+                      <img className={logo === appleLogo ? 'mbl-marquee-platform-logo--apple' : ''} src={logo} alt="" />
                     </span>
                     <img
                       className={separator === coinImage ? 'mbl-marquee-coin' : 'mbl-marquee-box'}
@@ -1129,56 +1398,36 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
       <WaveDivider from="#0b0d09" to="#e6fff5" triple />
 
-      {/* 2. LOS 5 STRIKES (MENTA CLARO) */}
-      <section id="strikes" className="mbl-surface--mint">
-        <div className="mbl-wrap">
-          <div className="mbl-eyebrow">● ¿Te suena familiar?</div>
-          <h2 className="mbl-h2 mbl-strikes-heading">
-            {['Emprender', 'ya', 'es', 'duro.'].map((word, index) => (
-              <span className="mbl-strikes-word-mask" key={`start-${word}`}>
-                <span className="mbl-strikes-word">{word}</span>
-              </span>
-            ))}
-            <span className="mbl-strikes-word-mask mbl-strikes-pill">
-              <span className="mbl-strikes-pill-bg" aria-hidden="true" />
-              <span className="mbl-strikes-word mbl-strikes-pill-text">Tu plata</span>
-            </span>
-            {['no', 'debería', 'ser', 'un', 'misterio.'].map((word, index) => (
-              <span className="mbl-strikes-word-mask" key={`end-${word}`}>
-                <span className="mbl-strikes-word">{word}</span>
-              </span>
-            ))}
-          </h2>
-
-          <div className="mbl-strikes-carousel-wrap">
-            <CircularCarousel
-              items={STRIKE_CAROUSEL_ITEMS}
-              preset="panorama"
-              intro="rise"
-              cardWidth={220}
-              aspectRatio={0.75}
-              curve={1}
-              tilt={0}
-              perspective={1800}
-              autoplay="drift"
-              speed={14}
-              interval={3}
-              direction="left"
-              momentum={0.6}
-              parallax={0.3}
-              stretch={0.5}
-              snap
-              pauseOnHover
-              focusOnClick
-              draggable
-              depthFade={0.55}
-              fadeColor="#120f17"
-              innerShade={0.6}
-              cornerRadius={12}
-              gap={25}
-              captions={false}
-              style={{ width: '100%', height: '560px' }}
-            />
+      {/* 2. TRES PROBLEMAS COMUNES (MENTA CLARO) */}
+      <section id="strikes" ref={problemsRef} className="mbl-surface--mint mbl-problems-section">
+        <div className="mbl-problems-sticky">
+          <div className="mbl-closing-decor mbl-problems-decor" aria-hidden="true">
+            <ClosingDecorIcon className="mbl-closing-icon--percent" src={percentImage} rotate={-18} opacity={0.82} />
+            <ClosingDecorIcon className="mbl-closing-icon--bars" src={barsImage} delay={0.12} rotate={16} opacity={0.76} />
+            <ClosingDecorIcon className="mbl-closing-icon--arrow" src={arrowImage} delay={0.22} rotate={-12} opacity={0.82} />
+            <ClosingDecorIcon className="mbl-closing-icon--coin" src={coinImage} delay={0.3} rotate={-30} opacity={0.74} />
+            <ClosingDecorIcon className="mbl-closing-icon--box" src={boxImage} delay={0.4} rotate={22} opacity={0.72} />
+          </div>
+          <div className="mbl-wrap mbl-problems-layout">
+            <div className="mbl-problems-copy">
+              <div className="mbl-eyebrow">● Los 3 problemas más comunes</div>
+              <h2 className="mbl-h2">Emprender se vuelve más fácil cuando dejas de trabajar a ciegas.</h2>
+              <div className="mbl-problems-step"><span>{COMMON_PROBLEMS[activeProblem].number}</span><b>{COMMON_PROBLEMS[activeProblem].label}</b></div>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={`problem-copy-${activeProblem}`} initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 28 }} transition={{ duration: 0.18 }}>
+                  <BlurText text={COMMON_PROBLEMS[activeProblem].title} effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="load" delay={70} stepDuration={0.28} blur={8} distance={22} className="mbl-problem-title" />
+                  <BlurText text={COMMON_PROBLEMS[activeProblem].description} effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="load" delay={38} stepDuration={0.22} blur={7} distance={18} className="mbl-problem-description" />
+                </motion.div>
+              </AnimatePresence>
+              <div className="mbl-problem-progress" aria-hidden="true"><span style={{ width: `${((activeProblem + 1) / COMMON_PROBLEMS.length) * 100}%` }} /></div>
+            </div>
+            <div className="mbl-problems-visual" aria-live="polite">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={`problem-card-${activeProblem}`} className="mbl-problem-card" initial={{ opacity: 0, x: 150, scale: 0.92, rotate: 4 }} animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }} exit={{ opacity: 0, x: 170, scale: 0.94, rotate: 5 }} transition={{ type: 'spring', stiffness: 230, damping: 15, mass: 0.72 }}>
+                  {COMMON_PROBLEMS[activeProblem].card}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </section>
@@ -1188,9 +1437,28 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       {/* 3. DEMO INTERACTIVA DE LA APP */}
       <section id="como-funciona" className="mbl-surface--white">
         <div className="mbl-wrap">
-          <div className="mbl-eyebrow">● Así se ve tu negocio por dentro</div>
-          <h2 className="mbl-h2">
-            Todo conectado. Tus pedidos, tu tiempo y tu plata <span className="mbl-pill-highlight">en orden</span>.
+          <div className="mbl-eyebrow mbl-business-eyebrow">
+            <span className="mbl-line-mask">●</span>{' '}
+            {['Así', 'se', 've', 'tu', 'negocio', 'por', 'dentro'].map((word) => (
+              <span key={word} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
+                <span className="mbl-business-reveal-word">{word}</span>
+              </span>
+            ))}
+          </div>
+          <h2 className="mbl-h2 mbl-business-title">
+            {['Todo', 'conectado.', 'Tus', 'pedidos,', 'tu', 'tiempo', 'y', 'tu', 'plata'].map((word) => (
+              <span key={word} className="mbl-line-mask" style={{ marginRight: '0.24em' }}>
+                <span className="mbl-business-reveal-word">{word}</span>
+              </span>
+            ))}
+            <span className="mbl-pill-highlight">
+              {['en', 'orden'].map((word) => (
+                <span key={word} className="mbl-line-mask" style={{ marginRight: '0.18em' }}>
+                  <span className="mbl-business-reveal-word">{word}</span>
+                </span>
+              ))}
+            </span>
+            .
           </h2>
           <div className="mbl-product-showcase">
             <AnimatePresence mode="wait" initial={false}>

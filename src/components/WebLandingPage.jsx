@@ -26,6 +26,7 @@ import CircularCarousel from './CircularCarousel'
 import CircularText from './CircularText'
 import GhostFibers from './GhostFibers'
 import LandingProductPreview from './LandingProductPreview'
+import BlurText from './BlurText'
 import MBLogoAnimated from './MBLogoAnimated'
 import Particles from './Particles'
 import PixelCard from './PixelCard'
@@ -1166,12 +1167,19 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           <h2 className="mbl-h2">
             Todo conectado. Tus pedidos, tu tiempo y tu plata <span className="mbl-pill-highlight">en orden</span>.
           </h2>
-          <p className="mbl-product-intro">
-            Recorre las pantallas reales de Panel, Producción, Finanzas, Inventario y Productos. Usa el Dock para cambiar
-            de sección; Configuración queda fuera de esta muestra.
-          </p>
+          <div className="mbl-product-showcase">
+            <aside className="mbl-product-copy mbl-product-copy--left" aria-label="Beneficios de la aplicación">
+              <BlurText text="Organiza tus datos en un solo lugar: productos, materiales, costos y precios siempre claros." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
+              <BlurText text="Planifica cada pedido con un cronograma que muestra lo que debes preparar, cuándo entregarlo y cuánto cobrar." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
+            </aside>
 
-          <LandingProductPreview />
+            <LandingProductPreview />
+
+            <aside className="mbl-product-copy mbl-product-copy--right" aria-label="Funciones y beneficios">
+              <BlurText text="Consulta tu calendario, separa tus cajas de inversión, mano de obra y ganancias, y entiende cómo va tu negocio." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
+              <BlurText text="Controla existencias y productos terminados para trabajar con orden, evitar faltantes y tomar mejores decisiones." effect="blur" animateBy="words" direction="top" staggerFrom="start" trigger="view" delay={90} stepDuration={0.45} blur={8} distance={28} className="mbl-product-copy__item" />
+            </aside>
+          </div>
 
           <div className="mbl-flow-strip mbl-reveal">
             <article><span>01</span><div><strong>Registra lo que vendes</strong><p>Productos, materiales, costos y precio en una sola ficha.</p></div></article>

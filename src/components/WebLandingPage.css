@@ -1170,9 +1170,18 @@
   border-radius: 99px;
   background: var(--mbl-emerald);
   content: '';
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: opacity .16s ease, transform .16s ease;
 }
 
 .mbl-product-copy--left .mbl-product-copy__item::after { margin-left: auto; }
+.mbl-product-copy__item.blur-text--complete::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.mbl-product-copy--left .mbl-product-copy__item.blur-text--complete::after { transform-origin: right center; }
 
 .sr-only {
   position: absolute;

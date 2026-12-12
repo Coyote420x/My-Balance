@@ -42,16 +42,16 @@ export default function BlurText({
     if (phase !== 'in') return undefined
     const timer = window.setTimeout(() => {
       onAnimationComplete?.()
-      if (loop) setPhase('out')
+      setPhase(loop ? 'out' : 'complete')
     }, pieces.length * (delay / 1000) + stepDuration * 1000)
     return () => window.clearTimeout(timer)
   }, [phase, pieces.length, delay, stepDuration, loop, onAnimationComplete])
 
-  const replay = () => { if (phase === 'rest' || phase === 'in') setPhase('out') }
+  const replay = () => { if (phase === 'rest' || phase === 'in' || phase === 'complete') setPhase('out') }
   useEffect(() => { if (phase !== 'out') return undefined; const timer = window.setTimeout(() => setPhase('in'), stepDuration * 1000); return () => window.clearTimeout(timer) }, [phase, stepDuration])
 
-  return <MotionConfig reducedMotion="user"><p ref={ref} className={className} style={{ display: 'flex', flexWrap: 'wrap', color }} onClick={trigger === 'click' ? replay : undefined}>
+  return <MotionConfig reducedMotion="user"><p ref={ref} className={`${className} blur-text--${phase}`} style={{ display: 'flex', flexWrap: 'wrap', color }} onClick={trigger === 'click' ? replay : undefined}>
     <span className="sr-only">{text}</span>
-    {pieces.map(({ content, index }) => <motion.span key={`${content}-${index}`} aria-hidden="true" initial={phase === 'rest' ? false : fx.from} animate={phase === 'in' || phase === 'rest' ? fx.to : phase === 'out' ? fx.exit : fx.from} transition={{ duration: stepDuration, delay: index * delay / 1000, ease: [0.22, 1, 0.36, 1] }} style={{ display: 'inline-block', willChange: 'transform, filter, opacity' }}>{content}</motion.span>)}
+    {pieces.map(({ content, index }) => <motion.span key={`${content}-${index}`} aria-hidden="true" initial={phase === 'rest' || phase === 'complete' ? false : fx.from} animate={phase === 'in' || phase === 'rest' || phase === 'complete' ? fx.to : phase === 'out' ? fx.exit : fx.from} transition={{ duration: stepDuration, delay: index * delay / 1000, ease: [0.22, 1, 0.36, 1] }} style={{ display: 'inline-block', willChange: 'transform, filter, opacity' }}>{content}</motion.span>)}
   </p></MotionConfig>
 }

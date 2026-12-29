@@ -196,15 +196,14 @@ export default function PlansModal({
               </div>
             </div>
 
-            <div style={{ padding: '20px 20px 18px', textAlign: 'center' }}>
+            <div style={{ padding: '20px 20px 18px', textAlign: 'center', background: '#ffffff' }}>
               <div
                 style={{
                   padding: '20px 16px',
                   borderRadius: 18,
-                  background: isDarkTheme ? 'rgba(15, 23, 42, 0.56)' : 'rgba(255, 255, 255, 0.72)',
+                  background: '#ffffff',
                   border: `1px solid rgba(${pRgb}, 0.35)`,
                   boxShadow: 'none',
-                  backdropFilter: 'blur(8px)',
                 }}
               >
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: primary, marginBottom: 14 }}>
@@ -232,14 +231,14 @@ export default function PlansModal({
                           gap={3}
                           padding={5}
                           digitStyle={{
-                            background: 'var(--card)',
+                            background: '#ffffff',
                             border: `1px solid rgba(${pRgb}, 0.34)`,
                             borderRadius: 9,
                             minWidth: 26,
                             boxShadow: 'none',
                           }}
                         />
-                        <span style={{ fontSize: 10.5, fontWeight: 700, color: subInk }}>{unit.label}</span>
+                        <span style={{ fontSize: 10.5, fontWeight: 700, color: '#64748b' }}>{unit.label}</span>
                       </div>
                     </div>
                   ))}
@@ -249,7 +248,13 @@ export default function PlansModal({
               <button
                 type="button"
                 className="btn btn-outline"
-                style={{ width: '100%', marginTop: 16 }}
+                style={{
+                  width: '100%',
+                  marginTop: 16,
+                  background: '#ffffff',
+                  color: '#111827',
+                  borderColor: 'rgba(15, 23, 42, 0.16)',
+                }}
                 onClick={() => {
                   vibrateSoft(8)
                   setShowCompare(true)

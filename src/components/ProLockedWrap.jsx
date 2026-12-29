@@ -18,7 +18,7 @@ export default function ProLockedWrap({
   const [shining, setShining] = useState(false)
   const hostRef = useRef(null)
 
-  const active = locked || reflectiveWhenUnlocked
+  const active = locked
 
   useEffect(() => {
     if (!active) {

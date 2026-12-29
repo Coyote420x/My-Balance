@@ -163,6 +163,14 @@ export async function fetchPublicCatalog(slug) {
         .eq('slug', cleanSlug)
         .maybeSingle()
       if (!error && data) return data
+
+      const { data: ilikeData, error: ilikeErr } = await supabase
+        .from('public_catalogs')
+        .select('*')
+        .ilike('slug', cleanSlug)
+        .limit(1)
+        .maybeSingle()
+      if (!ilikeErr && ilikeData) return ilikeData
     } catch {
       // fallback a cache local
     }

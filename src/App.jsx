@@ -4715,7 +4715,7 @@ function Dashboard({ user, onSignOut }) {
 
               <div
                 style={{
-                  background: 'var(--surface-sub)',
+                  background: 'transparent',
                   border: '1px solid var(--border)',
                   borderRadius: 14,
                   padding: '6px 12px',

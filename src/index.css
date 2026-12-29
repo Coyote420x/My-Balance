@@ -1447,15 +1447,17 @@ body {
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 10px 8px;
+  gap: 4px;
 }
 
 .cal-day {
   position: relative;
-  height: 44px;
+  height: 42px;
   border-radius: 12px;
-  border: 0;
-  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--card) 48%, rgba(255, 255, 255, 0.08));
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
   color: var(--text);
   font-size: 13px;
   font-weight: 700;
@@ -1464,72 +1466,29 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  overflow: visible;
-  isolation: isolate;
-  padding: 0;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease;
   box-shadow: none;
 }
 
-.cal-day-plate {
-  position: absolute;
-  inset: 5px;
-  border-radius: 10px;
-  background: rgba(var(--primary-rgb), 0.72);
-  transform: rotate(35deg) translate(16%, -18%);
-  z-index: 0;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.cal-day.cal-type-work:not(.has-orders) .cal-day-plate {
-  background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.92), rgba(var(--primary-rgb), 0.55));
-}
-
-.cal-day.cal-type-off:not(.has-orders) .cal-day-plate {
-  background: linear-gradient(135deg, rgba(148, 163, 184, 0.65), rgba(71, 85, 105, 0.45));
-}
-
-.cal-day.cal-type-holiday:not(.has-orders) .cal-day-plate {
-  background: linear-gradient(135deg, #fbbf24, #d97706);
-}
-
-.cal-day-glass {
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: color-mix(in srgb, var(--card) 56%, rgba(18, 22, 32, 0.45));
-  backdrop-filter: blur(10px) saturate(180%);
-  -webkit-backdrop-filter: blur(10px) saturate(180%);
-  z-index: 1;
-  transition: border-color 0.18s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.cal-day-glass::before {
+.cal-day::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background:
-    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 64%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, transparent 45%, rgba(0, 0, 0, 0.22) 100%);
+    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 36%, transparent 62%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, transparent 45%, rgba(0, 0, 0, 0.14) 100%);
   pointer-events: none;
-  z-index: 2;
+  z-index: 1;
 }
 
-.cal-day:hover .cal-day-glass {
+.cal-day:hover {
   border-color: var(--primary);
 }
 
-.cal-day:hover .cal-day-plate {
-  transform: rotate(45deg) translate(20%, -22%);
-}
-
-.cal-day:active .cal-day-glass {
-  transform: scale(0.92);
+.cal-day:active {
+  transform: scale(0.93);
 }
 
 .cal-day .cal-day-num,
@@ -1537,44 +1496,41 @@ body {
 .cal-day .cal-plus-badge,
 .cal-day .cal-dot {
   position: relative;
-  z-index: 3;
+  z-index: 2;
 }
 
 .cal-day.has-orders {
   color: #ffffff;
 }
 
-.cal-day.today .cal-day-glass {
+.cal-day.today {
   border-color: var(--primary);
 }
 
-.cal-day.selected .cal-day-glass {
+.cal-day.selected {
   border-color: var(--primary);
-  border-width: 1.5px;
-}
-
-.cal-day.selected:not(.has-orders) .cal-day-glass {
-  background: rgba(var(--primary-rgb), 0.72);
+  box-shadow: none;
 }
 
 .cal-day.selected:not(.has-orders) {
+  background: var(--primary);
   color: #ffffff;
 }
 
 .cal-day.cal-type-work:not(.has-orders):not(.selected) {
-  background: transparent;
-  border-color: transparent;
+  background: rgba(var(--primary-rgb), 0.1);
+  border-color: rgba(var(--primary-rgb), 0.16);
 }
 
 .cal-day.cal-type-off:not(.has-orders):not(.selected) {
-  background: transparent;
+  background: rgba(148, 163, 184, 0.14);
   color: var(--muted);
-  opacity: 0.78;
+  opacity: 0.72;
 }
 
 .cal-day.cal-type-holiday:not(.has-orders):not(.selected) {
-  background: transparent;
-  border-color: transparent;
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.55);
   color: var(--warning-text);
 }
 

@@ -1,20 +1,20 @@
 :root {
-  --bg: #f5f6fa;
-  --sidebar: #111528;
-  --sidebar-hover: #1d2340;
+  --bg: #f4f9f6;
+  --sidebar: #122a22;
+  --sidebar-hover: #1c3e32;
   --card: #ffffff;
-  --text: #111827;
-  --muted: #6b7280;
-  --money-color: #111827;
-  --primary: #5b5ce6;
-  --primary-hover: #4a4bd4;
-  --primary-rgb: 91, 92, 230;
-  --primary-gradient: #5b5ce6;
-  --primary-soft: #eef0ff;
+  --text: #13261f;
+  --muted: #557166;
+  --money-color: #13261f;
+  --primary: #1f7a5c;
+  --primary-hover: #176249;
+  --primary-rgb: 31, 122, 92;
+  --primary-gradient: #1f7a5c;
+  --primary-soft: #e3f5ee;
   --fab-surface: rgba(255, 255, 255, 0.95);
   --fab-icon: #4b5563;
   --fab-inset: rgba(255, 255, 255, 0.85);
-  --border: #e5e7eb;
+  --border: #d6e9de;
   --success: #10b981;
   --success-soft: #ecfdf5;
   --success-text: #065f46;
@@ -24,8 +24,8 @@
   --danger: #ef4444;
   --danger-soft: #fef2f2;
   --danger-text: #991b1b;
-  --topbar-bg: rgba(245, 246, 250, 0.92);
-  --surface-sub: #f9fafb;
+  --topbar-bg: rgba(244, 249, 246, 0.92);
+  --surface-sub: #eaf4ee;
 }
 
 * {

@@ -6,15 +6,15 @@ export const DEFAULT_THEME = {
   premiumId: null, // null | one of PREMIUM_THEMES ids
   premiumBase: 'light', // 'light' | 'dark'
   customEnabled: false,
-  color1: '#f5f6fa', // Fondo principal
+  color1: '#f4f9f6', // Fondo principal (Verde Esmeralda)
   color2: '#ffffff', // Tarjetas y cuadros
-  surfaceColor: '#f1f3f8', // Superficies suaves y bordes
-  color3: '#5b5ce6', // Color principal y botones
-  textColor: '#111827', // Títulos y textos principales
-  mutedColor: '#6b7280', // Subtítulos y textos secundarios
+  surfaceColor: '#eaf4ee', // Superficies suaves y bordes
+  color3: '#1f7a5c', // Color principal y botones
+  textColor: '#13261f', // Títulos y textos principales
+  mutedColor: '#557166', // Subtítulos y textos secundarios
   moneyColor: '#065f46', // Valores de dinero y ganancias
   alertColor: '#dc2626', // Egresos, eliminar y alertas
-  sidebarColor: '#111528', // Barra lateral (PC)
+  sidebarColor: '#122a22', // Barra lateral (PC)
 }
 
 export const PREMIUM_THEMES = [
@@ -148,22 +148,6 @@ export const PRESET_THEMES = [
     sidebar: '#2f1417',
     sidebarHover: '#451e23',
     topbarBg: 'rgba(251, 247, 247, 0.92)',
-  },
-  {
-    id: 'verde',
-    name: 'Verde Esmeralda',
-    bg: '#f4f9f6',
-    card: '#ffffff',
-    surfaceSub: '#eaf4ee',
-    border: '#d6e9de',
-    primary: '#1f7a5c',
-    primaryHover: '#176249',
-    primarySoft: '#e3f5ee',
-    text: '#13261f',
-    muted: '#557166',
-    sidebar: '#122a22',
-    sidebarHover: '#1c3e32',
-    topbarBg: 'rgba(244, 249, 246, 0.92)',
   },
   {
     id: 'azul',
@@ -581,40 +565,40 @@ export function applyThemeToDocument(themeConfig) {
   }
 
   if (useDark) {
-    root.style.setProperty('--bg', '#0b0f1a')
-    root.style.setProperty('--card', '#131929')
-    root.style.setProperty('--primary', '#7c83ff')
-    root.style.setProperty('--primary-hover', '#676ef2')
-    root.style.setProperty('--primary-rgb', '124, 131, 255')
-    root.style.setProperty('--primary-gradient', '#7c83ff')
-    root.style.setProperty('--primary-soft', 'rgba(124, 131, 255, 0.16)')
-    root.style.setProperty('--text', '#f3f6fc')
-    root.style.setProperty('--muted', '#94a3b8')
-    root.style.setProperty('--border', '#25304a')
-    root.style.setProperty('--topbar-bg', 'rgba(11, 15, 26, 0.92)')
-    root.style.setProperty('--surface-sub', '#1a2236')
-    root.style.setProperty('--sidebar', '#090c15')
-    root.style.setProperty('--sidebar-hover', '#171f33')
-    root.style.setProperty('--money-color', '#f3f6fc')
+    root.style.setProperty('--bg', '#08130f')
+    root.style.setProperty('--card', '#0f201a')
+    root.style.setProperty('--primary', '#34d399')
+    root.style.setProperty('--primary-hover', '#10b981')
+    root.style.setProperty('--primary-rgb', '52, 211, 153')
+    root.style.setProperty('--primary-gradient', '#34d399')
+    root.style.setProperty('--primary-soft', 'rgba(52, 211, 153, 0.16)')
+    root.style.setProperty('--text', '#ecfdf5')
+    root.style.setProperty('--muted', '#86a799')
+    root.style.setProperty('--border', '#213f34')
+    root.style.setProperty('--topbar-bg', 'rgba(8, 19, 15, 0.92)')
+    root.style.setProperty('--surface-sub', '#152b23')
+    root.style.setProperty('--sidebar', '#060f0c')
+    root.style.setProperty('--sidebar-hover', '#122720')
+    root.style.setProperty('--money-color', '#ecfdf5')
     root.style.setProperty('--success', '#10b981')
     root.style.setProperty('--danger', '#ef4444')
     setDarkSemantic()
   } else {
-    root.style.setProperty('--bg', '#f5f6fa')
+    root.style.setProperty('--bg', '#f4f9f6')
     root.style.setProperty('--card', '#ffffff')
-    root.style.setProperty('--primary', '#5b5ce6')
-    root.style.setProperty('--primary-hover', '#4a4bd4')
-    root.style.setProperty('--primary-rgb', '91, 92, 230')
-    root.style.setProperty('--primary-gradient', '#5b5ce6')
-    root.style.setProperty('--primary-soft', '#eef0ff')
-    root.style.setProperty('--text', '#111827')
-    root.style.setProperty('--muted', '#6b7280')
-    root.style.setProperty('--border', '#e5e7eb')
-    root.style.setProperty('--topbar-bg', 'rgba(245, 246, 250, 0.92)')
-    root.style.setProperty('--surface-sub', '#f9fafb')
-    root.style.setProperty('--sidebar', '#111528')
-    root.style.setProperty('--sidebar-hover', '#1d2340')
-    root.style.setProperty('--money-color', '#111827')
+    root.style.setProperty('--primary', '#1f7a5c')
+    root.style.setProperty('--primary-hover', '#176249')
+    root.style.setProperty('--primary-rgb', '31, 122, 92')
+    root.style.setProperty('--primary-gradient', '#1f7a5c')
+    root.style.setProperty('--primary-soft', '#e3f5ee')
+    root.style.setProperty('--text', '#13261f')
+    root.style.setProperty('--muted', '#557166')
+    root.style.setProperty('--border', '#d6e9de')
+    root.style.setProperty('--topbar-bg', 'rgba(244, 249, 246, 0.92)')
+    root.style.setProperty('--surface-sub', '#eaf4ee')
+    root.style.setProperty('--sidebar', '#122a22')
+    root.style.setProperty('--sidebar-hover', '#1c3e32')
+    root.style.setProperty('--money-color', '#13261f')
     root.style.setProperty('--success', '#10b981')
     root.style.setProperty('--danger', '#ef4444')
     setLightSemantic()

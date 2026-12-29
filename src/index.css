@@ -2973,3 +2973,59 @@ body,
     display: none !important;
   }
 }
+
+/* Eliminación global de sombras (box-shadow) dentro de la app, sin tocar la landing (.mbl) ni alertas de borde */
+.kpi-card,
+.kpi-card:hover,
+.kpi-card.clickable:hover,
+.card,
+.receipt-card,
+.auth-card,
+.auth-logo,
+.auth-tab,
+.auth-tab.active,
+.otp-box:focus,
+.profile-avatar-lg,
+.color-swatch-btn,
+.color-wheel-dot,
+.range-slider::-webkit-slider-thumb,
+.fab-home-btn,
+.fab-capsule-bg,
+.fab-outside-label,
+.fab-icon-slot.pointed,
+.gantt-bar,
+.preset-theme-card,
+.preset-theme-card.active,
+.preset-diagonal-box,
+.premium-gradient-box,
+.exec-chart-btn,
+.exec-chart-btn:hover,
+.exec-fs-landscape-stage,
+.sidebar-pill-indicator,
+.ios-glass-toast,
+.ios-glass-toast__alert-icon,
+.ios-glass-toast__alert-btn,
+.app-loading-card,
+.tour-tooltip,
+.tour-btn-pri,
+.help-tab.active,
+.chip-option,
+.chip-option:hover,
+.chip-option.active,
+.btn,
+.btn:hover,
+.btn-primary,
+.btn-outline,
+.plan-pill-btn,
+.plan-pill-btn--pro,
+.color-row,
+.color-row:hover {
+  box-shadow: none !important;
+}
+
+.preset-theme-card.active,
+.exec-chart-btn:hover,
+.kpi-card.clickable:hover,
+.otp-box:focus {
+  border-color: var(--primary) !important;
+}

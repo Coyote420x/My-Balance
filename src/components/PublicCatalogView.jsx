@@ -121,7 +121,7 @@ export default function PublicCatalogView({ slug }) {
                   fontWeight: 800,
                   padding: '4px 10px',
                   borderRadius: 999,
-                  boxShadow: '0 4px 12px rgba(239, 68, 68, 0.4)',
+                  boxShadow: 'none',
                 }}
               >
                 OFERTA
@@ -276,7 +276,7 @@ export default function PublicCatalogView({ slug }) {
           background: `linear-gradient(135deg, ${accent}, #0f172a)`,
           color: '#ffffff',
           padding: '24px 18px 22px',
-          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
+          boxShadow: 'none',
         }}
       >
         <div style={{ maxWidth: 820, margin: '0 auto' }}>

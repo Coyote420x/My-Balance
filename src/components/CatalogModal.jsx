@@ -494,7 +494,7 @@ export default function CatalogModal({
                   borderRadius: 18,
                   background: '#ffffff',
                   border: '1px solid var(--border)',
-                  boxShadow: '0 10px 26px rgba(15, 23, 42, 0.12)',
+                  boxShadow: 'none',
                 }}
               >
                 {qrDataUrl ? (

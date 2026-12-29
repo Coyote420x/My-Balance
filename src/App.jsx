@@ -54,6 +54,22 @@ const WebLandingPage = lazy(() => import('./components/WebLandingPage'))
 
 gsap.registerPlugin(useGSAP)
 
+function getLaunchMode() {
+  if (typeof window === 'undefined') {
+    return { webRequested: false, appRequested: false }
+  }
+
+  const params = new URLSearchParams(window.location.search)
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+
+  return {
+    // ?web=1 is an explicit escape hatch when a phone has an installed PWA
+    // that intercepts the same domain.
+    webRequested: params.get('web') === '1' || params.get('vista') === 'web' || pathname === '/web',
+    appRequested: params.get('app') === '1' || pathname === '/app',
+  }
+}
+
 function Icon({ name, size = 18 }) {
   const props = {
     width: size,
@@ -124,6 +140,7 @@ function Icon({ name, size = 18 }) {
 }
 
 export default function App() {
+  const launchMode = getLaunchMode()
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [appUnlocked, setAppUnlocked] = useState(false)
@@ -135,9 +152,10 @@ export default function App() {
     return !standalone
   })
   const [webAuthMode, setWebAuthMode] = useState(null) // null = landing web | 'login' | 'register'
-  const isStandaloneApp =
+  const isStandaloneDisplay =
     typeof window !== 'undefined' &&
     (window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true)
+  const isStandaloneApp = launchMode.appRequested || (isStandaloneDisplay && !launchMode.webRequested)
   const [farewellName, setFarewellName] = useState(null)
   const [mustResetPwd, setMustResetPwd] = useState(() => {
     try {
@@ -4678,7 +4696,7 @@ function Dashboard({ user, onSignOut }) {
                     width: 48,
                     height: 48,
                     fontSize: 20,
-                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.16)',
+                    boxShadow: 'none',
                     border: '3px solid var(--card)',
                   }}
                 >

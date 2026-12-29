@@ -151,7 +151,7 @@ export default function PlansModal({
                   borderRadius: 18,
                   background: isDarkTheme ? 'rgba(13, 25, 21, 0.52)' : 'rgba(255, 255, 255, 0.64)',
                   border: '1px solid rgba(14, 181, 125, 0.35)',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)',
+                  boxShadow: 'none',
                   backdropFilter: 'blur(8px)',
                 }}
               >
@@ -184,7 +184,7 @@ export default function PlansModal({
                             border: '1px solid rgba(14, 181, 125, 0.34)',
                             borderRadius: 9,
                             minWidth: 26,
-                            boxShadow: '0 4px 12px rgba(14, 181, 125, 0.1)',
+                            boxShadow: 'none',
                           }}
                         />
                         <span style={{ fontSize: 10.5, fontWeight: 700, color: subInk }}>{unit.label}</span>
@@ -258,9 +258,7 @@ export default function PlansModal({
                     background: isDarkTheme
                       ? 'linear-gradient(165deg, rgba(30, 36, 52, 0.96) 0%, rgba(19, 24, 36, 0.98) 100%)'
                       : 'linear-gradient(165deg, #ffffff 0%, #f3f6fb 100%)',
-                    boxShadow: isDarkTheme
-                      ? '0 14px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
-                      : '0 12px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95)',
+                    boxShadow: 'none',
                     padding: isMobile ? 16 : 20,
                     display: 'flex',
                     flexDirection: 'column',
@@ -480,7 +478,7 @@ export default function PlansModal({
                           padding: '12px 16px',
                           fontSize: 13.5,
                           fontWeight: 800,
-                          boxShadow: '0 8px 20px rgba(14, 181, 125, 0.3)',
+                          boxShadow: 'none',
                         }}
                         onClick={() => {
                           vibrateSoft(14)

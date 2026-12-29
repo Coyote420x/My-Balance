@@ -125,8 +125,11 @@ export default function PlansModal({
         style={{
           maxWidth: isPro && !showCompare ? 430 : 640,
           maxHeight: '90vh',
-          overflowY: 'auto',
+          overflowY: isPro && !showCompare ? 'visible' : 'auto',
           padding: isPro && !showCompare ? 0 : undefined,
+          background: isPro && !showCompare ? 'transparent' : undefined,
+          border: isPro && !showCompare ? 'none' : undefined,
+          boxShadow: isPro && !showCompare ? 'none' : undefined,
         }}
         onClick={(e) => e.stopPropagation()}
       >

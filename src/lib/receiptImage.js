@@ -79,6 +79,30 @@ function drawReceiptIcon(ctx, type, cx, cy, color) {
   ctx.restore()
 }
 
+function getActiveThemePalette() {
+  let r = 26
+  let g = 177
+  let b = 120
+  try {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--primary-rgb').trim()
+    const parts = raw.split(',').map((n) => parseInt(n.trim(), 10))
+    if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+      ;[r, g, b] = parts
+    }
+  } catch {
+    // fallback esmeralda
+  }
+  const mix = (a, c, t) => Math.round(a + (c - a) * t)
+  return {
+    dark1: `rgb(${mix(7, r, 0.16)}, ${mix(11, g, 0.16)}, ${mix(20, b, 0.16)})`,
+    dark2: `rgb(${mix(11, r, 0.36)}, ${mix(16, g, 0.36)}, ${mix(28, b, 0.36)})`,
+    dark3: `rgb(${mix(9, r, 0.24)}, ${mix(14, g, 0.24)}, ${mix(24, b, 0.24)})`,
+    glow: `rgba(${r}, ${g}, ${b}, 0.42)`,
+    glowEnd: `rgba(${r}, ${g}, ${b}, 0)`,
+    kicker: `rgb(${mix(r, 255, 0.56)}, ${mix(g, 255, 0.56)}, ${mix(b, 255, 0.56)})`,
+  }
+}
+
 export async function generateReceiptBlob(tx, companyName = 'My Balance') {
   const brandTitle = String(companyName || '').trim() || 'My Balance'
   const w = 1080
@@ -89,6 +113,7 @@ export async function generateReceiptBlob(tx, companyName = 'My Balance') {
   const ctx = canvas.getContext('2d')
   const font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
   const isIn = tx.type === 'ingreso'
+  const theme = getActiveThemePalette()
 
   const roundRect = (x, y, rw, rh, r) => {
     const rad = Math.min(r, rw / 2, rh / 2)
@@ -120,23 +145,23 @@ export async function generateReceiptBlob(tx, companyName = 'My Balance') {
   ctx.fillStyle = '#f3f6fb'
   ctx.fillRect(0, 0, w, h)
 
-  // 2. Cabecera ejecutiva con degradado azul noche + brillo esmeralda
+  // 2. Cabecera ejecutiva con degradado coherente al tema activo
   const headerH = 276
   const hGrad = ctx.createLinearGradient(0, 0, w, headerH)
-  hGrad.addColorStop(0, '#07111f')
-  hGrad.addColorStop(0.5, '#0c2238')
-  hGrad.addColorStop(1, '#091d2e')
+  hGrad.addColorStop(0, theme.dark1)
+  hGrad.addColorStop(0.52, theme.dark2)
+  hGrad.addColorStop(1, theme.dark3)
   ctx.fillStyle = hGrad
   ctx.fillRect(0, 0, w, headerH)
 
   const glow = ctx.createRadialGradient(w * 0.5, 90, 20, w * 0.5, 90, 420)
-  glow.addColorStop(0, isIn ? 'rgba(26, 177, 120, 0.34)' : 'rgba(239, 68, 68, 0.28)')
-  glow.addColorStop(1, 'rgba(12, 34, 56, 0)')
+  glow.addColorStop(0, theme.glow)
+  glow.addColorStop(1, theme.glowEnd)
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, w, headerH)
 
   ctx.textAlign = 'center'
-  ctx.fillStyle = isIn ? '#6ee7b7' : '#fca5a5'
+  ctx.fillStyle = theme.kicker
   ctx.font = `700 18px ${font}`
   ctx.fillText('MY BALANCE  ·  COMPROBANTE OFICIAL', w / 2, 74)
 

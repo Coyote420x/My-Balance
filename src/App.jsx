@@ -4653,17 +4653,25 @@ function Dashboard({ user, onSignOut }) {
             style={{ padding: 0, overflow: 'hidden', maxWidth: 420 }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Cabecera ejecutiva */}
+            {/* Cabecera ejecutiva coherente con el tema activo */}
             <div
               style={{
-                background: 'radial-gradient(circle at 50% 35%, rgba(26, 177, 120, 0.34) 0%, rgba(12, 34, 56, 0) 68%), linear-gradient(135deg, #07111f 0%, #0c2238 52%, #091d2e 100%)',
+                background:
+                  'radial-gradient(circle at 50% 35%, rgba(var(--primary-rgb, 26, 177, 120), 0.42) 0%, transparent 68%), linear-gradient(135deg, color-mix(in srgb, var(--primary) 16%, #070b14) 0%, color-mix(in srgb, var(--primary) 36%, #0b101c) 52%, color-mix(in srgb, var(--primary) 24%, #090e18) 100%)',
                 color: '#ffffff',
                 padding: '18px 20px 30px',
                 textAlign: 'center',
                 position: 'relative',
               }}
             >
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '1.2px', color: '#6ee7b7' }}>
+              <div
+                style={{
+                  fontSize: 10,
+                  fontWeight: 700,
+                  letterSpacing: '1.2px',
+                  color: 'color-mix(in srgb, var(--primary) 44%, #ffffff)',
+                }}
+              >
                 MY BALANCE · COMPROBANTE OFICIAL
               </div>
               <div style={{ fontSize: 17, fontWeight: 800, marginTop: 4 }}>

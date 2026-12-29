@@ -4656,14 +4656,14 @@ function Dashboard({ user, onSignOut }) {
             {/* Cabecera ejecutiva */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%)',
+                background: 'radial-gradient(circle at 50% 35%, rgba(26, 177, 120, 0.34) 0%, rgba(12, 34, 56, 0) 68%), linear-gradient(135deg, #07111f 0%, #0c2238 52%, #091d2e 100%)',
                 color: '#ffffff',
                 padding: '18px 20px 30px',
                 textAlign: 'center',
                 position: 'relative',
               }}
             >
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '1.2px', color: '#a5b4fc' }}>
+              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '1.2px', color: '#6ee7b7' }}>
                 MY BALANCE · COMPROBANTE OFICIAL
               </div>
               <div style={{ fontSize: 17, fontWeight: 800, marginTop: 4 }}>
@@ -4718,34 +4718,105 @@ function Dashboard({ user, onSignOut }) {
                   background: 'var(--surface-sub)',
                   border: '1px solid var(--border)',
                   borderRadius: 14,
-                  padding: '10px 14px',
+                  padding: '6px 12px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
                 }}
               >
-                <div className="receipt-row" style={{ padding: '2px 0' }}>
-                  <span>{selectedTx.type === 'ingreso' ? 'Enviado por' : 'Pagado a'}</span>
-                  <strong>{selectedTx.clientName || selectedTx.title || selectedTx.desc}</strong>
-                </div>
-                <div className="receipt-row" style={{ padding: '2px 0' }}>
-                  <span>Producto</span>
-                  <strong>{selectedTx.productName || 'Movimiento general'}</strong>
-                </div>
-                <div className="receipt-row" style={{ padding: '2px 0' }}>
-                  <span>Fecha y hora</span>
-                  <strong>{formatDateTime(selectedTx.date, isMilitary)}</strong>
-                </div>
-                <div className="receipt-row" style={{ padding: '2px 0' }}>
-                  <span>Medio de pago</span>
-                  <strong style={{ textTransform: 'capitalize' }}>
-                    {selectedTx.method === 'cuenta' ? 'Transferencia' : selectedTx.method}
-                  </strong>
-                </div>
-                <div className="receipt-row" style={{ padding: '2px 0' }}>
-                  <span>Concepto</span>
-                  <strong>{getShortTxLabel(selectedTx)}</strong>
-                </div>
+                {[
+                  {
+                    label: selectedTx.type === 'ingreso' ? 'Enviado por' : 'Pagado a',
+                    value: selectedTx.clientName || selectedTx.title || selectedTx.desc,
+                    color: '#6366f1',
+                    bg: 'rgba(99, 102, 241, 0.12)',
+                    icon: (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M5 20a7 7 0 0 1 14 0" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: 'Producto',
+                    value: selectedTx.productName || 'Movimiento general',
+                    color: '#1ab178',
+                    bg: 'rgba(26, 177, 120, 0.12)',
+                    icon: (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                        <circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: 'Fecha y hora',
+                    value: formatDateTime(selectedTx.date, isMilitary),
+                    color: '#0ea5e9',
+                    bg: 'rgba(14, 165, 233, 0.12)',
+                    icon: (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="3" />
+                        <path d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: 'Medio de pago',
+                    value: selectedTx.method === 'cuenta' ? 'Transferencia' : selectedTx.method,
+                    color: '#8b5cf6',
+                    bg: 'rgba(139, 92, 246, 0.12)',
+                    icon: (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 8h16l-4-4M20 16H4l4 4" />
+                      </svg>
+                    ),
+                  },
+                  {
+                    label: 'Concepto',
+                    value: getShortTxLabel(selectedTx),
+                    color: '#f59e0b',
+                    bg: 'rgba(245, 158, 11, 0.14)',
+                    icon: (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="5" y="3" width="14" height="18" rx="2" />
+                        <path d="M9 8h6M9 12h6M9 16h4" />
+                      </svg>
+                    ),
+                  },
+                ].map((r, i) => (
+                  <div
+                    key={r.label}
+                    className="receipt-row"
+                    style={{
+                      padding: '8px 0',
+                      borderTop: i > 0 ? '1px solid var(--border)' : 'none',
+                      alignItems: 'center',
+                      gap: 10,
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                      <span
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 8,
+                          background: r.bg,
+                          color: r.color,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {r.icon}
+                      </span>
+                      <span>{r.label}</span>
+                    </span>
+                    <strong style={{ textAlign: 'right', textTransform: r.label === 'Medio de pago' ? 'capitalize' : undefined }}>
+                      {r.value}
+                    </strong>
+                  </div>
+                ))}
               </div>
 
               <div className="row-between" style={{ gap: 8, marginTop: 16 }}>

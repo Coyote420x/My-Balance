@@ -1,10 +1,88 @@
 import { formatDateTime } from './scheduler'
 import { formatCOP } from './storage'
 
+function drawReceiptIcon(ctx, type, cx, cy, color) {
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.lineWidth = 2.4
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  if (type === 'user') {
+    ctx.beginPath()
+    ctx.arc(0, -5, 4.5, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(-8, 9)
+    ctx.quadraticCurveTo(-8, 2, 0, 2)
+    ctx.quadraticCurveTo(8, 2, 8, 9)
+    ctx.stroke()
+  } else if (type === 'tag') {
+    ctx.beginPath()
+    ctx.moveTo(-8, -2)
+    ctx.lineTo(-2, -8)
+    ctx.lineTo(7, -8)
+    ctx.lineTo(7, 1)
+    ctx.lineTo(1, 7)
+    ctx.closePath()
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(2.5, -3.5, 1.5, 0, Math.PI * 2)
+    ctx.fill()
+  } else if (type === 'calendar') {
+    ctx.beginPath()
+    ctx.roundRect(-8, -6, 16, 14, 3)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(-8, -1)
+    ctx.lineTo(8, -1)
+    ctx.moveTo(-4, -9)
+    ctx.lineTo(-4, -5)
+    ctx.moveTo(4, -9)
+    ctx.lineTo(4, -5)
+    ctx.stroke()
+  } else if (type === 'transfer') {
+    ctx.beginPath()
+    ctx.moveTo(-8, -4)
+    ctx.lineTo(8, -4)
+    ctx.lineTo(4, -8)
+    ctx.moveTo(8, 4)
+    ctx.lineTo(-8, 4)
+    ctx.lineTo(-4, 8)
+    ctx.stroke()
+  } else if (type === 'doc') {
+    ctx.beginPath()
+    ctx.roundRect(-7, -9, 14, 18, 2.5)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(-4, -3)
+    ctx.lineTo(4, -3)
+    ctx.moveTo(-4, 1)
+    ctx.lineTo(4, 1)
+    ctx.moveTo(-4, 5)
+    ctx.lineTo(1, 5)
+    ctx.stroke()
+  } else if (type === 'ticket') {
+    ctx.beginPath()
+    ctx.roundRect(-9, -6, 18, 12, 2.5)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(-2, -6)
+    ctx.lineTo(-2, 6)
+    ctx.setLineDash([2, 2])
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+
+  ctx.restore()
+}
+
 export async function generateReceiptBlob(tx, companyName = 'My Balance') {
   const brandTitle = String(companyName || '').trim() || 'My Balance'
   const w = 1080
-  const h = 1380
+  const h = 1300
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -23,11 +101,11 @@ export async function generateReceiptBlob(tx, companyName = 'My Balance') {
     ctx.closePath()
   }
 
-  const drawCard = (x, y, rw, rh, r = 26, bg = '#ffffff') => {
+  const drawCard = (x, y, rw, rh, r = 28, bg = '#ffffff') => {
     ctx.save()
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.08)'
-    ctx.shadowBlur = 28
-    ctx.shadowOffsetY = 10
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.07)'
+    ctx.shadowBlur = 24
+    ctx.shadowOffsetY = 8
     roundRect(x, y, rw, rh, r)
     ctx.fillStyle = bg
     ctx.fill()
@@ -38,60 +116,59 @@ export async function generateReceiptBlob(tx, companyName = 'My Balance') {
     ctx.stroke()
   }
 
-  // 1. Fondo general elegante
-  ctx.fillStyle = '#f3f5fb'
+  // 1. Fondo general limpio
+  ctx.fillStyle = '#f3f6fb'
   ctx.fillRect(0, 0, w, h)
 
-  // 2. Cabecera ejecutiva con degradado y brillo ambiental
-  const headerH = 260
+  // 2. Cabecera ejecutiva con degradado azul noche + brillo esmeralda
+  const headerH = 276
   const hGrad = ctx.createLinearGradient(0, 0, w, headerH)
-  hGrad.addColorStop(0, '#0f172a')
-  hGrad.addColorStop(0.55, '#1e1b4b')
-  hGrad.addColorStop(1, '#312e81')
+  hGrad.addColorStop(0, '#07111f')
+  hGrad.addColorStop(0.5, '#0c2238')
+  hGrad.addColorStop(1, '#091d2e')
   ctx.fillStyle = hGrad
   ctx.fillRect(0, 0, w, headerH)
 
-  const glow = ctx.createRadialGradient(w - 140, 40, 20, w - 140, 40, 320)
-  glow.addColorStop(0, isIn ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.32)')
-  glow.addColorStop(1, 'rgba(99, 102, 241, 0)')
+  const glow = ctx.createRadialGradient(w * 0.5, 90, 20, w * 0.5, 90, 420)
+  glow.addColorStop(0, isIn ? 'rgba(26, 177, 120, 0.34)' : 'rgba(239, 68, 68, 0.28)')
+  glow.addColorStop(1, 'rgba(12, 34, 56, 0)')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, w, headerH)
 
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#a5b4fc'
+  ctx.fillStyle = isIn ? '#6ee7b7' : '#fca5a5'
   ctx.font = `700 18px ${font}`
   ctx.fillText('MY BALANCE  ·  COMPROBANTE OFICIAL', w / 2, 74)
 
   ctx.fillStyle = '#ffffff'
-  ctx.font = `800 44px ${font}`
-  ctx.fillText(brandTitle, w / 2, 134)
+  ctx.font = `800 46px ${font}`
+  ctx.fillText(brandTitle, w / 2, 136)
 
   const refText = `Ref: ${tx.reference || tx.id || '-'}`
   ctx.font = `600 19px ${font}`
-  const refW = ctx.measureText(refText).width + 42
-  roundRect(w / 2 - refW / 2, 158, refW, 40, 20)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'
+  const refW = ctx.measureText(refText).width + 44
+  roundRect(w / 2 - refW / 2, 160, refW, 40, 20)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'
   ctx.fill()
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'
   ctx.lineWidth = 1.5
   ctx.stroke()
-  ctx.fillStyle = '#e0e7ff'
-  ctx.fillText(refText, w / 2, 185)
+  ctx.fillStyle = '#e2e8f0'
+  ctx.fillText(refText, w / 2, 187)
 
   // 3. Tarjeta Hero del Monto (solapando cabecera)
-  drawCard(64, 226, w - 128, 310, 28, '#ffffff')
+  drawCard(64, 232, w - 128, 306, 28, '#ffffff')
 
-  // Círculo de estado con anillo suave
   const cx = w / 2
-  const cy = 310
+  const cy = 314
   ctx.beginPath()
   ctx.arc(cx, cy, 48, 0, Math.PI * 2)
-  ctx.fillStyle = isIn ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'
+  ctx.fillStyle = isIn ? 'rgba(26, 177, 120, 0.12)' : 'rgba(239, 68, 68, 0.12)'
   ctx.fill()
 
   ctx.beginPath()
   ctx.arc(cx, cy, 36, 0, Math.PI * 2)
-  ctx.fillStyle = isIn ? '#10b981' : '#ef4444'
+  ctx.fillStyle = isIn ? '#1ab178' : '#ef4444'
   ctx.fill()
 
   ctx.fillStyle = '#ffffff'
@@ -99,39 +176,27 @@ export async function generateReceiptBlob(tx, companyName = 'My Balance') {
   ctx.textAlign = 'center'
   ctx.fillText(isIn ? '✓' : '↑', cx, cy + 12)
 
-  // Monto grande
-  ctx.fillStyle = '#0f172a'
-  ctx.font = `800 62px ${font}`
-  ctx.fillText(`${isIn ? '+' : '-'}${formatCOP(tx.amount)}`, cx, 434)
+  ctx.fillStyle = '#0b1220'
+  ctx.font = `800 64px ${font}`
+  ctx.fillText(`${isIn ? '+' : '-'}${formatCOP(tx.amount)}`, cx, 436)
 
-  // Píldora de estado
-  const statusText = isIn ? 'Ingreso aprobado' : 'Egreso registrado'
+  const statusText = isIn ? '✓  Ingreso aprobado' : '↑  Egreso registrado'
   ctx.font = `700 20px ${font}`
   const stW = ctx.measureText(statusText).width + 44
-  roundRect(cx - stW / 2, 460, stW, 42, 21)
-  ctx.fillStyle = isIn ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'
+  roundRect(cx - stW / 2, 462, stW, 42, 21)
+  ctx.fillStyle = isIn ? 'rgba(26, 177, 120, 0.14)' : 'rgba(239, 68, 68, 0.14)'
   ctx.fill()
-  ctx.fillStyle = isIn ? '#047857' : '#b91c1c'
-  ctx.fillText(statusText, cx, 488)
+  ctx.fillStyle = isIn ? '#0d7a52' : '#b91c1c'
+  ctx.fillText(statusText, cx, 490)
 
-  // 4. Tarjeta de Detalle del Movimiento
-  const detY = 564
-  drawCard(64, detY, w - 128, 690, 28, '#ffffff')
+  // 4. Tarjeta de Detalle de la transacción (con íconos en lugar de puntos)
+  const detY = 568
+  drawCard(64, detY, w - 128, 672, 28, '#ffffff')
 
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#0f172a'
-  ctx.font = `800 24px ${font}`
-  ctx.fillText('Detalle de la transacción', 104, detY + 58)
-
-  // Línea punteada decorativa
-  ctx.strokeStyle = '#e2e8f0'
-  ctx.lineWidth = 2
-  ctx.setLineDash([8, 8])
-  ctx.beginPath()
-  ctx.moveTo(104, detY + 84)
-  ctx.lineTo(w - 104, detY + 84)
-  ctx.stroke()
-  ctx.setLineDash([])
+  ctx.fillStyle = '#0b1220'
+  ctx.font = `800 25px ${font}`
+  ctx.fillText('Detalle de la transacción', 104, detY + 60)
 
   const methodLabel =
     String(tx.method || '').toLowerCase() === 'cuenta'
@@ -139,45 +204,44 @@ export async function generateReceiptBlob(tx, companyName = 'My Balance') {
       : String(tx.method || 'Transferencia').replace(/^\w/, (c) => c.toUpperCase())
 
   const rows = [
-    [isIn ? 'Enviado por' : 'Pagado a', tx.clientName || tx.title || tx.desc || '-', '#6366f1'],
-    ['Producto', tx.productName || 'Movimiento general', '#10b981'],
-    ['Fecha y hora', formatDateTime(tx.date), '#0ea5e9'],
-    ['Medio de pago', methodLabel, '#8b5cf6'],
-    ['Concepto', tx.desc || tx.title || '-', '#f59e0b'],
-    ['Referencia', tx.reference || tx.id || '-', '#64748b'],
+    [isIn ? 'Enviado por' : 'Pagado a', tx.clientName || tx.title || tx.desc || '-', 'user', '#6366f1', 'rgba(99, 102, 241, 0.12)'],
+    ['Producto', tx.productName || 'Movimiento general', 'tag', '#1ab178', 'rgba(26, 177, 120, 0.12)'],
+    ['Fecha y hora', formatDateTime(tx.date), 'calendar', '#0ea5e9', 'rgba(14, 165, 233, 0.12)'],
+    ['Medio de pago', methodLabel, 'transfer', '#8b5cf6', 'rgba(139, 92, 246, 0.12)'],
+    ['Concepto', tx.desc || tx.title || '-', 'doc', '#f59e0b', 'rgba(245, 158, 11, 0.14)'],
+    ['Referencia', tx.reference || tx.id || '-', 'ticket', '#64748b', 'rgba(100, 116, 139, 0.12)'],
   ]
 
-  let ry = detY + 114
-  rows.forEach(([label, value, dotColor], idx) => {
-    if (idx % 2 === 0) {
-      roundRect(92, ry - 6, w - 184, 72, 16)
-      ctx.fillStyle = '#f8fafc'
-      ctx.fill()
+  let ry = detY + 98
+  rows.forEach(([label, value, iconType, iconColor, iconBg], idx) => {
+    if (idx > 0) {
+      ctx.strokeStyle = '#e8edf5'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.moveTo(104, ry - 12)
+      ctx.lineTo(w - 104, ry - 12)
+      ctx.stroke()
     }
-    ctx.beginPath()
-    ctx.arc(120, ry + 30, 6, 0, Math.PI * 2)
-    ctx.fillStyle = dotColor
+
+    // Recuadro suave con ícono
+    roundRect(104, ry + 8, 48, 48, 12)
+    ctx.fillStyle = iconBg
     ctx.fill()
+    drawReceiptIcon(ctx, iconType, 128, ry + 32, iconColor)
 
     ctx.textAlign = 'left'
     ctx.fillStyle = '#64748b'
     ctx.font = `600 22px ${font}`
-    ctx.fillText(label, 142, ry + 38)
+    ctx.fillText(label, 172, ry + 40)
 
     ctx.textAlign = 'right'
-    ctx.fillStyle = '#0f172a'
+    ctx.fillStyle = '#0b1220'
     ctx.font = `700 22px ${font}`
     const rawStr = String(value)
     const textVal = rawStr.length > 30 ? `${rawStr.slice(0, 29)}…` : rawStr
-    ctx.fillText(textVal, w - 112, ry + 38)
-    ry += 88
+    ctx.fillText(textVal, w - 104, ry + 40)
+    ry += 92
   })
-
-  // 5. Pie de página
-  ctx.textAlign = 'center'
-  ctx.fillStyle = '#94a3b8'
-  ctx.font = `600 18px ${font}`
-  ctx.fillText(`Comprobante oficial generado con My Balance · ${brandTitle}`, w / 2, h - 52)
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
 }

@@ -1074,6 +1074,11 @@ function Dashboard({ user, onSignOut }) {
     Boolean(state.planExpiresAt) &&
     new Date(state.planExpiresAt).getTime() > Date.now()
 
+  const isTrial =
+    state.plan === 'trial' &&
+    Boolean(state.planExpiresAt) &&
+    new Date(state.planExpiresAt).getTime() > Date.now()
+
   const requirePro = (featureName) => {
     if (isPro) return true
     vibrateSoft(10)
@@ -1087,7 +1092,7 @@ function Dashboard({ user, onSignOut }) {
     const prevAvatar = String(prev.avatar || '')
     return {
       ...prev,
-      plan: 'basic',
+      plan: 'none',
       planExpiresAt: null,
       theme: {
         ...prevTheme,
@@ -1124,16 +1129,21 @@ function Dashboard({ user, onSignOut }) {
     return () => clearTimeout(timer)
   }, [user, state.products, state.catalogImages, state.catalogHidden, state.theme?.primary])
 
-  // Auto-expirar Plan Pro al cumplirse los 30 días
+  // Auto-expirar Plan Pro o Prueba gratuita al cumplirse el plazo
   useEffect(() => {
-    if (state.plan !== 'pro' || !state.planExpiresAt) return
+    if ((state.plan !== 'pro' && state.plan !== 'trial') || !state.planExpiresAt) return
     const msLeft = new Date(state.planExpiresAt).getTime() - Date.now()
+    const wasTrial = state.plan === 'trial'
     const handleExpire = () => {
       setState(revertProFeatures)
       setScheduleViewMode('lista')
       setShowCatalogModal(false)
       setShowBalanceModal(false)
-      notify('Tu Plan Pro de 30 días ha finalizado y volviste al Plan Básico')
+      notify(
+        wasTrial
+          ? 'Tu prueba gratuita de 15 días ha finalizado'
+          : 'Tu Plan Pro de 30 días ha finalizado'
+      )
     }
     if (msLeft <= 0) {
       handleExpire()
@@ -2642,7 +2652,7 @@ function Dashboard({ user, onSignOut }) {
               <ProLockedWrap locked={false} reflectiveWhenUnlocked={isPro} inline style={{ borderRadius: 999 }}>
                 <button
                   type="button"
-                  className={`plan-pill-btn ${isPro ? 'plan-pill-btn--pro' : ''}`}
+                  className={`plan-pill-btn ${isPro || isTrial ? 'plan-pill-btn--pro' : ''}`}
                   onClick={() => {
                     vibrateSoft(8)
                     setShowPlansModal(true)
@@ -2655,8 +2665,10 @@ function Dashboard({ user, onSignOut }) {
                       </svg>
                       <span>Pro</span>
                     </>
+                  ) : isTrial ? (
+                    <span>Prueba 15d</span>
                   ) : (
-                    <span>Plan Básico</span>
+                    <span>Planes</span>
                   )}
                 </button>
               </ProLockedWrap>
@@ -3875,8 +3887,18 @@ function Dashboard({ user, onSignOut }) {
       {showPlansModal && (
         <Suspense fallback={null}>
           <PlansModal
-            plan={state.plan || 'basic'}
+            plan={state.plan || 'none'}
             planExpiresAt={state.planExpiresAt || null}
+            onActivateTrial={() => {
+              const exp = new Date(Date.now() + 15 * 86400000).toISOString()
+              setState((prev) => ({
+                ...prev,
+                plan: 'trial',
+                planExpiresAt: exp,
+                pendingSync: true,
+              }))
+              notify('¡Prueba gratuita activada por 15 días!')
+            }}
             onActivatePro={() => {
               const exp = new Date(Date.now() + 30 * 86400000).toISOString()
               setState((prev) => ({
@@ -3888,11 +3910,12 @@ function Dashboard({ user, onSignOut }) {
               notify('¡Plan Pro activado por 30 días!')
             }}
             onCancelPro={() => {
+              const wasTrial = state.plan === 'trial'
               setState(revertProFeatures)
               setScheduleViewMode('lista')
               setShowCatalogModal(false)
               setShowBalanceModal(false)
-              notify('Cambiaste al Plan Básico')
+              notify(wasTrial ? 'Cancelaste tu prueba gratuita' : 'Cancelaste tu Plan Pro')
             }}
             onClose={() => setShowPlansModal(false)}
           />

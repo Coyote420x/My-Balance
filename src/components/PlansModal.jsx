@@ -16,14 +16,16 @@ function CrownIcon({ size = 14 }) {
 }
 
 export default function PlansModal({
-  plan = 'basic',
+  plan = 'none',
   planExpiresAt = null,
+  onActivateTrial,
   onActivatePro,
   onCancelPro,
   onClose,
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [showCompare, setShowCompare] = useState(false)
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
   )
@@ -40,16 +42,18 @@ export default function PlansModal({
   const expMs = planExpiresAt ? new Date(planExpiresAt).getTime() : 0
   const remainingMs = Math.max(0, expMs - nowMs)
   const isPro = plan === 'pro' && remainingMs > 0
-  const daysLeft = isPro ? Math.floor(remainingMs / 86400000) : 0
-  const hoursLeft = isPro ? Math.floor((remainingMs % 86400000) / 3600000) : 0
-  const minsLeft = isPro ? Math.floor((remainingMs % 3600000) / 60000) : 0
-  const secsLeft = isPro ? Math.floor((remainingMs % 60000) / 1000) : 0
+  const isTrial = plan === 'trial' && remainingMs > 0
+  const hasActivePlan = isPro || isTrial
+  const daysLeft = hasActivePlan ? Math.floor(remainingMs / 86400000) : 0
+  const hoursLeft = hasActivePlan ? Math.floor((remainingMs % 86400000) / 3600000) : 0
+  const minsLeft = hasActivePlan ? Math.floor((remainingMs % 3600000) / 60000) : 0
+  const secsLeft = hasActivePlan ? Math.floor((remainingMs % 60000) / 1000) : 0
 
   useEffect(() => {
-    const intervalMs = isPro && !showCompare ? 1000 : 60000
+    const intervalMs = hasActivePlan && !showCompare ? 1000 : 60000
     const id = setInterval(() => setNowMs(Date.now()), intervalMs)
     return () => clearInterval(id)
-  }, [isPro, showCompare])
+  }, [hasActivePlan, showCompare])
 
   const themeVars = (() => {
     try {
@@ -123,17 +127,17 @@ export default function PlansModal({
       <div
         className="receipt-card"
         style={{
-          maxWidth: isPro && !showCompare ? 430 : 640,
+          maxWidth: hasActivePlan && !showCompare ? 430 : isPro && showCompare ? 440 : 640,
           maxHeight: '90vh',
-          overflowY: isPro && !showCompare ? 'visible' : 'auto',
-          padding: isPro && !showCompare ? 0 : undefined,
-          background: isPro && !showCompare ? 'transparent' : undefined,
-          border: isPro && !showCompare ? 'none' : undefined,
-          boxShadow: isPro && !showCompare ? 'none' : undefined,
+          overflowY: hasActivePlan && !showCompare ? 'visible' : 'auto',
+          padding: hasActivePlan && !showCompare ? 0 : undefined,
+          background: hasActivePlan && !showCompare ? 'transparent' : undefined,
+          border: hasActivePlan && !showCompare ? 'none' : undefined,
+          boxShadow: hasActivePlan && !showCompare ? 'none' : undefined,
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {isPro && !showCompare ? (
+        {hasActivePlan && !showCompare ? (
           <ReflectiveCard
             theme={cardTheme}
             tint={primary}
@@ -173,10 +177,10 @@ export default function PlansModal({
                   </div>
                   <div>
                     <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.09em', opacity: 0.86, textTransform: 'uppercase' }}>
-                      Membresía Activa
+                      {isPro ? 'Membresía Activa' : 'Prueba Gratuita Activa'}
                     </div>
                     <h2 style={{ margin: '2px 0 0', fontSize: 22, fontWeight: 800, color: '#ffffff' }}>
-                      Tu plan actual: Pro
+                      {isPro ? 'Tu plan actual: Pro' : 'Tu plan actual: Prueba 15 días'}
                     </h2>
                   </div>
                 </div>
@@ -210,7 +214,7 @@ export default function PlansModal({
                 }}
               >
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: primary, marginBottom: 14 }}>
-                  TIEMPO RESTANTE DE TU PLAN PRO
+                  {isPro ? 'TIEMPO RESTANTE DE TU PLAN PRO' : 'TIEMPO RESTANTE DE TU PRUEBA GRATUITA'}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, flexWrap: 'nowrap' }}>
                   {[
@@ -279,14 +283,14 @@ export default function PlansModal({
               </button>
             </div>
 
-            {isPro && showCompare && (
+            {hasActivePlan && showCompare && (
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
                 style={{ marginBottom: 12 }}
                 onClick={() => setShowCompare(false)}
               >
-                ← Volver a mi Plan Pro
+                {isPro ? '← Volver a mi Plan Pro' : '← Volver a mi Prueba gratuita'}
               </button>
             )}
 
@@ -300,6 +304,7 @@ export default function PlansModal({
               ]
 
               const proFeatures = [
+                'Incluye todo lo de la prueba gratuita',
                 'Catálogo Digital con fotos, PDF y QR 3D',
                 'Exportar Balance en Imagen HD y Excel (.csv)',
                 'Gráfica ampliada y rankings completos',
@@ -307,12 +312,27 @@ export default function PlansModal({
                 'Al por mayor, Vista Gantt, prioridad y notas diarias',
               ]
 
-              const basicPlanCard = (
+              const cancelLinkStyle = {
+                width: '100%',
+                marginTop: 8,
+                background: 'none',
+                border: 'none',
+                padding: '6px 0',
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: '#ef4444',
+                cursor: 'pointer',
+                textAlign: 'center',
+              }
+
+              const trialPlanCard = (
                 <div
-                  key="basic"
+                  key="trial"
                   style={{
                     borderRadius: 20,
-                    border: isDarkTheme
+                    border: isTrial
+                      ? `1.5px solid ${primary}`
+                      : isDarkTheme
                       ? '1px solid rgba(255, 255, 255, 0.12)'
                       : '1px solid rgba(15, 23, 42, 0.1)',
                     background: isDarkTheme
@@ -339,9 +359,9 @@ export default function PlansModal({
                         fontWeight: 700,
                       }}
                     >
-                      Gratis
+                      15 días
                     </span>
-                    {!isPro && (
+                    {isTrial && (
                       <span
                         className="badge badge-success"
                         style={{ padding: '4px 10px', fontWeight: 700 }}
@@ -352,10 +372,10 @@ export default function PlansModal({
                   </div>
 
                   <div style={{ fontSize: 23, fontWeight: 800, marginTop: 12, color: titleInk, letterSpacing: '-0.4px' }}>
-                    Básico
+                    Prueba gratuita
                   </div>
                   <div style={{ fontSize: 12, marginTop: 3, color: subInk, lineHeight: 1.4 }}>
-                    Todo lo necesario para llevar tu negocio día a día
+                    Todo lo necesario para llevar tu negocio día a día durante 15 días
                   </div>
 
                   <div
@@ -392,22 +412,34 @@ export default function PlansModal({
                     ))}
                   </ul>
 
-                  {isPro ? (
+                  {isTrial ? (
+                    <>
+                      <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
+                        Tu plan actual
+                      </button>
+                      <button
+                        type="button"
+                        style={cancelLinkStyle}
+                        onClick={() => {
+                          vibrateSoft(8)
+                          setShowCancelConfirm(true)
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
                       className="btn btn-outline"
                       style={{ width: '100%' }}
                       onClick={() => {
                         vibrateSoft(10)
-                        onCancelPro?.()
+                        onActivateTrial?.()
                         setShowCompare(false)
                       }}
                     >
-                      Cambiar a Básico
-                    </button>
-                  ) : (
-                    <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
-                      Tu plan actual
+                      Activar prueba (15 días)
                     </button>
                   )}
                 </div>
@@ -520,9 +552,21 @@ export default function PlansModal({
                     </ul>
 
                     {isPro ? (
-                      <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
-                        Tu plan actual
-                      </button>
+                      <>
+                        <button type="button" className="btn btn-outline" style={{ width: '100%' }} disabled>
+                          Tu plan actual
+                        </button>
+                        <button
+                          type="button"
+                          style={cancelLinkStyle}
+                          onClick={() => {
+                            vibrateSoft(8)
+                            setShowCancelConfirm(true)
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                      </>
                     ) : (
                       <SpecularButton
                         radius={12}
@@ -553,11 +597,13 @@ export default function PlansModal({
                 </PixelCard>
               )
 
-              if (isMobile) {
+              const cardsToRender = isPro ? [proPlanCard] : [trialPlanCard, proPlanCard]
+
+              if (isMobile && cardsToRender.length > 1) {
                 return (
                   <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
                     <Carousel
-                      items={[basicPlanCard, proPlanCard]}
+                      items={cardsToRender}
                       baseWidth={370}
                       aspectRatio={0.73}
                       peek={12}
@@ -568,7 +614,7 @@ export default function PlansModal({
                       indicator="dots"
                       arrows
                       theme={cardTheme}
-                      initialIndex={isPro ? 1 : 0}
+                      initialIndex={0}
                     />
                   </div>
                 )
@@ -578,18 +624,63 @@ export default function PlansModal({
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))',
+                    gridTemplateColumns: cardsToRender.length === 1 ? '1fr' : 'repeat(auto-fit, minmax(235px, 1fr))',
                     gap: 14,
                   }}
                 >
-                  {basicPlanCard}
-                  {proPlanCard}
+                  {cardsToRender}
                 </div>
               )
             })()}
           </>
         )}
       </div>
+
+      {showCancelConfirm && (
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 1200 }}
+          onClick={() => setShowCancelConfirm(false)}
+        >
+          <div
+            className="receipt-card"
+            style={{ maxWidth: 380, textAlign: 'center' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="card-title" style={{ marginBottom: 8 }}>
+              {isPro ? '¿Cancelar tu Plan Pro?' : '¿Cancelar tu prueba gratuita?'}
+            </h3>
+            <p className="muted" style={{ fontSize: 13, lineHeight: 1.5, margin: '0 0 18px' }}>
+              {isPro
+                ? 'Si cancelas, el conteo de días se detendrá inmediatamente, perderás el acceso a las funciones Pro y volverás a ver disponible la Prueba gratuita de 15 días.'
+                : 'Si cancelas, el conteo de días de tu prueba gratuita se detendrá inmediatamente y dejarás de tener el plan activo. Podrás volver a activarla más adelante.'}
+            </p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => setShowCancelConfirm(false)}
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                style={{ flex: 1 }}
+                onClick={() => {
+                  vibrateSoft(12)
+                  setShowCancelConfirm(false)
+                  setShowCompare(false)
+                  onCancelPro?.()
+                }}
+              >
+                Confirmar cancelación
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

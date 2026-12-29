@@ -203,13 +203,20 @@ function CalendarNotes({
                 setSelectedKey(key)
               }}
             >
-              {shownColors.length > 0 && (
-                <div className={`cal-split-bg split-${shownColors.length}`}>
-                  {shownColors.map((col, i) => (
-                    <span key={i} style={{ background: col }} />
-                  ))}
-                </div>
-              )}
+              <span
+                className="cal-day-plate"
+                aria-hidden="true"
+                style={shownColors.length > 0 ? { background: shownColors[0] } : undefined}
+              />
+              <span className="cal-day-glass" aria-hidden="true">
+                {shownColors.length > 0 && (
+                  <div className={`cal-split-bg split-${shownColors.length}`}>
+                    {shownColors.map((col, i) => (
+                      <span key={i} style={{ background: col }} />
+                    ))}
+                  </div>
+                )}
+              </span>
               {hasMore && <span className="cal-plus-badge">+</span>}
               {isToday && <span className="cal-today-tag">Hoy</span>}
               <span className="cal-day-num">{day}</span>

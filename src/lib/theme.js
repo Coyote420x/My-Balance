@@ -9,7 +9,7 @@ export const DEFAULT_THEME = {
   color1: '#f4f9f6', // Fondo principal (Verde Esmeralda)
   color2: '#ffffff', // Tarjetas y cuadros
   surfaceColor: '#eaf4ee', // Superficies suaves y bordes
-  color3: '#1f7a5c', // Color principal y botones
+  color3: '#15b881', // Color principal y botones
   textColor: '#13261f', // Títulos y textos principales
   mutedColor: '#557166', // Subtítulos y textos secundarios
   moneyColor: '#065f46', // Valores de dinero y ganancias
@@ -567,18 +567,18 @@ export function applyThemeToDocument(themeConfig) {
   if (useDark) {
     root.style.setProperty('--bg', '#0b0e18')
     root.style.setProperty('--card', '#131828')
-    root.style.setProperty('--primary', '#1f7a5c')
-    root.style.setProperty('--primary-hover', '#176249')
-    root.style.setProperty('--primary-rgb', '31, 122, 92')
-    root.style.setProperty('--primary-gradient', '#1f7a5c')
-    root.style.setProperty('--primary-soft', 'rgba(31, 122, 92, 0.20)')
+    root.style.setProperty('--primary', '#15b881')
+    root.style.setProperty('--primary-hover', '#10996b')
+    root.style.setProperty('--primary-rgb', '21, 184, 129')
+    root.style.setProperty('--primary-gradient', '#15b881')
+    root.style.setProperty('--primary-soft', 'rgba(21, 184, 129, 0.20)')
     root.style.setProperty('--text', '#f5f7ff')
     root.style.setProperty('--muted', '#9aa6c2')
     root.style.setProperty('--border', '#26304a')
     root.style.setProperty('--topbar-bg', 'rgba(11, 14, 24, 0.92)')
     root.style.setProperty('--surface-sub', '#1b2236')
     root.style.setProperty('--sidebar', '#122a22')
-    root.style.setProperty('--sidebar-hover', 'rgba(31, 122, 92, 0.24)')
+    root.style.setProperty('--sidebar-hover', 'rgba(21, 184, 129, 0.24)')
     root.style.setProperty('--money-color', '#f5f7ff')
     root.style.setProperty('--success', '#10b981')
     root.style.setProperty('--danger', '#ef4444')
@@ -586,10 +586,10 @@ export function applyThemeToDocument(themeConfig) {
   } else {
     root.style.setProperty('--bg', '#f4f9f6')
     root.style.setProperty('--card', '#ffffff')
-    root.style.setProperty('--primary', '#1f7a5c')
-    root.style.setProperty('--primary-hover', '#176249')
-    root.style.setProperty('--primary-rgb', '31, 122, 92')
-    root.style.setProperty('--primary-gradient', '#1f7a5c')
+    root.style.setProperty('--primary', '#15b881')
+    root.style.setProperty('--primary-hover', '#10996b')
+    root.style.setProperty('--primary-rgb', '21, 184, 129')
+    root.style.setProperty('--primary-gradient', '#15b881')
     root.style.setProperty('--primary-soft', '#e3f5ee')
     root.style.setProperty('--text', '#13261f')
     root.style.setProperty('--muted', '#557166')

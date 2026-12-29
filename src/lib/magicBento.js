@@ -132,8 +132,8 @@ export function initMagicBento() {
         el.style.setProperty('--mb-x', `${relX.toFixed(1)}px`)
         el.style.setProperty('--mb-y', `${relY.toFixed(1)}px`)
       }
-      el.style.setProperty('--mb-near', near.toFixed(3))
-      el.style.setProperty('--mb-hot', hot.toFixed(3))
+      el.style.setProperty('--mb-near', '0')
+      el.style.setProperty('--mb-hot', '0')
 
       if (latestWave) {
         el.style.setProperty('--mb-wx', `${(latestWave.x - rect.left).toFixed(1)}px`)

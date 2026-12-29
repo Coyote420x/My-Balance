@@ -314,13 +314,13 @@ export default function PlansModal({
 
               const cancelLinkStyle = {
                 width: '100%',
-                marginTop: 8,
+                marginTop: 2,
                 background: 'none',
                 border: 'none',
-                padding: '6px 0',
-                fontSize: 12.5,
-                fontWeight: 700,
-                color: '#ef4444',
+                padding: '2px 0',
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: subInk,
                 cursor: 'pointer',
                 textAlign: 'center',
               }

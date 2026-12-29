@@ -975,7 +975,7 @@ body {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
-  box-shadow: 0 12px 28px rgba(var(--primary-rgb), 0.42);
+  box-shadow: none; /* primary-btn-shadow removed */
 }
 
 .fab-vertical-menu {
@@ -1044,7 +1044,7 @@ body {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
-  box-shadow: 0 8px 20px rgba(var(--primary-rgb), 0.36);
+  box-shadow: none;
 }
 
 .fab-icon-slot {
@@ -1201,7 +1201,7 @@ body {
   background: var(--primary);
   color: #ffffff;
   border-color: var(--primary);
-  box-shadow: 0 3px 10px rgba(var(--primary-rgb), 0.28);
+  box-shadow: none;
 }
 
 .btn-minus {
@@ -1270,7 +1270,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 24px rgba(var(--primary-rgb), 0.36);
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -1294,7 +1294,7 @@ body {
   padding: 7px 14px;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 8px 20px rgba(var(--primary-rgb), 0.34);
+  box-shadow: none;
   pointer-events: none;
   opacity: 0;
 }
@@ -1309,7 +1309,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 24px rgba(var(--primary-rgb), 0.36);
+  box-shadow: none;
   cursor: pointer;
 }
 
@@ -1773,7 +1773,7 @@ body {
   background: var(--primary-gradient, var(--primary));
   color: #ffffff;
   border-color: transparent;
-  box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.36);
+  box-shadow: none;
 }
 
 @keyframes priorityPillSlide {
@@ -1808,7 +1808,7 @@ body {
   white-space: nowrap;
   pointer-events: none;
   z-index: 10;
-  box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.35);
+  box-shadow: none;
   animation: priorityPillSlide 2.1s ease forwards;
 }
 

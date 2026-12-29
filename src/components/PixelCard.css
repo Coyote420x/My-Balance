@@ -1,9 +1,10 @@
 .pixel-card {
   --pixel-card-surface: var(--surface-sub, linear-gradient(180deg, #17151c 0%, #0f0e13 100%));
-  --pixel-card-edge: rgba(14, 181, 125, 0.35);
-  --pixel-card-edge-active: rgba(14, 181, 125, 0.65);
+  --pixel-card-edge: rgba(var(--primary-rgb), 0.38);
+  --pixel-card-edge-active: rgba(var(--primary-rgb), 0.68);
   --pixel-card-highlight: rgba(255, 255, 255, 0.08);
-  --pixel-card-shadow: 0 12px 30px -12px rgba(14, 181, 125, 0.22);
+  --pixel-card-shadow: none;
+  border: 1px solid var(--pixel-card-edge);
   position: relative;
   display: grid;
   place-items: stretch;
@@ -22,10 +23,10 @@
 
 .pixel-card[data-theme='light'] {
   --pixel-card-surface: var(--card, #ffffff);
-  --pixel-card-edge: rgba(14, 181, 125, 0.38);
-  --pixel-card-edge-active: rgba(14, 181, 125, 0.7);
+  --pixel-card-edge: rgba(var(--primary-rgb), 0.4);
+  --pixel-card-edge-active: rgba(var(--primary-rgb), 0.72);
   --pixel-card-highlight: rgba(255, 255, 255, 1);
-  --pixel-card-shadow: 0 10px 26px -10px rgba(14, 181, 125, 0.18);
+  --pixel-card-shadow: none;
 }
 
 .pixel-card::after {
@@ -34,23 +35,18 @@
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px var(--pixel-card-edge),
-    inset 0 1px 0 var(--pixel-card-highlight);
+  border: 1px solid transparent;
   pointer-events: none;
-  transition: box-shadow 260ms ease;
+  transition: border-color 260ms ease;
 }
 
-.pixel-card[data-active]::after {
-  box-shadow:
-    inset 0 0 0 1px var(--pixel-card-edge-active),
-    inset 0 1px 0 var(--pixel-card-highlight);
+.pixel-card[data-active] {
+  border-color: var(--pixel-card-edge-active);
 }
 
 .pixel-card:focus-visible {
-  box-shadow:
-    var(--pixel-card-shadow),
-    0 0 0 3px rgba(127, 127, 140, 0.45);
+  outline: 2px solid var(--pixel-card-edge-active);
+  outline-offset: 2px;
 }
 
 .pixel-card-canvas {

@@ -28,6 +28,8 @@ export default function CatalogModal({
   const catalogUrl = useMemo(() => getPublicCatalogUrl(slug), [slug])
 
   const [activeSubTab, setActiveSubTab] = useState('productos') // 'productos' | 'qr'
+  const [syncStatus, setSyncStatus] = useState('idle') // 'idle' | 'syncing' | 'ok' | 'error' | 'offline'
+  const [syncError, setSyncError] = useState('')
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [uploadingId, setUploadingId] = useState(null)
   const [generatingPdf, setGeneratingPdf] = useState(false)
@@ -76,16 +78,35 @@ export default function CatalogModal({
     }
   }, [catalogUrl, primaryColor])
 
+  const runSync = async () => {
+    setSyncStatus('syncing')
+    setSyncError('')
+    try {
+      const res = await syncPublicCatalog({
+        user,
+        companyName: brandTitle,
+        phone,
+        productsList,
+        catalogImages,
+        hiddenIds: catalogHidden,
+        themeColor: primaryColor,
+      })
+      if (res?.ok) {
+        setSyncStatus('ok')
+      } else if (res?.error === 'offline') {
+        setSyncStatus('offline')
+      } else {
+        setSyncStatus('error')
+        setSyncError(res?.error || 'No se pudo publicar el catálogo.')
+      }
+    } catch (err) {
+      setSyncStatus('error')
+      setSyncError(err?.message || 'Error al publicar el catálogo.')
+    }
+  }
+
   useEffect(() => {
-    syncPublicCatalog({
-      user,
-      companyName: brandTitle,
-      phone,
-      productsList,
-      catalogImages,
-      hiddenIds: catalogHidden,
-      themeColor: primaryColor,
-    }).catch(() => {})
+    runSync()
   }, [user, brandTitle, phone, productsList, catalogImages, catalogHidden, primaryColor])
 
   const handlePickImage = (prodId) => {
@@ -488,6 +509,52 @@ export default function CatalogModal({
               <div className="muted" style={{ fontSize: 11.5, marginTop: 10, wordBreak: 'break-all' }}>
                 {catalogUrl}
               </div>
+
+              {syncStatus !== 'idle' && (
+                <div
+                  style={{
+                    marginTop: 10,
+                    padding: '8px 12px',
+                    borderRadius: 12,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    textAlign: 'left',
+                    background:
+                      syncStatus === 'ok'
+                        ? 'rgba(14, 181, 125, 0.12)'
+                        : syncStatus === 'error'
+                        ? 'rgba(239, 68, 68, 0.12)'
+                        : 'rgba(100, 116, 139, 0.12)',
+                    color:
+                      syncStatus === 'ok'
+                        ? '#0eb57d'
+                        : syncStatus === 'error'
+                        ? '#ef4444'
+                        : 'var(--muted)',
+                  }}
+                >
+                  <span>
+                    {syncStatus === 'syncing' && 'Publicando en la nube...'}
+                    {syncStatus === 'ok' && 'Publicado en la nube · Visible en otros dispositivos'}
+                    {syncStatus === 'offline' && 'Sin conexión · Guardado solo en este dispositivo'}
+                    {syncStatus === 'error' && `Error al publicar: ${syncError}`}
+                  </span>
+                  {syncStatus === 'error' && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      style={{ padding: '4px 10px', fontSize: 11, flexShrink: 0 }}
+                      onClick={runSync}
+                    >
+                      Reintentar
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={handleShareQr}>

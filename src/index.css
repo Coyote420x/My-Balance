@@ -2054,9 +2054,9 @@ body {
 }
 
 .plan-pill-btn--pro {
-  background: rgba(14, 181, 125, 0.12);
-  color: #0EB57D;
-  border-color: rgba(14, 181, 125, 0.48);
+  background: rgba(var(--primary-rgb), 0.14);
+  color: var(--primary);
+  border-color: rgba(var(--primary-rgb), 0.48);
   box-shadow: none;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);

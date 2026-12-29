@@ -51,18 +51,72 @@ export default function PlansModal({
     return () => clearInterval(id)
   }, [isPro, showCompare])
 
-  const isDarkTheme = (() => {
+  const themeVars = (() => {
     try {
-      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()
-      return bg.startsWith('#0') || bg.startsWith('#1') || bg.startsWith('#2')
+      const cs = getComputedStyle(document.documentElement)
+      const bg = cs.getPropertyValue('--bg').trim() || '#f4f9f6'
+      const primary = cs.getPropertyValue('--primary').trim() || '#15b881'
+      const primaryHover = cs.getPropertyValue('--primary-hover').trim() || primary
+      const primaryRgb = cs.getPropertyValue('--primary-rgb').trim() || '21, 184, 129'
+      const primaryGradient = cs.getPropertyValue('--primary-gradient').trim() || primary
+      const sidebar = cs.getPropertyValue('--sidebar').trim() || '#122a22'
+      const card = cs.getPropertyValue('--card').trim() || '#ffffff'
+      const surfaceSub = cs.getPropertyValue('--surface-sub').trim() || '#f3f4f6'
+      const text = cs.getPropertyValue('--text').trim() || '#13261f'
+      const muted = cs.getPropertyValue('--muted').trim() || '#64748b'
+      const border = cs.getPropertyValue('--border').trim() || '#d6e9de'
+      const bgClean = bg.replace('#', '').trim()
+      let isDark = false
+      if (/^[0-9a-fA-F]{6}$/.test(bgClean)) {
+        const r = parseInt(bgClean.slice(0, 2), 16)
+        const g = parseInt(bgClean.slice(2, 4), 16)
+        const b = parseInt(bgClean.slice(4, 6), 16)
+        isDark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5
+      } else {
+        isDark = bg.toLowerCase().startsWith('#0') || bg.toLowerCase().startsWith('#1') || bg.toLowerCase().startsWith('#2')
+      }
+      const isPremGrad = primaryGradient.includes('gradient')
+      const headerBg = isPremGrad
+        ? primaryGradient
+        : `linear-gradient(135deg, ${sidebar} 0%, ${primary} 100%)`
+      const lightTint = `rgba(${primaryRgb}, 0.42)`
+      return {
+        isDark,
+        primary,
+        primaryHover,
+        primaryRgb,
+        headerBg,
+        lightTint,
+        card,
+        surfaceSub,
+        text,
+        muted,
+        border,
+      }
     } catch {
-      return false
+      return {
+        isDark: false,
+        primary: '#15b881',
+        primaryHover: '#10996b',
+        primaryRgb: '21, 184, 129',
+        headerBg: 'linear-gradient(135deg, #122a22 0%, #15b881 100%)',
+        lightTint: 'rgba(21, 184, 129, 0.42)',
+        card: '#ffffff',
+        surfaceSub: '#eaf4ee',
+        text: '#13261f',
+        muted: '#557166',
+        border: '#d6e9de',
+      }
     }
   })()
 
+  const isDarkTheme = themeVars.isDark
+  const primary = themeVars.primary
+  const primaryHover = themeVars.primaryHover
+  const pRgb = themeVars.primaryRgb
   const cardTheme = isDarkTheme ? 'dark' : 'light'
-  const titleInk = isDarkTheme ? '#f8fafc' : '#101820'
-  const subInk = isDarkTheme ? '#94a3b8' : '#64748b'
+  const titleInk = themeVars.text
+  const subInk = themeVars.muted
 
   return (
     <div className="modal-backdrop" onClick={(e) => suctionClose(e, onClose)}>
@@ -79,7 +133,7 @@ export default function PlansModal({
         {isPro && !showCompare ? (
           <ReflectiveCard
             theme={cardTheme}
-            tint="#0EB57D"
+            tint={primary}
             metalness={0.88}
             roughness={0.28}
             shine={1.15}
@@ -87,16 +141,14 @@ export default function PlansModal({
             tiltStrength={6}
             radius={18}
           >
-            {/* Encabezado premium Pro en verde #0EB57D */}
+            {/* Encabezado premium Pro adaptado al tema activo */}
             <div
               style={{
-                background: isDarkTheme
-                  ? 'linear-gradient(135deg, rgba(6, 78, 59, 0.72) 0%, rgba(14, 181, 125, 0.42) 100%)'
-                  : 'linear-gradient(135deg, rgba(6, 78, 59, 0.88) 0%, rgba(14, 181, 125, 0.82) 100%)',
+                background: themeVars.headerBg,
                 color: '#ffffff',
                 padding: '20px 20px 18px',
                 position: 'relative',
-                borderBottom: '1px solid rgba(14, 181, 125, 0.35)',
+                borderBottom: `1px solid rgba(${pRgb}, 0.35)`,
               }}
             >
               <div className="row-between" style={{ alignItems: 'flex-start' }}>
@@ -149,13 +201,13 @@ export default function PlansModal({
                 style={{
                   padding: '20px 16px',
                   borderRadius: 18,
-                  background: isDarkTheme ? 'rgba(13, 25, 21, 0.52)' : 'rgba(255, 255, 255, 0.64)',
-                  border: '1px solid rgba(14, 181, 125, 0.35)',
+                  background: isDarkTheme ? 'rgba(15, 23, 42, 0.56)' : 'rgba(255, 255, 255, 0.72)',
+                  border: `1px solid rgba(${pRgb}, 0.35)`,
                   boxShadow: 'none',
                   backdropFilter: 'blur(8px)',
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: '#0EB57D', marginBottom: 14 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', color: primary, marginBottom: 14 }}>
                   TIEMPO RESTANTE DE TU PLAN PRO
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, flexWrap: 'nowrap' }}>
@@ -167,21 +219,21 @@ export default function PlansModal({
                   ].map((unit, idx) => (
                     <div key={unit.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                       {idx > 0 && (
-                        <span style={{ fontSize: 18, fontWeight: 800, color: '#0EB57D', marginTop: -18 }}>:</span>
+                        <span style={{ fontSize: 18, fontWeight: 800, color: primary, marginTop: -18 }}>:</span>
                       )}
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                         <Counter
                           value={unit.val}
                           fontSize="clamp(20px, 5.2vw, 28px)"
                           fontWeight={800}
-                          textColor="#0EB57D"
+                          textColor={primary}
                           minDigits={2}
                           fade={0.25}
                           gap={3}
                           padding={5}
                           digitStyle={{
                             background: 'var(--card)',
-                            border: '1px solid rgba(14, 181, 125, 0.34)',
+                            border: `1px solid rgba(${pRgb}, 0.34)`,
                             borderRadius: 9,
                             minWidth: 26,
                             boxShadow: 'none',
@@ -356,12 +408,12 @@ export default function PlansModal({
               const proPlanCard = (
                 <PixelCard
                   key="pro"
-                  colors={isDarkTheme ? ['#a7f3d0', '#34d399', '#0EB57D'] : ['#10b981', '#0EB57D', '#059669']}
-                  glowColor="#0EB57D"
+                  colors={isDarkTheme ? ['#f8fafc', primary, primaryHover] : [primary, primary, primaryHover]}
+                  glowColor={primary}
                   gap={9}
                   speed={24}
                   pixelSize={2}
-                  opacity={isDarkTheme ? 0.68 : 0.48}
+                  opacity={isDarkTheme ? 0.56 : 0.4}
                   trigger="always"
                   theme={cardTheme}
                   radius={20}
@@ -379,10 +431,10 @@ export default function PlansModal({
                       height: '100%',
                       width: '100%',
                       boxSizing: 'border-box',
-                      color: '#0EB57D',
+                      color: primary,
                       background: isDarkTheme
-                        ? 'linear-gradient(165deg, rgba(14, 181, 125, 0.14) 0%, rgba(10, 26, 21, 0.45) 100%)'
-                        : 'linear-gradient(165deg, rgba(14, 181, 125, 0.11) 0%, rgba(255, 255, 255, 0.72) 100%)',
+                        ? `linear-gradient(165deg, rgba(${pRgb}, 0.16) 0%, rgba(15, 23, 42, 0.48) 100%)`
+                        : `linear-gradient(165deg, rgba(${pRgb}, 0.11) 0%, rgba(255, 255, 255, 0.78) 100%)`,
                       touchAction: 'pan-y',
                     }}
                   >
@@ -395,9 +447,9 @@ export default function PlansModal({
                           gap: 5,
                           padding: '4px 10px',
                           fontWeight: 800,
-                          background: 'rgba(14, 181, 125, 0.18)',
-                          color: '#0EB57D',
-                          border: '1px solid rgba(14, 181, 125, 0.42)',
+                          background: `rgba(${pRgb}, 0.18)`,
+                          color: primary,
+                          border: `1px solid rgba(${pRgb}, 0.42)`,
                         }}
                       >
                         <CrownIcon size={12} />
@@ -408,16 +460,16 @@ export default function PlansModal({
                         style={{
                           padding: '4px 10px',
                           fontWeight: 700,
-                          background: isPro ? '#0EB57D' : 'rgba(14, 181, 125, 0.15)',
-                          color: isPro ? '#ffffff' : '#0EB57D',
-                          border: '1px solid rgba(14, 181, 125, 0.35)',
+                          background: isPro ? primary : `rgba(${pRgb}, 0.15)`,
+                          color: isPro ? '#ffffff' : primary,
+                          border: `1px solid rgba(${pRgb}, 0.35)`,
                         }}
                       >
                         {isPro ? 'Activo' : 'Recomendado'}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 23, fontWeight: 800, marginTop: 12, color: '#0EB57D', letterSpacing: '-0.4px' }}>
+                    <div style={{ fontSize: 23, fontWeight: 800, marginTop: 12, color: primary, letterSpacing: '-0.4px' }}>
                       Pro 30 días
                     </div>
                     <div style={{ fontSize: 12, marginTop: 3, color: subInk, lineHeight: 1.4 }}>
@@ -427,7 +479,7 @@ export default function PlansModal({
                     <div
                       style={{
                         height: 1,
-                        background: 'rgba(14, 181, 125, 0.25)',
+                        background: `rgba(${pRgb}, 0.25)`,
                         margin: '12px 0',
                       }}
                     />
@@ -447,9 +499,9 @@ export default function PlansModal({
                               marginTop: 1,
                               fontSize: 10,
                               fontWeight: 800,
-                              background: 'rgba(14, 181, 125, 0.18)',
-                              color: '#0EB57D',
-                              border: '1px solid rgba(14, 181, 125, 0.35)',
+                              background: `rgba(${pRgb}, 0.18)`,
+                              color: primary,
+                              border: `1px solid rgba(${pRgb}, 0.35)`,
                             }}
                           >
                             ✓
@@ -466,10 +518,10 @@ export default function PlansModal({
                     ) : (
                       <SpecularButton
                         radius={12}
-                        tint="#0EB57D"
+                        tint={primary}
                         tintOpacity={0.94}
-                        lineColor="#a7f3d0"
-                        baseColor="#059669"
+                        lineColor="#ffffff"
+                        baseColor={primaryHover}
                         textColor="#ffffff"
                         autoAnimate
                         followMouse

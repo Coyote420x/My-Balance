@@ -238,10 +238,10 @@ function MiniSecurityPreview() {
 
 const STACK_CARDS = [
   {
-    num: '1/5',
+    num: '01 / 05',
     title: 'Tus 3 Cajas y reportes HD',
     desc: 'Cada venta se divide sola en Inversión, Mano de Obra y Ganancia Neta para que nunca mezcles tu capital.',
-    accent: '#15b881',
+    accent: 'linear-gradient(145deg, #0d7a56 0%, #15b881 100%)',
     bullets: [
       'Control exacto en Transferencia y Efectivo',
       'Comprobantes de pago adaptados a tu tema',
@@ -251,10 +251,10 @@ const STACK_CARDS = [
     preview: <MiniBoxesPreview />,
   },
   {
-    num: '2/5',
+    num: '02 / 05',
     title: 'Fabriques o revendas, se adapta',
     desc: 'Elige entre taller con recetas e insumos o venta directa por unidades y cambia cuando tu negocio crezca.',
-    accent: '#c4f041',
+    accent: 'linear-gradient(145deg, #11223b 0%, #15805d 100%)',
     bullets: [
       'Modo Creo desde 0 con recetas y horas reales',
       'Alertas automáticas al bajar del 30% de stock',
@@ -264,10 +264,10 @@ const STACK_CARDS = [
     preview: <MiniModesPreview />,
   },
   {
-    num: '3/5',
+    num: '03 / 05',
     title: 'Cronograma, Gantt y cotizador',
     desc: 'Promete fechas reales de entrega con cálculo automático según tu horario laboral y los festivos de tu país.',
-    accent: '#f3bd77',
+    accent: 'linear-gradient(145deg, #0f172a 0%, #0d9488 100%)',
     bullets: [
       'Vista Lista y Vista Gantt en tiempo real',
       'Pedidos prioritarios y reprogramación ágil',
@@ -277,10 +277,10 @@ const STACK_CARDS = [
     preview: <MiniGanttPreview />,
   },
   {
-    num: '4/5',
+    num: '04 / 05',
     title: 'Catálogo Digital 3D con QR',
     desc: 'Comparte tus productos en una galería 3D interactiva sin que tus clientes instalen nada.',
-    accent: '#9ec3d5',
+    accent: 'linear-gradient(145deg, #064e3b 0%, #15b881 100%)',
     bullets: [
       'Código QR único y enlace web para compartir',
       'Tarjetas 3D volteables con botón de WhatsApp',
@@ -290,10 +290,10 @@ const STACK_CARDS = [
     preview: <MiniCatalogPreview />,
   },
   {
-    num: '5/5',
+    num: '05 / 05',
     title: 'Sin internet, cifrada y a tu estilo',
     desc: 'Sigue vendiendo incluso sin señal; tu información viaja protegida y sincronizada en todos tus equipos.',
-    accent: '#fa8e66',
+    accent: 'linear-gradient(145deg, #0b0d09 0%, #11223b 100%)',
     bullets: [
       'Funciona 100% offline y sincroniza al reconectar',
       'Bloqueo por PIN cifrado, huella y auto-bloqueo',
@@ -308,9 +308,8 @@ const DIAL_CARDS = [
   {
     num: '01',
     tag: 'INICIO',
-    badge: '15 días',
-    badgeInk: '#2563ab',
-    color: '#9ec3d5',
+    badge: '15 DÍAS',
+    color: 'linear-gradient(145deg, #11223b 0%, #1d4d6b 100%)',
     title: 'Prueba gratuita',
     bullets: [
       'Pedidos, inventario, 3 cajas y comprobantes HD.',
@@ -323,9 +322,8 @@ const DIAL_CARDS = [
   {
     num: '02',
     tag: 'ESCALA',
-    badge: 'Pro 30d',
-    badgeInk: '#047857',
-    color: '#15b881',
+    badge: 'PRO 30D',
+    color: 'linear-gradient(145deg, #065f46 0%, #15b881 100%)',
     title: 'Plan Pro 30 días',
     bullets: [
       'Incluye todo lo de la prueba gratuita.',
@@ -338,9 +336,8 @@ const DIAL_CARDS = [
   {
     num: '03',
     tag: 'APP PWA',
-    badge: '10 seg',
-    badgeInk: '#b45309',
-    color: '#f3bd77',
+    badge: '10 SEG',
+    color: 'linear-gradient(145deg, #0f172a 0%, #0d9488 100%)',
     title: 'Instálala en cualquier equipo',
     bullets: [
       'Android: Chrome → Menú (⋮) → Instalar aplicación.',
@@ -353,9 +350,8 @@ const DIAL_CARDS = [
   {
     num: '04',
     tag: 'CONTROL',
-    badge: 'Tuyo',
-    badgeInk: '#c2410c',
-    color: '#fa8e66',
+    badge: '100% TUYO',
+    color: 'linear-gradient(145deg, #0b0d09 0%, #11223b 100%)',
     title: 'Tus datos siempre bajo control',
     bullets: [
       'Trabaja offline y sincroniza entre celular y PC.',
@@ -372,9 +368,11 @@ const LEGAL_TILES = [
     id: 'privacy',
     title: 'Política de Privacidad',
     desc: 'Qué datos guardamos, cómo los protegemos y tu derecho a exportar o eliminar tu cuenta en cualquier momento.',
-    bg: '#bce6fa',
+    bg: '#15b881',
+    ink: '#0b0d09',
+    geoColor: '#0b0d09',
     geo: (
-      <svg viewBox="0 0 140 80" fill="#0b0d09" aria-hidden="true">
+      <svg viewBox="0 0 140 80" fill="currentColor" aria-hidden="true">
         <circle cx="24" cy="40" r="24" />
         <ellipse cx="64" cy="40" rx="20" ry="24" />
         <ellipse cx="98" cy="40" rx="14" ry="24" />
@@ -387,9 +385,11 @@ const LEGAL_TILES = [
     id: 'terms',
     title: 'Términos y Condiciones',
     desc: 'Reglas claras de uso, prueba gratuita de 15 días, Plan Pro de 30 días y respaldos locales.',
-    bg: '#9ec3d5',
+    bg: '#11223b',
+    ink: '#ffffff',
+    geoColor: '#34d399',
     geo: (
-      <svg viewBox="0 0 100 80" fill="#0b0d09" aria-hidden="true">
+      <svg viewBox="0 0 100 80" fill="currentColor" aria-hidden="true">
         <g className="mbl-geo-spin" style={{ transformOrigin: '42px 42px' }}>
           <rect x="35" y="10" width="14" height="64" />
           <rect x="35" y="10" width="14" height="64" transform="rotate(60 42 42)" />
@@ -402,9 +402,11 @@ const LEGAL_TILES = [
     id: 'security',
     title: 'Seguridad y Cifrado',
     desc: 'PIN y acceso offline cifrados con PBKDF2-SHA256, bloqueo por inactividad y aislamiento RLS en la nube.',
-    bg: '#fa8e66',
+    bg: '#e6fff5',
+    ink: '#11223b',
+    geoColor: '#11223b',
     geo: (
-      <svg viewBox="0 0 100 80" fill="#0b0d09" aria-hidden="true">
+      <svg viewBox="0 0 100 80" fill="currentColor" aria-hidden="true">
         <path d="M16 74 A58 58 0 0 1 74 16 L74 44 A30 30 0 0 0 44 74 Z" />
       </svg>
     ),
@@ -413,9 +415,11 @@ const LEGAL_TILES = [
     id: 'register',
     title: 'Crear cuenta gratis',
     desc: 'Activa tu prueba gratuita de 15 días en menos de 30 segundos y lleva tu negocio por los números.',
-    bg: '#c4f041',
+    bg: '#ffffff',
+    ink: '#11223b',
+    geoColor: '#15b881',
     geo: (
-      <svg viewBox="0 0 120 80" fill="#0b0d09" aria-hidden="true">
+      <svg viewBox="0 0 120 80" fill="currentColor" aria-hidden="true">
         <rect x="10" y="22" width="46" height="46" rx="12" />
         <circle cx="82" cy="45" r="23" />
       </svg>
@@ -425,9 +429,11 @@ const LEGAL_TILES = [
     id: 'login',
     title: 'Iniciar sesión',
     desc: 'Entra con tu correo, usuario, teléfono o cuenta de Google desde cualquier computador o celular.',
-    bg: '#aac2aa',
+    bg: '#16253b',
+    ink: '#f8fafc',
+    geoColor: '#6ee7b7',
     geo: (
-      <svg viewBox="0 0 120 80" fill="#0b0d09" aria-hidden="true">
+      <svg viewBox="0 0 120 80" fill="currentColor" aria-hidden="true">
         <polygon points="14,70 46,16 78,70" />
         <circle cx="92" cy="52" r="18" />
       </svg>
@@ -437,9 +443,11 @@ const LEGAL_TILES = [
     id: 'contact',
     title: 'Soporte y Contacto',
     desc: '¿Dudas o sugerencias? Escríbenos a mybalanceservices@gmail.com y te respondemos directamente.',
-    bg: '#f3bd77',
+    bg: '#a7f3d0',
+    ink: '#0b0d09',
+    geoColor: '#0b0d09',
     geo: (
-      <svg viewBox="0 0 120 80" fill="#0b0d09" aria-hidden="true">
+      <svg viewBox="0 0 120 80" fill="currentColor" aria-hidden="true">
         <rect x="12" y="18" width="90" height="22" rx="11" />
         <rect x="12" y="48" width="58" height="22" rx="11" />
       </svg>
@@ -575,7 +583,7 @@ export default function LandingLoopsiiSections({
       <section id="funciones" className="mbl-lstack">
         <div className="mbl-lcontainer">
           <div className="mbl-lstack__head">
-            <span className="mbl-lhand mbl-lstack__eyebrow">Todo alrededor de tu negocio, resuelto</span>
+            <span className="mbl-leyebrow mbl-leyebrow--dark">● Todo en una sola app</span>
             <h2 className="mbl-lstack__title">Cada herramienta real en su lugar.</h2>
           </div>
 
@@ -599,7 +607,7 @@ export default function LandingLoopsiiSections({
 
                 <div className="mbl-lstack__left">
                   <div>
-                    <span className="mbl-lhand mbl-lstack__num">{card.num}</span>
+                    <span className="mbl-lstack__num">{card.num}</span>
                     <h3 className="mbl-lstack__card-title">{card.title}</h3>
                     <p className="mbl-lstack__card-desc">{card.desc}</p>
                   </div>
@@ -621,7 +629,7 @@ export default function LandingLoopsiiSections({
       <section id="planes" ref={dialRef} className="mbl-ldial">
         <div className="mbl-ldial__pin">
           <div className="mbl-ldial__head">
-            <span className="mbl-lhand mbl-lstack__eyebrow">Planes y arranque sin rodeos</span>
+            <span className="mbl-leyebrow mbl-leyebrow--light">● Planes y arranque</span>
             <h2 className="mbl-ldial__title">Empieza gratis hoy. Escala cuando quieras.</h2>
           </div>
 
@@ -665,7 +673,7 @@ export default function LandingLoopsiiSections({
                   <div className="mbl-ldial__card-top">
                     <span className="mbl-ldial__bignum">{card.num}</span>
                     <span className="mbl-ldial__tag">{card.tag}</span>
-                    <span className="mbl-lhand mbl-ldial__badge">{card.badge}</span>
+                    <span className="mbl-ldial__badge">{card.badge}</span>
                   </div>
                   <div className="mbl-ldial__card-body">
                     <h3 className="mbl-ldial__card-title">{card.title}</h3>
@@ -693,7 +701,7 @@ export default function LandingLoopsiiSections({
       <footer id="legal" className="mbl-llegal">
         <div className="mbl-lcontainer">
           <div className="mbl-llegal__top">
-            <span className="mbl-lhand mbl-lstack__eyebrow">Transparencia y acceso</span>
+            <span className="mbl-leyebrow mbl-leyebrow--dark">● Transparencia y acceso</span>
             <h2 className="mbl-llegal__headline">Todo claro, seguro y listo para tu negocio.</h2>
           </div>
 
@@ -705,8 +713,7 @@ export default function LandingLoopsiiSections({
               </p>
               <button
                 type="button"
-                className="mbl-ldial__cta"
-                style={{ maxWidth: 240 }}
+                className="mbl-llegal__cta"
                 onClick={() => onAuthTransition('register')}
               >
                 Crear cuenta gratis ↗
@@ -726,12 +733,12 @@ export default function LandingLoopsiiSections({
                   }}
                   type="button"
                   className="mbl-llegal__tile"
-                  style={{ '--tile-bg': tile.bg }}
+                  style={{ '--tile-bg': tile.bg, '--tile-ink': tile.ink }}
                   onClick={() => handleTileClick(tile.id)}
                 >
                   <span className="mbl-llegal__tile-title">{tile.title}</span>
                   <div className="mbl-llegal__swap">
-                    <div className="mbl-llegal__icon">{tile.geo}</div>
+                    <div className="mbl-llegal__icon" style={{ color: tile.geoColor }}>{tile.geo}</div>
                     <div className="mbl-llegal__desc">{tile.desc}</div>
                   </div>
                 </button>

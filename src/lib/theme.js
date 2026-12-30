@@ -6,9 +6,9 @@ export const DEFAULT_THEME = {
   premiumId: null, // null | one of PREMIUM_THEMES ids
   premiumBase: 'light', // 'light' | 'dark'
   customEnabled: false,
-  color1: '#f4f9f6', // Fondo principal (Verde Esmeralda)
+  color1: '#f8fbf9', // Fondo principal (Verde Esmeralda)
   color2: '#ffffff', // Tarjetas y cuadros
-  surfaceColor: '#eaf4ee', // Superficies suaves y bordes
+  surfaceColor: '#f4f8f6', // Superficies suaves y bordes
   color3: '#15b881', // Color principal y botones
   textColor: '#13261f', // Títulos y textos principales
   mutedColor: '#557166', // Subtítulos y textos secundarios
@@ -584,18 +584,18 @@ export function applyThemeToDocument(themeConfig) {
     root.style.setProperty('--danger', '#ef4444')
     setDarkSemantic()
   } else {
-    root.style.setProperty('--bg', '#f4f9f6')
+    root.style.setProperty('--bg', '#f8fbf9')
     root.style.setProperty('--card', '#ffffff')
     root.style.setProperty('--primary', '#15b881')
     root.style.setProperty('--primary-hover', '#10996b')
     root.style.setProperty('--primary-rgb', '21, 184, 129')
     root.style.setProperty('--primary-gradient', '#15b881')
-    root.style.setProperty('--primary-soft', '#e3f5ee')
+    root.style.setProperty('--primary-soft', '#eaf8f3')
     root.style.setProperty('--text', '#13261f')
     root.style.setProperty('--muted', '#557166')
-    root.style.setProperty('--border', '#d6e9de')
-    root.style.setProperty('--topbar-bg', 'rgba(244, 249, 246, 0.92)')
-    root.style.setProperty('--surface-sub', '#eaf4ee')
+    root.style.setProperty('--border', '#e4eee8')
+    root.style.setProperty('--topbar-bg', 'rgba(248, 251, 249, 0.92)')
+    root.style.setProperty('--surface-sub', '#f4f8f6')
     root.style.setProperty('--sidebar', '#122a22')
     root.style.setProperty('--sidebar-hover', '#1c3e32')
     root.style.setProperty('--money-color', '#13261f')

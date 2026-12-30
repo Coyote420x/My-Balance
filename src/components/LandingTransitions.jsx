@@ -1,4 +1,5 @@
 import { useGSAP } from '@gsap/react'
+import { animate } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useRef } from 'react'
@@ -132,127 +133,15 @@ export function ToolsAmbientShader() {
   return <canvas ref={canvasRef} className="mbl-tools-shader" aria-hidden="true" />
 }
 
-/**
- * Helper SVG: genera un rectángulo de 1000x1000 con un agujero circular exacto
- * en el centro (500, 500) usando fill-rule="evenodd".
- */
-function buildHolePath(r) {
-  if (r <= 0.5) return 'M0,0 H1000 V1000 H0 Z'
-  const rad = Math.min(r, 850)
-  return `M0,0 H1000 V1000 H0 Z M${500 + rad},500 A${rad},${rad} 0 1,0 ${500 - rad},500 A${rad},${rad} 0 1,0 ${500 + rad},500 Z`
-}
-
 /* --------------------------------------------------------------------------
-   1. APERTURE TRANSITION: Tu día a día (#e6fff5) → Vista previa (#ffffff REAL)
-   Invisible antes de activarse · Abre agujero real mostrando Vista previa debajo
-   -------------------------------------------------------------------------- */
-export function ApertureTransition() {
-  const rootRef = useRef(null)
-  const stickyRef = useRef(null)
-  const maskPathRef = useRef(null)
-  const ringOuterRef = useRef(null)
-  const ringInnerRef = useRef(null)
-
-  useGSAP(
-    () => {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-
-      const state = { r: 0 }
-
-      ScrollTrigger.create({
-        trigger: rootRef.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.25,
-        onUpdate: (self) => {
-          const p = self.progress
-          // 0..0.06: completamente liso sin mostrar círculo sospechoso
-          if (p <= 0.04) {
-            state.r = 0
-            maskPathRef.current?.setAttribute('d', buildHolePath(0))
-            if (ringOuterRef.current) {
-              ringOuterRef.current.style.opacity = '0'
-              ringOuterRef.current.style.transform = 'scale(0.1) rotate(0deg)'
-            }
-            if (ringInnerRef.current) {
-              ringInnerRef.current.style.opacity = '0'
-              ringInnerRef.current.style.transform = 'scale(0.1) rotate(0deg)'
-            }
-            if (stickyRef.current) {
-              stickyRef.current.style.opacity = '1'
-              stickyRef.current.style.visibility = 'visible'
-            }
-            return
-          }
-
-          if (p >= 0.98) {
-            if (stickyRef.current) {
-              stickyRef.current.style.opacity = '0'
-              stickyRef.current.style.visibility = 'hidden'
-            }
-            return
-          }
-
-          const t = (p - 0.04) / 0.94
-          const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
-          const radius = eased * 820
-
-          maskPathRef.current?.setAttribute('d', buildHolePath(radius))
-
-          const ringFade = t < 0.12 ? t / 0.12 : t > 0.78 ? Math.max(0, (1 - t) / 0.22) : 1
-          const ringScale = Math.max(0.08, radius / 220)
-
-          if (ringOuterRef.current) {
-            ringOuterRef.current.style.opacity = String(ringFade)
-            ringOuterRef.current.style.transform = `scale(${ringScale.toFixed(3)}) rotate(${(t * 110).toFixed(1)}deg)`
-          }
-          if (ringInnerRef.current) {
-            ringInnerRef.current.style.opacity = String(ringFade * 0.85)
-            ringInnerRef.current.style.transform = `scale(${(ringScale * 0.88).toFixed(3)}) rotate(${(-t * 140).toFixed(1)}deg)`
-          }
-          if (stickyRef.current) {
-            stickyRef.current.style.opacity = '1'
-            stickyRef.current.style.visibility = 'visible'
-          }
-        },
-      })
-    },
-    { scope: rootRef }
-  )
-
-  return (
-    <div ref={rootRef} className="mbl-cut mbl-cut--aperture" aria-hidden="true">
-      <div ref={stickyRef} className="mbl-cut__sticky">
-        <svg className="mbl-cut__svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
-          <path ref={maskPathRef} d="M0,0 H1000 V1000 H0 Z" fill="#e6fff5" fillRule="evenodd" />
-          <g
-            ref={ringOuterRef}
-            style={{ transformOrigin: '500px 500px', opacity: 0 }}
-          >
-            <circle cx="500" cy="500" r="228" fill="none" stroke="#15b881" strokeWidth="5" strokeDasharray="82 48" />
-            <circle cx="500" cy="500" r="244" fill="none" stroke="#11223b" strokeWidth="2" strokeDasharray="3 14" opacity="0.55" />
-          </g>
-          <g
-            ref={ringInnerRef}
-            style={{ transformOrigin: '500px 500px', opacity: 0 }}
-          >
-            <circle cx="500" cy="500" r="212" fill="none" stroke="#0d7a56" strokeWidth="2" strokeDasharray="2 10" />
-          </g>
-        </svg>
-      </div>
-    </div>
-  )
-}
-
-/* --------------------------------------------------------------------------
-   2. PRISM DIVE TRANSITION: Vista previa (#ffffff) → Herramientas (#funciones REAL)
-   Blanco puro sin costuras antes de abrir · 5 persianas se abren directo sobre Herramientas
+   1. PRISM DIVE TRANSITION: Vista previa → Herramientas
+   Ocurre EN LA MISMA SECCIÓN (margin-top: -100vh + pin: true) sin bajar por espacio vacío
    -------------------------------------------------------------------------- */
 export function PrismDiveTransition() {
   const rootRef = useRef(null)
-  const stickyRef = useRef(null)
   const colsRef = useRef([])
   const edgesRef = useRef([])
+  const copyRef = useRef(null)
 
   useGSAP(
     () => {
@@ -265,50 +154,71 @@ export function PrismDiveTransition() {
         scrollTrigger: {
           trigger: rootRef.current,
           start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.3,
+          end: '+=90%',
+          scrub: 0.35,
+          pin: true,
           onUpdate: (self) => {
-            if (!stickyRef.current) return
-            stickyRef.current.style.visibility = self.progress >= 0.99 ? 'hidden' : 'visible'
+            if (!rootRef.current) return
+            const active = self.progress > 0.005 && self.progress < 0.995
+            rootRef.current.style.opacity = active ? '1' : '0'
+            rootRef.current.style.visibility = active ? 'visible' : 'hidden'
           },
         },
       })
 
-      tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 }, 0.04)
+      tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 }, 0)
         .to(
           cols,
           {
-            yPercent: (i) => (i % 2 === 0 ? -106 : 106),
-            duration: 0.84,
-            stagger: 0.045,
+            yPercent: (i) => (i % 2 === 0 ? -105 : 105),
+            rotateX: (i) => (i % 2 === 0 ? 18 : -18),
+            opacity: 0.18,
+            duration: 0.72,
+            stagger: 0.05,
             ease: 'power3.inOut',
           },
-          0.1
+          0.08
         )
+        .fromTo(
+          copyRef.current,
+          { opacity: 0, scale: 0.9, y: 24 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'power2.out' },
+          0.32
+        )
+        .to(copyRef.current, { opacity: 0, y: -24, duration: 0.24, ease: 'power2.in' }, 0.76)
     },
     { scope: rootRef }
   )
 
   return (
     <div ref={rootRef} className="mbl-cut mbl-cut--prism" aria-hidden="true">
-      <div ref={stickyRef} className="mbl-cut__sticky">
-        <div className="mbl-cut-prism__cols">
-          {[0, 1, 2, 3, 4].map((i) => (
+      <div className="mbl-cut__inner">
+        <div className="mbl-prism__base" />
+        <ToolsAmbientShader />
+
+        <div className="mbl-prism__cols">
+          {['01', '02', '03', '04', '05'].map((num, i) => (
             <div
-              key={i}
+              key={num}
               ref={(el) => {
                 colsRef.current[i] = el
               }}
-              className="mbl-cut-prism__col"
+              className="mbl-prism__col"
             >
+              <span className="mbl-prism__col-num">{num}</span>
               <span
                 ref={(el) => {
                   edgesRef.current[i] = el
                 }}
-                className="mbl-cut-prism__edge"
+                className="mbl-prism__edge"
               />
             </div>
           ))}
+        </div>
+
+        <div ref={copyRef} className="mbl-prism__copy">
+          <small>● 5 módulos esenciales</small>
+          <strong>Herramientas que<br />trabajan contigo</strong>
         </div>
       </div>
     </div>
@@ -316,92 +226,106 @@ export function PrismDiveTransition() {
 }
 
 /* --------------------------------------------------------------------------
-   3. ORBITAL BLUEPRINT TRANSITION: Herramientas (#11223b) → Planes (#planes REAL)
-   Agujero y anillo de rayitas 100% concéntricos en el mismo SVG · Cero hueco arriba
+   2. ORBITAL BLUEPRINT TRANSITION: Herramientas → Planes
+   Ocurre EN LA MISMA SECCIÓN (margin-top: -100vh + pin: true)
    -------------------------------------------------------------------------- */
 export function OrbitalBlueprintTransition() {
   const rootRef = useRef(null)
-  const stickyRef = useRef(null)
-  const maskPathRef = useRef(null)
-  const dialGroupRef = useRef(null)
+  const revealRef = useRef(null)
+  const dialRef = useRef(null)
+  const tickCircleRef = useRef(null)
+  const labelRef = useRef(null)
 
   useGSAP(
     () => {
       if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
 
-      ScrollTrigger.create({
-        trigger: rootRef.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.25,
-        onUpdate: (self) => {
-          const p = self.progress
-          if (p <= 0.04) {
-            maskPathRef.current?.setAttribute('d', buildHolePath(0))
-            if (dialGroupRef.current) {
-              dialGroupRef.current.style.opacity = '0'
-              dialGroupRef.current.style.transform = 'scale(0.1) rotate(0deg)'
-            }
-            if (stickyRef.current) {
-              stickyRef.current.style.opacity = '1'
-              stickyRef.current.style.visibility = 'visible'
-            }
-            return
-          }
+      const spinAnim = animate(tickCircleRef.current, {
+        strokeDashoffset: [0, -140],
+        duration: 6000,
+        loop: true,
+        ease: 'linear',
+      })
 
-          if (p >= 0.98) {
-            if (stickyRef.current) {
-              stickyRef.current.style.opacity = '0'
-              stickyRef.current.style.visibility = 'hidden'
-            }
-            return
-          }
-
-          const t = (p - 0.04) / 0.94
-          const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
-          const radius = eased * 820
-
-          maskPathRef.current?.setAttribute('d', buildHolePath(radius))
-
-          const dialFade = t < 0.1 ? t / 0.1 : t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1
-          const dialScale = Math.max(0.08, radius / 215)
-
-          if (dialGroupRef.current) {
-            dialGroupRef.current.style.opacity = String(dialFade)
-            dialGroupRef.current.style.transform = `scale(${dialScale.toFixed(3)}) rotate(${(t * 135).toFixed(1)}deg)`
-          }
-          if (stickyRef.current) {
-            stickyRef.current.style.opacity = '1'
-            stickyRef.current.style.visibility = 'visible'
-          }
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: 'top top',
+          end: '+=90%',
+          scrub: 0.35,
+          pin: true,
+          onUpdate: (self) => {
+            if (!rootRef.current) return
+            const active = self.progress > 0.005 && self.progress < 0.995
+            rootRef.current.style.opacity = active ? '1' : '0'
+            rootRef.current.style.visibility = active ? 'visible' : 'hidden'
+          },
         },
       })
+
+      tl.fromTo(
+        revealRef.current,
+        { clipPath: 'circle(0% at 50% 50%)' },
+        { clipPath: 'circle(85% at 50% 50%)', ease: 'power2.inOut', duration: 0.92 },
+        0.04
+      )
+        .fromTo(
+          dialRef.current,
+          { scale: 0.32, rotate: -60, opacity: 0.9 },
+          { scale: 1.55, rotate: 90, opacity: 1, ease: 'power1.inOut', duration: 0.9 },
+          0
+        )
+        .to(dialRef.current, { yPercent: 48, opacity: 0, duration: 0.28, ease: 'power2.in' }, 0.72)
+        .fromTo(
+          labelRef.current,
+          { opacity: 0, scale: 0.88 },
+          { opacity: 1, scale: 1, duration: 0.3, ease: 'power2.out' },
+          0.26
+        )
+        .to(labelRef.current, { opacity: 0, y: -18, duration: 0.22, ease: 'power2.in' }, 0.74)
+
+      return () => spinAnim?.pause?.()
     },
     { scope: rootRef }
   )
 
   return (
     <div ref={rootRef} className="mbl-cut mbl-cut--orbital" aria-hidden="true">
-      <div ref={stickyRef} className="mbl-cut__sticky">
-        <svg className="mbl-cut__svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
-          <path ref={maskPathRef} d="M0,0 H1000 V1000 H0 Z" fill="#11223b" fillRule="evenodd" />
-          <g ref={dialGroupRef} style={{ transformOrigin: '500px 500px', opacity: 0 }}>
-            <circle cx="500" cy="500" r="228" fill="none" stroke="#15b881" strokeWidth="20" strokeDasharray="3 13" />
-            <circle cx="500" cy="500" r="204" fill="none" stroke="#6ee7b7" strokeWidth="2" opacity="0.7" />
-          </g>
-        </svg>
+      <div className="mbl-cut__inner">
+        <div className="mbl-orbital__bg" />
+        <div ref={revealRef} className="mbl-orbital__reveal" />
+
+        <div ref={dialRef} className="mbl-orbital__dial">
+          <svg viewBox="0 0 500 500" fill="none">
+            <circle
+              ref={tickCircleRef}
+              cx="250"
+              cy="250"
+              r="224"
+              stroke="#15b881"
+              strokeWidth="18"
+              strokeDasharray="2 12"
+            />
+            <circle cx="250" cy="250" r="196" stroke="#11223b" strokeWidth="1.5" strokeDasharray="6 8" opacity="0.4" />
+            <circle cx="250" cy="250" r="142" stroke="#0d7a56" strokeWidth="2" opacity="0.45" />
+          </svg>
+        </div>
+
+        <div ref={labelRef} className="mbl-orbital__label">
+          <strong>Planes claros</strong>
+          <span>Sin letras pequeñas</span>
+        </div>
       </div>
     </div>
   )
 }
 
 /* --------------------------------------------------------------------------
-   4. LIQUID RIBBON WIPE: Planes (#f7fcf9) → Confianza (#legal REAL)
-   Triple onda líquida elástica estilo corte de video profesional
+   3. LIQUID RIBBON WIPE: Planes → Confianza
+   Ocurre EN LA MISMA SECCIÓN (margin-top: -100vh + pin: true)
    -------------------------------------------------------------------------- */
 export function LiquidRibbonTransition() {
   const rootRef = useRef(null)
-  const stickyRef = useRef(null)
   const baseRef = useRef(null)
   const wave1Ref = useRef(null)
   const wave2Ref = useRef(null)
@@ -414,16 +338,18 @@ export function LiquidRibbonTransition() {
         scrollTrigger: {
           trigger: rootRef.current,
           start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.3,
+          end: '+=85%',
+          scrub: 0.35,
+          pin: true,
           onUpdate: (self) => {
-            if (!stickyRef.current) return
-            stickyRef.current.style.visibility = self.progress >= 0.99 ? 'hidden' : 'visible'
+            if (!rootRef.current) return
+            const active = self.progress > 0.005 && self.progress < 0.995
+            rootRef.current.style.opacity = active ? '1' : '0'
+            rootRef.current.style.visibility = active ? 'visible' : 'hidden'
           },
         },
       })
 
-      // Las 3 ondas barren hacia arriba de golpe y despejan #legal directamente debajo
       tl.fromTo(wave1Ref.current, { yPercent: 100 }, { yPercent: -115, duration: 0.82, ease: 'power2.inOut' }, 0.04)
         .fromTo(wave2Ref.current, { yPercent: 108 }, { yPercent: -115, duration: 0.82, ease: 'power2.inOut' }, 0.14)
         .to(baseRef.current, { yPercent: -102, duration: 0.72, ease: 'power2.inOut' }, 0.2)
@@ -433,33 +359,15 @@ export function LiquidRibbonTransition() {
 
   return (
     <div ref={rootRef} className="mbl-cut mbl-cut--liquid" aria-hidden="true">
-      <div ref={stickyRef} className="mbl-cut__sticky">
+      <div className="mbl-cut__inner">
         <div ref={baseRef} className="mbl-cut-liquid__base" />
 
-        {/* Onda 1: Esmeralda vibrante */}
-        <svg
-          ref={wave1Ref}
-          className="mbl-cut-liquid__wave"
-          viewBox="0 0 1440 1200"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0,180 Q360,0 720,140 T1440,120 L1440,1040 Q1080,1200 720,1060 T0,1080 Z"
-            fill="#15b881"
-          />
+        <svg ref={wave1Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
+          <path d="M0,180 Q360,0 720,140 T1440,120 L1440,1040 Q1080,1200 720,1060 T0,1080 Z" fill="#15b881" />
         </svg>
 
-        {/* Onda 2: Azul Marino profundo */}
-        <svg
-          ref={wave2Ref}
-          className="mbl-cut-liquid__wave"
-          viewBox="0 0 1440 1200"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0,160 Q360,300 720,130 T1440,170 L1440,1060 Q1080,920 720,1080 T0,1040 Z"
-            fill="#11223b"
-          />
+        <svg ref={wave2Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
+          <path d="M0,160 Q360,300 720,130 T1440,170 L1440,1060 Q1080,920 720,1080 T0,1040 Z" fill="#11223b" />
         </svg>
       </div>
     </div>

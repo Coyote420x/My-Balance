@@ -91,6 +91,7 @@ export default function PlansModal({
         primaryHover,
         primaryRgb,
         headerBg,
+        sidebar,
         lightTint,
         card,
         surfaceSub,
@@ -105,6 +106,7 @@ export default function PlansModal({
         primaryHover: '#10996b',
         primaryRgb: '21, 184, 129',
         headerBg: 'linear-gradient(135deg, #122a22 0%, #15b881 100%)',
+        sidebar: '#122a22',
         lightTint: 'rgba(21, 184, 129, 0.42)',
         card: '#ffffff',
         surfaceSub: '#eaf4ee',
@@ -656,15 +658,15 @@ export default function PlansModal({
                 ? 'Si cancelas, el conteo de días se detendrá inmediatamente, perderás el acceso a las funciones Pro y volverás a ver disponible la Prueba gratuita de 15 días.'
                 : 'Si cancelas, el conteo de días de tu prueba gratuita se detendrá inmediatamente y dejarás de tener el plan activo. Podrás volver a activarla más adelante.'}
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
               <SlideCommit
                 label="Desliza para cancelar"
                 doneLabel="Plan cancelado"
                 errorLabel="No se pudo cancelar"
-                trackColor={isDarkTheme ? '#1e293b' : '#262626'}
-                handleColor="#f5f5f5"
-                successColor="#ef4444"
-                dangerColor="#e5484d"
+                trackColor={themeVars.sidebar}
+                handleColor={primary}
+                successColor={primary}
+                dangerColor="#ef4444"
                 width={296}
                 height={54}
                 radius={27}
@@ -681,8 +683,17 @@ export default function PlansModal({
               />
               <button
                 type="button"
-                className="btn btn-outline"
-                style={{ width: 296 }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: '4px 0',
+                  marginTop: 2,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: subInk,
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                }}
                 onClick={() => setShowCancelConfirm(false)}
               >
                 Volver

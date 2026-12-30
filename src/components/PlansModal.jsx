@@ -663,7 +663,7 @@ export default function PlansModal({
                 label="Desliza para cancelar"
                 doneLabel="Plan cancelado"
                 errorLabel="No se pudo cancelar"
-                trackColor={themeVars.sidebar}
+                trackColor={isDarkTheme ? themeVars.border : themeVars.surfaceSub}
                 handleColor={primary}
                 successColor={primary}
                 dangerColor="#ef4444"

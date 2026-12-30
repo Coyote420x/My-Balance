@@ -24,6 +24,7 @@ import CircularText from './CircularText'
 import GhostFibers from './GhostFibers'
 import LandingLoopsiiSections from './LandingLoopsiiSections'
 import LandingProductPreview from './LandingProductPreview'
+import { ApertureTransition, PrismDiveTransition } from './LandingTransitions'
 import BlurText from './BlurText'
 import Particles from './Particles'
 import './WebLandingPage.css'
@@ -1243,7 +1244,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         </div>
       </section>
 
-      <WaveDivider from="#e6fff5" to="#ffffff" />
+      <ApertureTransition />
 
       {/* 3. DEMO INTERACTIVA DE LA APP */}
       <section id="como-funciona" className="mbl-surface--white">
@@ -1294,6 +1295,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           </div>
         </div>
       </section>
+
+      <PrismDiveTransition />
 
       {/* SECCIONES 4 (TARJETAS APILADAS 3D), 5 (RUEDA CIRCULAR) Y CIERRE LEGAL (GRILLA GEOMÉTRICA) */}
       <LandingLoopsiiSections

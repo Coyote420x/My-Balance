@@ -49,8 +49,6 @@
     radial-gradient(55% 36% at 50% 0%, rgba(21, 184, 129, 0.22) 0%, transparent 72%),
     linear-gradient(180deg, #11223b 0%, #152b4a 100%);
   padding: clamp(78px, 8vw, 124px) 0 clamp(94px, 9vw, 138px);
-  border-top-left-radius: 36px;
-  border-top-right-radius: 36px;
   overflow: clip;
 }
 
@@ -376,8 +374,6 @@
     linear-gradient(to right, rgba(21, 184, 129, 0.1) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(21, 184, 129, 0.1) 1px, transparent 1px);
   background-size: 36px 36px;
-  border-top-left-radius: 36px;
-  border-top-right-radius: 36px;
 }
 
 .mbl-ldial__pin {
@@ -551,7 +547,6 @@
   position: relative;
   background: linear-gradient(180deg, #effcf6 0%, #e4f7ef 100%);
   padding: clamp(56px, 6vw, 88px) 0 clamp(68px, 7vw, 108px);
-  border-top: 1px solid rgba(17, 34, 59, 0.08);
   overflow: clip;
 }
 

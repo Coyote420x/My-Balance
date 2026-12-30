@@ -8,6 +8,7 @@ import arrowImage from '../../Imagenes/Flecha.png'
 import coinImage from '../../Imagenes/Moneda.png'
 import percentImage from '../../Imagenes/Porciento.png'
 import { formatCOP } from '../lib/storage'
+import { OrbitalBlueprintTransition, VaultSealTransition } from './LandingTransitions'
 import Particles from './Particles'
 import './LandingLoopsiiSections.css'
 
@@ -775,6 +776,8 @@ export default function LandingLoopsiiSections({
         </div>
       </section>
 
+      <OrbitalBlueprintTransition />
+
       {/* SECCIÓN 5 · PLANES (Rueda Circular Grande + Un Solo Anillo con Color Dinámico) */}
       <section id="planes" ref={dialRef} className="mbl-ldial">
         <div className="mbl-ldial__pin">
@@ -829,6 +832,8 @@ export default function LandingLoopsiiSections({
           </div>
         </div>
       </section>
+
+      <VaultSealTransition />
 
       {/* CIERRE FINAL · CONFIANZA, POLÍTICAS Y ACCESO (Menta Luminoso + Bloque Izquierdo Fijo) */}
       <footer id="legal" className="mbl-llegal">

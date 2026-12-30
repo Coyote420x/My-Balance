@@ -571,7 +571,7 @@ const Particles = ({
           const ex = sx - pointer.sx;
           const ey = sy - pointer.sy;
           const reach = Math.hypot(ex, ey);
-          const falloff = Math.exp(-(ex * ex + ey * ey) / (radius * radius)) * s.hoverFactor * active;
+          const falloff = Math.exp(-((ex * ex + ey * ey) / (radius * radius))) * s.hoverFactor * active;
           if (s.hoverEffect === 1 && reach > 0.001) {
             dx += (ex / reach) * radius * 0.5 * falloff;
             dy += (ey / reach) * radius * 0.5 * falloff;

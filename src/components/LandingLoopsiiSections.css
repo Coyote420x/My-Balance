@@ -54,6 +54,13 @@
   overflow: clip;
 }
 
+.mbl-lstack__particles {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .mbl-lstack__decor {
   position: absolute;
   inset: 0;
@@ -538,18 +545,27 @@
 }
 
 /* --------------------------------------------------------------------------
-   CIERRE FINAL & CONFIANZA (Fondo Menta Luminoso #e6fff5 + Tarjetas Grandes)
+   CIERRE FINAL & CONFIANZA (Fondo Menta Luminoso + Tarjetas Gigantes)
    -------------------------------------------------------------------------- */
 .mbl-llegal {
   position: relative;
-  background: linear-gradient(180deg, #e6fff5 0%, #d8faec 100%);
-  padding: clamp(78px, 8vw, 118px) 0 clamp(64px, 7vw, 96px);
+  background: linear-gradient(180deg, #effcf6 0%, #e4f7ef 100%);
+  padding: clamp(78px, 8vw, 118px) 0 clamp(80px, 8vw, 120px);
   border-top: 1px solid rgba(17, 34, 59, 0.08);
   overflow: clip;
 }
 
+.mbl-llegal__inner {
+  width: 100%;
+  max-width: none;
+  padding: 0 clamp(18px, 2.4vw, 36px);
+  position: relative;
+  z-index: 2;
+}
+
 .mbl-llegal__top {
-  margin-bottom: clamp(36px, 5vw, 56px);
+  margin-bottom: clamp(32px, 4vw, 52px);
+  text-align: left;
 }
 
 .mbl-llegal__headline {
@@ -559,24 +575,25 @@
   line-height: 1.03;
   letter-spacing: -0.035em;
   color: #11223b;
-  max-width: 740px;
+  max-width: 720px;
 }
 
 .mbl-llegal__layout {
   display: grid;
-  grid-template-columns: minmax(210px, 0.34fr) minmax(0, 1fr);
-  gap: clamp(24px, 3.6vw, 48px);
+  grid-template-columns: minmax(210px, 310px) minmax(0, 1fr);
+  gap: clamp(22px, 2.8vw, 44px);
   align-items: start;
 }
 
 .mbl-llegal__aside {
   position: sticky;
   top: 110px;
+  text-align: left;
 }
 
 .mbl-llegal__sub {
   margin: 0 0 22px;
-  font-size: clamp(19px, 1.9vw, 24px);
+  font-size: clamp(19px, 1.8vw, 24px);
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -609,27 +626,27 @@
 
 .mbl-llegal__grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  perspective: 750px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 2vw, 30px);
+  perspective: 900px;
 }
 
 /* Tarjeta exterior firme (sin transition: transform para no chocar con GSAP) */
 .mbl-llegal__tile {
   position: relative;
-  aspect-ratio: 1 / 1;
-  min-height: 290px;
-  border-radius: 24px;
-  padding: 24px;
+  aspect-ratio: 1 / 0.88;
+  min-height: clamp(360px, 40vw, 540px);
+  border-radius: 32px;
+  padding: clamp(28px, 3vw, 44px);
   background: var(--tile-bg, #ffffff);
   color: var(--tile-ink, #11223b);
-  border: 1px solid rgba(17, 34, 59, 0.08);
+  border: 1px solid rgba(17, 34, 59, 0.06);
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
+  gap: 18px;
   overflow: hidden;
   transform-origin: 50% 0%;
   backface-visibility: hidden;
@@ -642,23 +659,24 @@
 
 .mbl-llegal__tile-title {
   display: block;
-  font-size: clamp(20px, 1.8vw, 25px);
+  font-size: clamp(25px, 2.5vw, 36px);
   font-weight: 850;
   letter-spacing: -0.025em;
-  line-height: 1.12;
+  line-height: 1.08;
   color: var(--tile-ink, #11223b);
 }
 
 .mbl-llegal__desc-mask {
   overflow: hidden;
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 .mbl-llegal__desc {
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.48;
   font-weight: 600;
   color: var(--tile-ink, #11223b);
+  max-width: 440px;
   opacity: 0;
   transform: translateY(105%);
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
@@ -680,8 +698,8 @@
 
 .mbl-llegal__icon svg {
   width: 100%;
-  max-width: 170px;
-  height: 92px;
+  max-width: 240px;
+  height: 132px;
   display: block;
 }
 
@@ -719,7 +737,7 @@
 /* --------------------------------------------------------------------------
    RESPONSIVE (Tablet y Celular)
    -------------------------------------------------------------------------- */
-@media (max-width: 1080px) {
+@media (max-width: 760px) {
   .mbl-llegal__layout {
     grid-template-columns: 1fr;
   }
@@ -730,7 +748,7 @@
   }
 
   .mbl-llegal__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 }
 

@@ -8,6 +8,7 @@ import arrowImage from '../../Imagenes/Flecha.png'
 import coinImage from '../../Imagenes/Moneda.png'
 import percentImage from '../../Imagenes/Porciento.png'
 import { formatCOP } from '../lib/storage'
+import Particles from './Particles'
 import './LandingLoopsiiSections.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -403,16 +404,16 @@ const LEGAL_TILES = [
     id: 'privacy',
     title: 'Política de Privacidad',
     desc: 'Conoce qué datos guardamos para que tu cuenta funcione y cómo puedes exportarlos o borrarlos cuando quieras.',
-    bg: '#ffffff',
-    ink: '#11223b',
-    geoColor: '#15b881',
+    bg: '#cbeaf7',
+    ink: '#10243e',
+    geoColor: '#0d9488',
     // Escudo original con ondas concéntricas
     geo: (
       <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
         <path className="mbl-geo-pulse" d="M44 10 L76 22 V46 C76 66 61 78 44 84 C27 78 12 66 12 46 V22 Z" fill="currentColor" />
-        <path d="M44 24 L64 31 V46 C64 58 55 66 44 70 C33 66 24 58 24 46 V31 Z" fill="#ffffff" opacity="0.28" />
-        <circle cx="96" cy="48" r="14" stroke="#11223b" strokeWidth="6" />
-        <circle cx="122" cy="48" r="7" fill="#11223b" />
+        <path d="M44 24 L64 31 V46 C64 58 55 66 44 70 C33 66 24 58 24 46 V31 Z" fill="#cbeaf7" opacity="0.45" />
+        <circle cx="96" cy="48" r="14" stroke="#10243e" strokeWidth="6" />
+        <circle cx="122" cy="48" r="7" fill="#10243e" />
       </svg>
     ),
   },
@@ -420,18 +421,18 @@ const LEGAL_TILES = [
     id: 'terms',
     title: 'Términos de Uso',
     desc: 'Reglas claras sobre la prueba de 15 días, el Plan Pro de 30 días y el cuidado de tus copias de respaldo.',
-    bg: '#11223b',
-    ink: '#ffffff',
-    geoColor: '#34d399',
+    bg: '#152c46',
+    ink: '#f8fafc',
+    geoColor: '#5eead4',
     // Balanza original de My Balance en equilibrio suave
     geo: (
       <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <rect x="56" y="24" width="8" height="54" rx="4" fill="#ffffff" opacity="0.9" />
-        <rect x="34" y="74" width="52" height="8" rx="4" fill="#ffffff" opacity="0.9" />
+        <rect x="56" y="24" width="8" height="54" rx="4" fill="#f8fafc" opacity="0.9" />
+        <rect x="34" y="74" width="52" height="8" rx="4" fill="#f8fafc" opacity="0.9" />
         <g className="mbl-geo-balance">
           <rect x="18" y="22" width="84" height="8" rx="4" fill="currentColor" />
           <circle cx="24" cy="46" r="14" fill="currentColor" />
-          <circle cx="96" cy="46" r="14" fill="#ffffff" />
+          <circle cx="96" cy="46" r="14" fill="#f8fafc" />
         </g>
       </svg>
     ),
@@ -440,17 +441,17 @@ const LEGAL_TILES = [
     id: 'security',
     title: 'Seguridad de tu Cuenta',
     desc: 'Tu clave de 4 números y tu acceso sin internet se guardan protegidos y la app se bloquea sola si la dejas abierta.',
-    bg: '#15b881',
-    ink: '#0b0d09',
-    geoColor: '#0b0d09',
+    bg: '#10966c',
+    ink: '#f8fafc',
+    geoColor: '#0b2239',
     // Candado geométrico original
     geo: (
       <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <path d="M26 42 V28 C26 16 35 8 47 8 C59 8 68 16 68 28 V42" stroke="currentColor" strokeWidth="9" strokeLinecap="round" />
+        <path d="M26 42 V28 C26 16 35 8 47 8 C59 8 68 16 68 28 V42" stroke="#f8fafc" strokeWidth="9" strokeLinecap="round" />
         <rect x="14" y="38" width="66" height="46" rx="14" fill="currentColor" />
-        <circle className="mbl-geo-pulse" cx="47" cy="61" r="8" fill="#15b881" />
-        <rect x="94" y="54" width="32" height="10" rx="5" fill="currentColor" opacity="0.5" />
-        <rect x="94" y="70" width="20" height="10" rx="5" fill="currentColor" opacity="0.8" />
+        <circle className="mbl-geo-pulse" cx="47" cy="61" r="8" fill="#5eead4" />
+        <rect x="94" y="54" width="32" height="10" rx="5" fill="#f8fafc" opacity="0.65" />
+        <rect x="94" y="70" width="20" height="10" rx="5" fill="#f8fafc" opacity="0.9" />
       </svg>
     ),
   },
@@ -458,15 +459,15 @@ const LEGAL_TILES = [
     id: 'register',
     title: 'Crear Cuenta Gratis',
     desc: 'Activa tus 15 días de prueba en menos de un minuto y empieza a ordenar tu dinero hoy mismo.',
-    bg: '#ffffff',
-    ink: '#11223b',
-    geoColor: '#15b881',
+    bg: '#f4d8a8',
+    ink: '#1a2433',
+    geoColor: '#0f766e',
     // 3 cajas/barras ascendentes originales
     geo: (
       <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <rect className="mbl-geo-bar" x="14" y="48" width="26" height="36" rx="8" fill="#11223b" style={{ animationDelay: '0s' }} />
+        <rect className="mbl-geo-bar" x="14" y="48" width="26" height="36" rx="8" fill="#1a2433" style={{ animationDelay: '0s' }} />
         <rect className="mbl-geo-bar" x="50" y="30" width="26" height="54" rx="8" fill="currentColor" style={{ animationDelay: '0.35s' }} />
-        <rect className="mbl-geo-bar" x="86" y="12" width="26" height="72" rx="8" fill="#0d7a56" style={{ animationDelay: '0.7s' }} />
+        <rect className="mbl-geo-bar" x="86" y="12" width="26" height="72" rx="8" fill="#10966c" style={{ animationDelay: '0.7s' }} />
       </svg>
     ),
   },
@@ -474,15 +475,15 @@ const LEGAL_TILES = [
     id: 'login',
     title: 'Iniciar Sesión',
     desc: 'Entra con tu correo, usuario, teléfono o Google desde el celular o el computador.',
-    bg: '#162945',
-    ink: '#ffffff',
-    geoColor: '#6ee7b7',
+    bg: '#b9e3cf',
+    ink: '#0f2933',
+    geoColor: '#155e75',
     // Portal orbital original con flecha de acceso
     geo: (
       <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <circle cx="48" cy="48" r="32" stroke="currentColor" strokeWidth="8" opacity="0.35" />
+        <circle cx="48" cy="48" r="32" stroke="currentColor" strokeWidth="8" opacity="0.32" />
         <circle className="mbl-geo-pulse" cx="48" cy="48" r="18" fill="currentColor" />
-        <path d="M78 48 H122 M106 32 L122 48 L106 64" stroke="#ffffff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M78 48 H122 M106 32 L122 48 L106 64" stroke="#0f2933" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -490,17 +491,17 @@ const LEGAL_TILES = [
     id: 'contact',
     title: 'Ayuda y Contacto',
     desc: 'Si tienes dudas o quieres contarnos una idea, escríbenos a mybalanceservices@gmail.com.',
-    bg: '#b9f5dc',
-    ink: '#11223b',
-    geoColor: '#11223b',
+    bg: '#f5bfa8',
+    ink: '#1a2232',
+    geoColor: '#115e59',
     // Burbujas conectadas originales
     geo: (
       <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <rect x="12" y="14" width="76" height="40" rx="20" fill="currentColor" />
-        <circle cx="34" cy="34" r="5" fill="#b9f5dc" />
-        <circle cx="50" cy="34" r="5" fill="#b9f5dc" />
-        <circle cx="66" cy="34" r="5" fill="#b9f5dc" />
-        <rect className="mbl-geo-pulse" x="56" y="48" width="70" height="32" rx="16" fill="#15b881" />
+        <rect x="12" y="14" width="76" height="40" rx="20" fill="#1a2232" />
+        <circle cx="34" cy="34" r="5" fill="#f5bfa8" />
+        <circle cx="50" cy="34" r="5" fill="#f5bfa8" />
+        <circle cx="66" cy="34" r="5" fill="#f5bfa8" />
+        <rect className="mbl-geo-pulse" x="56" y="48" width="70" height="32" rx="16" fill="currentColor" />
       </svg>
     ),
   },
@@ -588,7 +589,7 @@ export default function LandingLoopsiiSections({
 
       // 3. Sección Final: Entrada 3D exacta por filas sin estancarse (clearProps: 'transform')
       const tiles = legalTilesRef.current.filter(Boolean)
-      const rowSize = window.innerWidth <= 600 ? 1 : window.innerWidth <= 1080 ? 2 : 3
+      const rowSize = window.innerWidth <= 760 ? 1 : 2
       for (let i = 0; i < tiles.length; i += rowSize) {
         const row = tiles.slice(i, i + rowSize)
         gsap.fromTo(
@@ -639,8 +640,22 @@ export default function LandingLoopsiiSections({
 
   return (
     <div ref={rootRef} className="mbl-loopsii-wrap">
-      {/* SECCIÓN 4 · HERRAMIENTAS (Tarjetas Apiladas 3D sobre Azul Marino con decoraciones flotantes) */}
+      {/* SECCIÓN 4 · HERRAMIENTAS (Tarjetas Apiladas 3D sobre Azul Marino con partículas y decoraciones) */}
       <section id="funciones" className="mbl-lstack">
+        <div className="mbl-lstack__particles" aria-hidden="true">
+          <Particles
+            particleColors={['#6ee7b7', '#15b881', '#ffffff']}
+            particleCount={220}
+            particleSpread={10}
+            speed={0.12}
+            particleBaseSize={100}
+            glow={0.55}
+            twinkle={0.35}
+            moveParticlesOnHover
+            hoverEffect="parallax"
+          />
+        </div>
+
         <div className="mbl-lstack__decor" aria-hidden="true">
           <FloatingDecor className="mbl-closing-icon--percent" src={percentImage} opacity={0.55} />
           <FloatingDecor className="mbl-closing-icon--bars" src={barsImage} opacity={0.5} />
@@ -750,7 +765,7 @@ export default function LandingLoopsiiSections({
 
       {/* CIERRE FINAL · CONFIANZA, POLÍTICAS Y ACCESO (Menta Luminoso + Ilustraciones Originales) */}
       <footer id="legal" className="mbl-llegal">
-        <div className="mbl-lcontainer">
+        <div className="mbl-llegal__inner">
           <div className="mbl-llegal__top">
             <div className="mbl-lkicker mbl-lkicker--navy">● Confianza y acceso</div>
             <h2 className="mbl-llegal__headline">Todo claro, seguro y listo para tu negocio.</h2>

@@ -1,59 +1,64 @@
 /* ==========================================================================
-   MY BALANCE — SECCIONES 4, 5 Y CIERRE LEGAL (Identidad Visual My Balance)
-   Paleta oficial: Negro #0b0d09 · Marino #11223b · Esmeralda #15b881 · Menta #e6fff5
+   MY BALANCE — SECCIONES 4, 5 Y CIERRE DE CONFIANZA
+   Identidad oficial: Marino #11223b · Esmeralda #15b881 · Menta #e6fff5 · Blanco #ffffff
    ========================================================================== */
 
 .mbl-loopsii-wrap {
   width: 100%;
-  background: #0b0d09;
-  color: #f8fafc;
+  background: #11223b;
+  color: #11223b;
   position: relative;
   z-index: 2;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
 }
 
 .mbl-lcontainer {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1380px;
   margin: 0 auto;
   padding: 0 clamp(18px, 4vw, 48px);
+  position: relative;
+  z-index: 2;
 }
 
-.mbl-leyebrow {
+.mbl-lkicker {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
-.mbl-leyebrow--dark {
-  background: rgba(21, 184, 129, 0.14);
-  color: #34d399;
-  border: 1px solid rgba(21, 184, 129, 0.32);
+.mbl-lkicker--light {
+  color: #6ee7b7;
 }
 
-.mbl-leyebrow--light {
-  background: rgba(17, 34, 59, 0.07);
+.mbl-lkicker--navy {
   color: #11223b;
-  border: 1px solid rgba(17, 34, 59, 0.14);
 }
 
 /* --------------------------------------------------------------------------
-   SECCIÓN 4 · TARJETAS APILADAS 3D (Fondo Oscuro Corporativo + Esmeralda/Marino)
+   SECCIÓN 4 · HERRAMIENTAS (Tarjetas Apiladas 3D sobre Azul Marino #11223b)
    -------------------------------------------------------------------------- */
 .mbl-lstack {
   position: relative;
   background:
-    radial-gradient(60% 40% at 50% 0%, rgba(21, 184, 129, 0.14) 0%, transparent 70%),
-    #0b0d09;
-  padding: clamp(78px, 8vw, 124px) 0 clamp(92px, 9vw, 138px);
+    radial-gradient(55% 36% at 50% 0%, rgba(21, 184, 129, 0.22) 0%, transparent 72%),
+    linear-gradient(180deg, #11223b 0%, #152b4a 100%);
+  padding: clamp(78px, 8vw, 124px) 0 clamp(94px, 9vw, 138px);
   border-top-left-radius: 36px;
   border-top-right-radius: 36px;
+  overflow: clip;
+}
+
+.mbl-lstack__decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .mbl-lstack__head {
@@ -64,17 +69,16 @@
 
 .mbl-lstack__title {
   margin: 0;
-  font-family: 'Syne', -apple-system, sans-serif;
-  font-size: clamp(30px, 4.4vw, 56px);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: 900;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
   color: #ffffff;
 }
 
 .mbl-lstack__cards {
   position: relative;
-  max-width: 1120px;
+  max-width: 1140px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -94,8 +98,8 @@
   transform-origin: center top;
   backface-visibility: hidden;
   will-change: transform;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 28px 60px -24px rgba(7, 17, 32, 0.45);
 }
 
 .mbl-lstack__card--last {
@@ -107,7 +111,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: #0b0d09;
+  background: #0b1628;
   opacity: 0;
   pointer-events: none;
   z-index: 6;
@@ -125,18 +129,12 @@
 }
 
 .mbl-lstack__num {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #e6fff5;
-  color: #0d7a56;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  display: inline-block;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.06em;
-  margin-bottom: 16px;
+  color: #0d7a56;
+  margin-bottom: 12px;
 }
 
 .mbl-lstack__card-title {
@@ -150,7 +148,7 @@
 
 .mbl-lstack__card-desc {
   margin: 0 0 22px;
-  font-size: 14.8px;
+  font-size: 15px;
   line-height: 1.55;
   color: #475569;
   font-weight: 500;
@@ -168,7 +166,7 @@
   gap: 10px;
   padding: 10px 0;
   border-top: 1px solid #e6eee9;
-  font-size: 13.5px;
+  font-size: 13.8px;
   font-weight: 650;
   color: #11223b;
 }
@@ -209,7 +207,7 @@
   color: #11223b;
 }
 
-/* Mini-UIs estilo My Balance */
+/* Mini-UIs */
 .mbl-mini-head {
   display: flex;
   align-items: center;
@@ -317,7 +315,6 @@
   border-radius: 999px;
 }
 
-/* Tarjeta 3D volteable del Catálogo QR */
 .mbl-mini-flip-wrap {
   perspective: 900px;
   width: 100%;
@@ -362,15 +359,15 @@
 }
 
 /* --------------------------------------------------------------------------
-   SECCIÓN 5 · RUEDA / ARCO CIRCULAR (Superficie Menta My Balance + Dial Esmeralda)
+   SECCIÓN 5 · PLANES (Rueda Circular Grande + Un Solo Anillo Dinámico)
    -------------------------------------------------------------------------- */
 .mbl-ldial {
   position: relative;
-  height: 360vh;
-  background-color: #e6fff5;
+  height: 370vh;
+  background-color: #f7fcf9;
   background-image:
-    linear-gradient(to right, rgba(21, 184, 129, 0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(21, 184, 129, 0.12) 1px, transparent 1px);
+    linear-gradient(to right, rgba(21, 184, 129, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(21, 184, 129, 0.1) 1px, transparent 1px);
   background-size: 36px 36px;
   border-top-left-radius: 36px;
   border-top-right-radius: 36px;
@@ -384,7 +381,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding-top: clamp(72px, 8vh, 102px);
+  padding-top: clamp(64px, 7vh, 92px);
 }
 
 .mbl-ldial__head {
@@ -398,31 +395,31 @@
 
 .mbl-ldial__title {
   margin: 0;
-  font-family: 'Syne', -apple-system, sans-serif;
-  font-size: clamp(28px, 4vw, 50px);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
+  font-size: clamp(30px, 4.4vw, 54px);
+  font-weight: 900;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
   color: #11223b;
 }
 
 .mbl-ldial__stage {
-  --dial-pivot: 1080px;
-  --dial-step: 38;
+  --dial-pivot: 1420px;
+  --dial-step: 34;
   --dial-wheel: 0;
   position: relative;
   flex: 1;
   width: 100%;
-  margin-top: clamp(22px, 3.6vh, 42px);
+  margin-top: clamp(18px, 3vh, 36px);
 }
 
+/* Un solo anillo gigante de rayitas (2400px de diámetro) */
 .mbl-ldial__ring {
   position: absolute;
   left: 50%;
-  top: calc(var(--dial-pivot) - 900px);
-  width: 1800px;
-  height: 1800px;
-  margin-left: -900px;
+  top: calc(var(--dial-pivot) - 1200px);
+  width: 2400px;
+  height: 2400px;
+  margin-left: -1200px;
   pointer-events: none;
   z-index: 1;
 }
@@ -445,21 +442,21 @@
 .mbl-ldial__card {
   position: absolute;
   left: 50%;
-  top: 20px;
-  width: clamp(276px, 24vw, 338px);
-  margin-left: calc(clamp(276px, 24vw, 338px) / -2);
-  border-radius: 26px;
+  top: 16px;
+  width: clamp(340px, 30vw, 430px);
+  margin-left: calc(clamp(340px, 30vw, 430px) / -2);
+  border-radius: 28px;
   background: #ffffff;
   overflow: hidden;
-  transform-origin: 50% calc(var(--dial-pivot) - 20px);
+  transform-origin: 50% calc(var(--dial-pivot) - 16px);
   transform: rotate(calc(var(--i) * var(--dial-step) * 1deg));
   border: 1px solid rgba(17, 34, 59, 0.1);
-  box-shadow: 0 24px 48px -20px rgba(17, 34, 59, 0.22);
+  box-shadow: 0 24px 52px -20px rgba(17, 34, 59, 0.2);
 }
 
 .mbl-ldial__card-top {
   position: relative;
-  height: 178px;
+  height: 204px;
   background: var(--dial-color, linear-gradient(135deg, #11223b 0%, #15b881 100%));
   overflow: hidden;
   display: flex;
@@ -468,56 +465,25 @@
 }
 
 .mbl-ldial__bignum {
-  font-family: 'Syne', -apple-system, sans-serif;
-  font-size: 160px;
-  font-weight: 800;
-  line-height: 0.8;
-  letter-spacing: -0.05em;
-  color: rgba(255, 255, 255, 0.94);
-  user-select: none;
-  transform: translateY(12px);
-}
-
-.mbl-ldial__tag {
-  position: absolute;
-  left: 16px;
-  top: 16px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffffff;
-  backdrop-filter: blur(8px);
-}
-
-.mbl-ldial__badge {
-  position: absolute;
-  right: 16px;
-  bottom: 18px;
-  background: #ffffff;
-  color: #11223b;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 196px;
   font-weight: 900;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  line-height: 0.78;
+  letter-spacing: -0.06em;
+  color: rgba(255, 255, 255, 0.95);
+  user-select: none;
+  transform: translateY(14px);
 }
 
 .mbl-ldial__card-body {
-  padding: 18px 20px 20px;
+  padding: 22px 24px 24px;
   background: #ffffff;
 }
 
 .mbl-ldial__card-title {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 10px;
+  font-size: 21px;
   font-weight: 900;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: #11223b;
 }
 
@@ -530,11 +496,11 @@
 .mbl-ldial__list li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px 0;
+  gap: 9px;
+  padding: 9px 0;
   border-top: 1px solid #e6eee9;
-  font-size: 12.8px;
-  line-height: 1.42;
+  font-size: 13.8px;
+  line-height: 1.45;
   font-weight: 600;
   color: #334155;
 }
@@ -549,22 +515,22 @@
   height: 6px;
   border-radius: 2px;
   background: #15b881;
-  margin-top: 6px;
+  margin-top: 7px;
   flex-shrink: 0;
 }
 
 .mbl-ldial__cta {
   width: 100%;
-  margin-top: 12px;
-  padding: 10px 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
   border-radius: 999px;
   border: none;
   background: #11223b;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.16s ease;
+  transition: background 0.2s ease;
 }
 
 .mbl-ldial__cta:hover {
@@ -572,15 +538,14 @@
 }
 
 /* --------------------------------------------------------------------------
-   CIERRE FINAL & LEGALES (Fondo Oscuro My Balance + Tarjetas Geométricas)
+   CIERRE FINAL & CONFIANZA (Fondo Menta Luminoso #e6fff5 + Tarjetas Grandes)
    -------------------------------------------------------------------------- */
 .mbl-llegal {
   position: relative;
-  background:
-    radial-gradient(50% 45% at 85% 100%, rgba(21, 184, 129, 0.16) 0%, transparent 70%),
-    #0b0d09;
-  padding: clamp(76px, 8vw, 118px) 0 clamp(56px, 6vw, 88px);
-  border-top: 1px solid rgba(21, 184, 129, 0.2);
+  background: linear-gradient(180deg, #e6fff5 0%, #d8faec 100%);
+  padding: clamp(78px, 8vw, 118px) 0 clamp(64px, 7vw, 96px);
+  border-top: 1px solid rgba(17, 34, 59, 0.08);
+  overflow: clip;
 }
 
 .mbl-llegal__top {
@@ -589,19 +554,18 @@
 
 .mbl-llegal__headline {
   margin: 0;
-  font-family: 'Syne', -apple-system, sans-serif;
-  font-size: clamp(30px, 4.2vw, 54px);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  color: #ffffff;
-  max-width: 720px;
+  font-size: clamp(30px, 4.4vw, 54px);
+  font-weight: 900;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  color: #11223b;
+  max-width: 740px;
 }
 
 .mbl-llegal__layout {
   display: grid;
-  grid-template-columns: minmax(230px, 0.44fr) minmax(0, 1fr);
-  gap: clamp(28px, 4vw, 60px);
+  grid-template-columns: minmax(210px, 0.34fr) minmax(0, 1fr);
+  gap: clamp(24px, 3.6vw, 48px);
   align-items: start;
 }
 
@@ -610,48 +574,35 @@
   top: 110px;
 }
 
-.mbl-llegal__pill {
-  display: inline-block;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(21, 184, 129, 0.45);
-  background: rgba(21, 184, 129, 0.12);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #6ee7b7;
-}
-
 .mbl-llegal__sub {
-  margin: 14px 0 22px;
-  font-size: clamp(19px, 2vw, 25px);
-  font-weight: 700;
-  line-height: 1.28;
+  margin: 0 0 22px;
+  font-size: clamp(19px, 1.9vw, 24px);
+  font-weight: 800;
+  line-height: 1.25;
   letter-spacing: -0.02em;
-  color: #e2e8f0;
+  color: #11223b;
 }
 
 .mbl-llegal__cta {
-  padding: 12px 24px;
+  padding: 13px 24px;
   border-radius: 999px;
   border: none;
-  background: #15b881;
-  color: #0b0d09;
+  background: #11223b;
+  color: #ffffff;
   font-size: 13.5px;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.16s ease;
+  transition: background 0.2s ease;
 }
 
 .mbl-llegal__cta:hover {
-  background: #34d399;
+  background: #15b881;
 }
 
 .mbl-llegal__copy {
   margin-top: 26px;
   font-size: 12.5px;
-  color: #94a3b8;
+  color: #456054;
   font-weight: 600;
   line-height: 1.65;
 }
@@ -659,119 +610,116 @@
 .mbl-llegal__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  perspective: 1000px;
+  gap: 18px;
+  perspective: 750px;
 }
 
+/* Tarjeta exterior firme (sin transition: transform para no chocar con GSAP) */
 .mbl-llegal__tile {
   position: relative;
   aspect-ratio: 1 / 1;
-  border-radius: 22px;
-  padding: 22px;
-  background: var(--tile-bg, #15b881);
-  color: var(--tile-ink, #0b0d09);
-  border: 1px solid var(--tile-border, rgba(255, 255, 255, 0.1));
+  min-height: 290px;
+  border-radius: 24px;
+  padding: 24px;
+  background: var(--tile-bg, #ffffff);
+  color: var(--tile-ink, #11223b);
+  border: 1px solid rgba(17, 34, 59, 0.08);
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 14px;
   overflow: hidden;
-  transform-origin: top center;
+  transform-origin: 50% 0%;
   backface-visibility: hidden;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease;
 }
 
-.mbl-llegal__tile:hover {
-  transform: translateY(-4px);
-  border-color: #15b881;
-}
-
-.mbl-llegal__tile-title {
-  font-size: clamp(17px, 1.5vw, 21px);
-  font-weight: 850;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  color: var(--tile-ink, #0b0d09);
+.mbl-llegal__tile-head {
   position: relative;
   z-index: 2;
 }
 
-.mbl-llegal__swap {
-  position: relative;
-  display: grid;
-  align-items: end;
-  min-height: 104px;
-}
-
-.mbl-llegal__icon,
-.mbl-llegal__desc {
-  grid-area: 1 / 1;
-  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mbl-llegal__icon {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-.mbl-llegal__icon svg {
-  width: 100%;
-  max-width: 128px;
-  height: 78px;
+.mbl-llegal__tile-title {
   display: block;
+  font-size: clamp(20px, 1.8vw, 25px);
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  color: var(--tile-ink, #11223b);
+}
+
+.mbl-llegal__desc-mask {
+  overflow: hidden;
+  margin-top: 10px;
 }
 
 .mbl-llegal__desc {
-  opacity: 0;
-  transform: translateY(14px);
   font-size: 13.5px;
   line-height: 1.45;
   font-weight: 600;
-  color: var(--tile-ink, #0b0d09);
-}
-
-.mbl-llegal__tile:hover .mbl-llegal__icon,
-.mbl-llegal__tile:focus-visible .mbl-llegal__icon {
+  color: var(--tile-ink, #11223b);
   opacity: 0;
-  transform: translateY(-10px) scale(0.92);
+  transform: translateY(105%);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
 }
 
 .mbl-llegal__tile:hover .mbl-llegal__desc,
 .mbl-llegal__tile:focus-visible .mbl-llegal__desc {
-  opacity: 1;
-  transform: translateY(0);
+  opacity: 0.9;
+  transform: translateY(0%);
 }
 
-@keyframes mblSpinSlow {
-  to {
-    transform: rotate(360deg);
-  }
+.mbl-llegal__icon {
+  margin-top: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  pointer-events: none;
 }
 
-.mbl-geo-spin {
+.mbl-llegal__icon svg {
+  width: 100%;
+  max-width: 170px;
+  height: 92px;
+  display: block;
+}
+
+/* Animaciones originales suaves en los SVG de My Balance */
+@keyframes mblBalanceTilt {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes mblPulseSoft {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.78; }
+}
+
+@keyframes mblBarWave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.76); }
+}
+
+.mbl-geo-balance {
+  transform-origin: 60px 26px;
+  animation: mblBalanceTilt 4.2s ease-in-out infinite;
+}
+
+.mbl-geo-pulse {
   transform-origin: center;
-  animation: mblSpinSlow 16s linear infinite;
+  animation: mblPulseSoft 3.6s ease-in-out infinite;
+}
+
+.mbl-geo-bar {
+  transform-origin: bottom;
+  animation: mblBarWave 2.8s ease-in-out infinite;
 }
 
 /* --------------------------------------------------------------------------
    RESPONSIVE (Tablet y Celular)
    -------------------------------------------------------------------------- */
-@media (max-width: 960px) {
-  .mbl-lstack__card {
-    grid-template-columns: 1fr;
-    min-height: auto;
-    border-radius: 26px;
-    top: calc(74px + var(--i, 0) * 14px);
-  }
-
-  .mbl-lstack__stage {
-    min-height: 240px;
-  }
-
+@media (max-width: 1080px) {
   .mbl-llegal__layout {
     grid-template-columns: 1fr;
   }
@@ -786,27 +734,40 @@
   }
 }
 
+@media (max-width: 960px) {
+  .mbl-lstack__card {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    border-radius: 26px;
+    top: calc(74px + var(--i, 0) * 14px);
+  }
+
+  .mbl-lstack__stage {
+    min-height: 240px;
+  }
+}
+
 @media (max-width: 600px) {
   .mbl-ldial {
-    height: 300vh;
+    height: 310vh;
   }
 
   .mbl-ldial__stage {
-    --dial-pivot: 920px;
-    --dial-step: 44;
+    --dial-pivot: 1060px;
+    --dial-step: 42;
   }
 
   .mbl-ldial__card {
-    width: min(84vw, 300px);
-    margin-left: calc(min(84vw, 300px) / -2);
+    width: min(88vw, 330px);
+    margin-left: calc(min(88vw, 330px) / -2);
   }
 
   .mbl-ldial__card-top {
-    height: 146px;
+    height: 158px;
   }
 
   .mbl-ldial__bignum {
-    font-size: 120px;
+    font-size: 136px;
   }
 
   .mbl-mini-boxes {
@@ -819,6 +780,6 @@
 
   .mbl-llegal__tile {
     aspect-ratio: auto;
-    min-height: 182px;
+    min-height: 215px;
   }
 }

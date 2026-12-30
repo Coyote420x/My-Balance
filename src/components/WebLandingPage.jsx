@@ -932,11 +932,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 }}
               />
               {[
-                { href: '#strikes', label: 'Problemas' },
-                { href: '#como-funciona', label: 'Cómo funciona' },
-                { href: '#funciones', label: 'Funciones' },
+                { href: '#strikes', label: 'Tu día a día' },
+                { href: '#como-funciona', label: 'Vista previa' },
+                { href: '#funciones', label: 'Herramientas' },
                 { href: '#planes', label: 'Planes' },
-                { href: '#legal', label: 'Legal' },
+                { href: '#legal', label: 'Confianza' },
               ].map((link) => (
                 <a
                   key={link.href}

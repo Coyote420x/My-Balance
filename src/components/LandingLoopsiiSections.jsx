@@ -55,6 +55,15 @@ const SIM_ITEMS = [
 
 function MiniBoxesPreview() {
   const [selected, setSelected] = useState('bolso')
+  useEffect(() => {
+    const id = setInterval(() => {
+      setSelected((prev) => {
+        const idx = SIM_ITEMS.findIndex((i) => i.id === prev)
+        return SIM_ITEMS[(idx + 1) % SIM_ITEMS.length].id
+      })
+    }, 2800)
+    return () => clearInterval(id)
+  }, [])
   const cur = SIM_ITEMS.find((i) => i.id === selected) || SIM_ITEMS[0]
   return (
     <div className="mbl-lstack__stage">
@@ -105,6 +114,12 @@ function MiniBoxesPreview() {
 
 function MiniModesPreview() {
   const [mode, setMode] = useState('create')
+  useEffect(() => {
+    const id = setInterval(() => {
+      setMode((prev) => (prev === 'create' ? 'resell' : 'create'))
+    }, 3200)
+    return () => clearInterval(id)
+  }, [])
   return (
     <div className="mbl-lstack__stage">
       <div>
@@ -150,6 +165,18 @@ function MiniModesPreview() {
 }
 
 function MiniGanttPreview() {
+  const [activeIdx, setActiveIdx] = useState(0)
+  const rows = [
+    { title: 'Sara · Bolso Aurora', tag: 'Urgente', left: '6%', width: '42%', color: '#15b881' },
+    { title: 'Valentina · Strap Luna', tag: 'En turno', left: '34%', width: '36%', color: '#0ea5e9' },
+    { title: 'Lucía · Pedido x3', tag: 'Siguiente', left: '58%', width: '36%', color: '#f59e0b' },
+  ]
+  useEffect(() => {
+    const id = setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % rows.length)
+    }, 2400)
+    return () => clearInterval(id)
+  }, [])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
@@ -160,18 +187,31 @@ function MiniGanttPreview() {
       </div>
 
       <div className="mbl-mini-gantt">
-        {[
-          { title: 'Sara · Bolso Aurora', tag: 'Urgente', left: '6%', width: '42%', color: '#15b881' },
-          { title: 'Valentina · Strap Luna', tag: 'En turno', left: '34%', width: '36%', color: '#0ea5e9' },
-          { title: 'Lucía · Pedido x3', tag: 'Siguiente', left: '58%', width: '36%', color: '#f59e0b' },
-        ].map((row) => (
-          <div key={row.title} className="mbl-mini-gantt-row">
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700 }}>
+        {rows.map((row, idx) => (
+          <div
+            key={row.title}
+            className="mbl-mini-gantt-row"
+            style={{
+              opacity: activeIdx === idx ? 1 : 0.62,
+              transform: activeIdx === idx ? 'translateX(4px)' : 'translateX(0)',
+              transition: 'opacity 0.4s ease, transform 0.4s ease',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700 }}>
               <span>{row.title}</span>
-              <span style={{ color: '#64748b', fontSize: 11 }}>{row.tag}</span>
+              <span style={{ color: activeIdx === idx ? '#0d7a56' : '#64748b', fontSize: 11 }}>{row.tag}</span>
             </div>
             <div className="mbl-mini-gantt-track">
-              <span className="mbl-mini-gantt-bar" style={{ left: row.left, width: row.width, background: row.color }} />
+              <span
+                className="mbl-mini-gantt-bar"
+                style={{
+                  left: row.left,
+                  width: row.width,
+                  background: row.color,
+                  filter: activeIdx === idx ? 'brightness(1.06)' : 'none',
+                  transition: 'filter 0.4s ease',
+                }}
+              />
             </div>
           </div>
         ))}
@@ -186,6 +226,12 @@ function MiniGanttPreview() {
 
 function MiniCatalogPreview() {
   const [flipped, setFlipped] = useState(false)
+  useEffect(() => {
+    const id = setInterval(() => {
+      setFlipped((f) => !f)
+    }, 3400)
+    return () => clearInterval(id)
+  }, [])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
@@ -226,6 +272,15 @@ function MiniCatalogPreview() {
 function MiniSecurityPreview() {
   const [accent, setAccent] = useState('#15b881')
   const swatches = ['#15b881', '#c53364', '#2563ab', '#d97706']
+  useEffect(() => {
+    const id = setInterval(() => {
+      setAccent((prev) => {
+        const idx = swatches.indexOf(prev)
+        return swatches[(idx + 1) % swatches.length]
+      })
+    }, 2600)
+    return () => clearInterval(id)
+  }, [])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
@@ -404,16 +459,19 @@ const LEGAL_TILES = [
     id: 'privacy',
     title: 'Política de Privacidad',
     desc: 'Conoce qué datos guardamos para que tu cuenta funcione y cómo puedes exportarlos o borrarlos cuando quieras.',
-    bg: '#cbeaf7',
-    ink: '#10243e',
-    geoColor: '#0d9488',
-    // Escudo original con ondas concéntricas
+    bg: '#ffffff',
+    ink: '#11223b',
+    geoColor: '#15b881',
+    // Escudo multicapa con verificación y anillos de protección
     geo: (
-      <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <path className="mbl-geo-pulse" d="M44 10 L76 22 V46 C76 66 61 78 44 84 C27 78 12 66 12 46 V22 Z" fill="currentColor" />
-        <path d="M44 24 L64 31 V46 C64 58 55 66 44 70 C33 66 24 58 24 46 V31 Z" fill="#cbeaf7" opacity="0.45" />
-        <circle cx="96" cy="48" r="14" stroke="#10243e" strokeWidth="6" />
-        <circle cx="122" cy="48" r="7" fill="#10243e" />
+      <svg viewBox="0 0 150 96" fill="none" aria-hidden="true">
+        <circle className="mbl-geo-pulse" cx="48" cy="48" r="38" stroke="#15b881" strokeWidth="2.5" strokeDasharray="6 6" opacity="0.5" />
+        <path d="M48 12 L78 23 V46 C78 65 64 77 48 84 C32 77 18 65 18 46 V23 Z" fill="#15b881" />
+        <path d="M48 20 L70 28 V46 C70 60 60 69 48 75 C36 69 26 60 26 46 V28 Z" fill="#11223b" opacity="0.14" />
+        <path d="M36 47 L44.5 55.5 L61 38" stroke="#ffffff" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="94" y="34" width="42" height="7" rx="3.5" fill="#11223b" opacity="0.18" />
+        <rect x="94" y="48" width="30" height="7" rx="3.5" fill="#15b881" opacity="0.65" />
+        <rect x="94" y="62" width="22" height="7" rx="3.5" fill="#11223b" opacity="0.12" />
       </svg>
     ),
   },
@@ -421,18 +479,21 @@ const LEGAL_TILES = [
     id: 'terms',
     title: 'Términos de Uso',
     desc: 'Reglas claras sobre la prueba de 15 días, el Plan Pro de 30 días y el cuidado de tus copias de respaldo.',
-    bg: '#152c46',
-    ink: '#f8fafc',
-    geoColor: '#5eead4',
-    // Balanza original de My Balance en equilibrio suave
+    bg: '#11223b',
+    ink: '#ffffff',
+    geoColor: '#34d399',
+    // Balanza de precisión con platillos en equilibrio
     geo: (
-      <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <rect x="56" y="24" width="8" height="54" rx="4" fill="#f8fafc" opacity="0.9" />
-        <rect x="34" y="74" width="52" height="8" rx="4" fill="#f8fafc" opacity="0.9" />
+      <svg viewBox="0 0 150 96" fill="none" aria-hidden="true">
+        <rect x="71" y="20" width="8" height="58" rx="4" fill="#ffffff" opacity="0.92" />
+        <rect x="44" y="74" width="62" height="8" rx="4" fill="#ffffff" opacity="0.92" />
+        <circle cx="75" cy="22" r="7" fill="#34d399" />
         <g className="mbl-geo-balance">
-          <rect x="18" y="22" width="84" height="8" rx="4" fill="currentColor" />
-          <circle cx="24" cy="46" r="14" fill="currentColor" />
-          <circle cx="96" cy="46" r="14" fill="#f8fafc" />
+          <rect x="20" y="19" width="110" height="6" rx="3" fill="#34d399" />
+          <path d="M28 25 L16 50 H40 Z" fill="#34d399" opacity="0.28" stroke="#34d399" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M122 25 L110 50 H134 Z" fill="#ffffff" opacity="0.22" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M14 50 Q28 60 42 50" stroke="#34d399" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <path d="M108 50 Q122 60 136 50" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" fill="none" />
         </g>
       </svg>
     ),
@@ -441,17 +502,18 @@ const LEGAL_TILES = [
     id: 'security',
     title: 'Seguridad de tu Cuenta',
     desc: 'Tu clave de 4 números y tu acceso sin internet se guardan protegidos y la app se bloquea sola si la dejas abierta.',
-    bg: '#10966c',
-    ink: '#f8fafc',
-    geoColor: '#0b2239',
-    // Candado geométrico original
+    bg: '#15b881',
+    ink: '#ffffff',
+    geoColor: '#11223b',
+    // Candado arquitectónico con ojo de llave y señal protegida
     geo: (
-      <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <path d="M26 42 V28 C26 16 35 8 47 8 C59 8 68 16 68 28 V42" stroke="#f8fafc" strokeWidth="9" strokeLinecap="round" />
-        <rect x="14" y="38" width="66" height="46" rx="14" fill="currentColor" />
-        <circle className="mbl-geo-pulse" cx="47" cy="61" r="8" fill="#5eead4" />
-        <rect x="94" y="54" width="32" height="10" rx="5" fill="#f8fafc" opacity="0.65" />
-        <rect x="94" y="70" width="20" height="10" rx="5" fill="#f8fafc" opacity="0.9" />
+      <svg viewBox="0 0 150 96" fill="none" aria-hidden="true">
+        <path d="M30 42 V28 C30 16 39 8 51 8 C63 8 72 16 72 28 V42" stroke="#ffffff" strokeWidth="7.5" strokeLinecap="round" />
+        <rect x="18" y="38" width="66" height="48" rx="14" fill="#11223b" />
+        <circle className="mbl-geo-pulse" cx="51" cy="58" r="8" fill="#6ee7b7" />
+        <rect x="47.5" y="61" width="7" height="12" rx="3.5" fill="#6ee7b7" />
+        <path className="mbl-geo-pulse" d="M100 42 C108 42 114 48 114 56 C114 64 108 70 100 70" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" opacity="0.8" />
+        <path className="mbl-geo-pulse" d="M106 31 C120 31 130 42 130 56 C130 70 120 81 106 81" stroke="#11223b" strokeWidth="4.5" strokeLinecap="round" opacity="0.35" />
       </svg>
     ),
   },
@@ -459,15 +521,17 @@ const LEGAL_TILES = [
     id: 'register',
     title: 'Crear Cuenta Gratis',
     desc: 'Activa tus 15 días de prueba en menos de un minuto y empieza a ordenar tu dinero hoy mismo.',
-    bg: '#f4d8a8',
-    ink: '#1a2433',
-    geoColor: '#0f766e',
-    // 3 cajas/barras ascendentes originales
+    bg: '#0d7a56',
+    ink: '#ffffff',
+    geoColor: '#a7f3d0',
+    // Gráfica ascendente con barras y línea de tendencia
     geo: (
-      <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <rect className="mbl-geo-bar" x="14" y="48" width="26" height="36" rx="8" fill="#1a2433" style={{ animationDelay: '0s' }} />
-        <rect className="mbl-geo-bar" x="50" y="30" width="26" height="54" rx="8" fill="currentColor" style={{ animationDelay: '0.35s' }} />
-        <rect className="mbl-geo-bar" x="86" y="12" width="26" height="72" rx="8" fill="#10966c" style={{ animationDelay: '0.7s' }} />
+      <svg viewBox="0 0 150 96" fill="none" aria-hidden="true">
+        <rect className="mbl-geo-bar" x="14" y="54" width="24" height="32" rx="7" fill="#a7f3d0" opacity="0.5" style={{ animationDelay: '0s' }} />
+        <rect className="mbl-geo-bar" x="48" y="38" width="24" height="48" rx="7" fill="#6ee7b7" opacity="0.78" style={{ animationDelay: '0.3s' }} />
+        <rect className="mbl-geo-bar" x="82" y="20" width="24" height="66" rx="7" fill="#ffffff" style={{ animationDelay: '0.6s' }} />
+        <path d="M18 46 L52 30 L86 16 L124 10" stroke="#a7f3d0" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <circle className="mbl-geo-pulse" cx="124" cy="10" r="6" fill="#ffffff" />
       </svg>
     ),
   },
@@ -475,15 +539,16 @@ const LEGAL_TILES = [
     id: 'login',
     title: 'Iniciar Sesión',
     desc: 'Entra con tu correo, usuario, teléfono o Google desde el celular o el computador.',
-    bg: '#b9e3cf',
-    ink: '#0f2933',
-    geoColor: '#155e75',
-    // Portal orbital original con flecha de acceso
+    bg: '#d7faeb',
+    ink: '#11223b',
+    geoColor: '#0d7a56',
+    // Portal orbital con anillos de precisión y flecha de acceso
     geo: (
-      <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <circle cx="48" cy="48" r="32" stroke="currentColor" strokeWidth="8" opacity="0.32" />
-        <circle className="mbl-geo-pulse" cx="48" cy="48" r="18" fill="currentColor" />
-        <path d="M78 48 H122 M106 32 L122 48 L106 64" stroke="#0f2933" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <svg viewBox="0 0 150 96" fill="none" aria-hidden="true">
+        <circle cx="52" cy="48" r="34" stroke="#0d7a56" strokeWidth="3.5" strokeDasharray="8 6" opacity="0.45" />
+        <circle cx="52" cy="48" r="24" stroke="#15b881" strokeWidth="6" opacity="0.7" />
+        <circle className="mbl-geo-pulse" cx="52" cy="48" r="12" fill="#11223b" />
+        <path d="M78 48 H128 M112 32 L128 48 L112 64" stroke="#11223b" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -491,17 +556,19 @@ const LEGAL_TILES = [
     id: 'contact',
     title: 'Ayuda y Contacto',
     desc: 'Si tienes dudas o quieres contarnos una idea, escríbenos a mybalanceservices@gmail.com.',
-    bg: '#f5bfa8',
-    ink: '#1a2232',
-    geoColor: '#115e59',
-    // Burbujas conectadas originales
+    bg: '#183052',
+    ink: '#ffffff',
+    geoColor: '#6ee7b7',
+    // Burbujas de soporte conectadas con pulso suave
     geo: (
-      <svg viewBox="0 0 140 90" fill="none" aria-hidden="true">
-        <rect x="12" y="14" width="76" height="40" rx="20" fill="#1a2232" />
-        <circle cx="34" cy="34" r="5" fill="#f5bfa8" />
-        <circle cx="50" cy="34" r="5" fill="#f5bfa8" />
-        <circle cx="66" cy="34" r="5" fill="#f5bfa8" />
-        <rect className="mbl-geo-pulse" x="56" y="48" width="70" height="32" rx="16" fill="currentColor" />
+      <svg viewBox="0 0 150 96" fill="none" aria-hidden="true">
+        <path d="M18 16 H86 C94 16 100 22 100 30 V48 C100 56 94 62 86 62 H40 L22 76 V62 H18 C10 62 4 56 4 48 V30 C4 22 10 16 18 16 Z" fill="#ffffff" opacity="0.95" />
+        <circle className="mbl-geo-pulse" cx="32" cy="39" r="5" fill="#183052" />
+        <circle className="mbl-geo-pulse" cx="52" cy="39" r="5" fill="#15b881" style={{ animationDelay: '0.25s' }} />
+        <circle className="mbl-geo-pulse" cx="72" cy="39" r="5" fill="#183052" style={{ animationDelay: '0.5s' }} />
+        <path d="M76 48 H128 C136 48 142 54 142 62 V72 C142 80 136 86 128 86 H120 V94 L106 86 H76 C68 86 62 80 62 72 V62 C62 54 68 48 76 48 Z" fill="#15b881" />
+        <rect x="80" y="64" width="44" height="5" rx="2.5" fill="#11223b" opacity="0.4" />
+        <rect x="80" y="74" width="28" height="5" rx="2.5" fill="#ffffff" opacity="0.85" />
       </svg>
     ),
   },
@@ -567,7 +634,7 @@ export default function LandingLoopsiiSections({
       const stageEl = dialStageRef.current
       if (dialEl && stageEl) {
         const isSmall = window.innerWidth <= 600
-        const stepDeg = isSmall ? 42 : 34
+        const stepDeg = isSmall ? 50 : 44
         const maxRot = -(DIAL_CARDS.length - 1) * stepDeg
         const ringColorInterp = gsap.utils.interpolate(DIAL_CARDS.map((c) => c.ringColor))
 
@@ -763,16 +830,13 @@ export default function LandingLoopsiiSections({
         </div>
       </section>
 
-      {/* CIERRE FINAL · CONFIANZA, POLÍTICAS Y ACCESO (Menta Luminoso + Ilustraciones Originales) */}
+      {/* CIERRE FINAL · CONFIANZA, POLÍTICAS Y ACCESO (Menta Luminoso + Bloque Izquierdo Fijo) */}
       <footer id="legal" className="mbl-llegal">
         <div className="mbl-llegal__inner">
-          <div className="mbl-llegal__top">
-            <div className="mbl-lkicker mbl-lkicker--navy">● Confianza y acceso</div>
-            <h2 className="mbl-llegal__headline">Todo claro, seguro y listo para tu negocio.</h2>
-          </div>
-
           <div className="mbl-llegal__layout">
             <aside className="mbl-llegal__aside">
+              <div className="mbl-lkicker mbl-lkicker--navy">● Confianza y acceso</div>
+              <h2 className="mbl-llegal__headline">Todo claro, seguro y listo para tu negocio.</h2>
               <p className="mbl-llegal__sub">
                 Políticas, seguridad y acceso rápido en un solo lugar.
               </p>

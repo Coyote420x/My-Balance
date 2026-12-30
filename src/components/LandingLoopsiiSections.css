@@ -85,21 +85,21 @@
 
 .mbl-lstack__cards {
   position: relative;
-  max-width: 1140px;
+  max-width: 1360px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(28px, 4vw, 48px);
+  gap: clamp(32px, 4.5vw, 56px);
   perspective: 1800px;
 }
 
 .mbl-lstack__card {
   position: sticky;
-  top: calc(92px + var(--i, 0) * 18px);
+  top: calc(78px + var(--i, 0) * 16px);
   display: grid;
   grid-template-columns: 1.02fr 0.98fr;
-  min-height: 446px;
-  border-radius: 32px;
+  min-height: clamp(540px, 68vh, 660px);
+  border-radius: 34px;
   background: #ffffff;
   overflow: hidden;
   transform-origin: center top;
@@ -411,7 +411,7 @@
 
 .mbl-ldial__stage {
   --dial-pivot: 1420px;
-  --dial-step: 34;
+  --dial-step: 44;
   --dial-wheel: 0;
   position: relative;
   flex: 1;
@@ -550,7 +550,7 @@
 .mbl-llegal {
   position: relative;
   background: linear-gradient(180deg, #effcf6 0%, #e4f7ef 100%);
-  padding: clamp(78px, 8vw, 118px) 0 clamp(80px, 8vw, 120px);
+  padding: clamp(56px, 6vw, 88px) 0 clamp(68px, 7vw, 108px);
   border-top: 1px solid rgba(17, 34, 59, 0.08);
   overflow: clip;
 }
@@ -558,46 +558,48 @@
 .mbl-llegal__inner {
   width: 100%;
   max-width: none;
-  padding: 0 clamp(18px, 2.4vw, 36px);
+  padding: 0 clamp(22px, 3vw, 48px);
   position: relative;
   z-index: 2;
 }
 
-.mbl-llegal__top {
-  margin-bottom: clamp(32px, 4vw, 52px);
-  text-align: left;
-}
-
-.mbl-llegal__headline {
-  margin: 0;
-  font-size: clamp(30px, 4.4vw, 54px);
-  font-weight: 900;
-  line-height: 1.03;
-  letter-spacing: -0.035em;
-  color: #11223b;
-  max-width: 720px;
-}
-
 .mbl-llegal__layout {
   display: grid;
-  grid-template-columns: minmax(210px, 310px) minmax(0, 1fr);
-  gap: clamp(22px, 2.8vw, 44px);
+  grid-template-columns: minmax(280px, 37%) minmax(0, 63%);
+  gap: clamp(24px, 3.2vw, 48px);
   align-items: start;
 }
 
 .mbl-llegal__aside {
   position: sticky;
-  top: 110px;
+  top: 0;
+  min-height: min(82vh, 720px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   text-align: left;
+  padding: 24px 0;
+}
+
+.mbl-llegal__headline {
+  margin: 0 0 18px;
+  font-size: clamp(32px, 3.6vw, 52px);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: #11223b;
+  max-width: 520px;
 }
 
 .mbl-llegal__sub {
-  margin: 0 0 22px;
-  font-size: clamp(19px, 1.8vw, 24px);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: #11223b;
+  margin: 0 0 24px;
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: #2f4659;
+  max-width: 390px;
 }
 
 .mbl-llegal__cta {
@@ -617,7 +619,7 @@
 }
 
 .mbl-llegal__copy {
-  margin-top: 26px;
+  margin-top: 28px;
   font-size: 12.5px;
   color: #456054;
   font-weight: 600;
@@ -627,26 +629,26 @@
 .mbl-llegal__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(18px, 2vw, 30px);
+  gap: clamp(16px, 1.8vw, 26px);
   perspective: 900px;
 }
 
 /* Tarjeta exterior firme (sin transition: transform para no chocar con GSAP) */
 .mbl-llegal__tile {
   position: relative;
-  aspect-ratio: 1 / 0.88;
-  min-height: clamp(360px, 40vw, 540px);
-  border-radius: 32px;
-  padding: clamp(28px, 3vw, 44px);
+  aspect-ratio: 1 / 0.92;
+  min-height: clamp(290px, 25vw, 345px);
+  border-radius: 26px;
+  padding: clamp(22px, 2.2vw, 32px);
   background: var(--tile-bg, #ffffff);
   color: var(--tile-ink, #11223b);
-  border: 1px solid rgba(17, 34, 59, 0.06);
+  border: 1px solid rgba(17, 34, 59, 0.08);
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
   overflow: hidden;
   transform-origin: 50% 0%;
   backface-visibility: hidden;
@@ -659,24 +661,24 @@
 
 .mbl-llegal__tile-title {
   display: block;
-  font-size: clamp(25px, 2.5vw, 36px);
+  font-size: clamp(20px, 1.7vw, 26px);
   font-weight: 850;
   letter-spacing: -0.025em;
-  line-height: 1.08;
+  line-height: 1.1;
   color: var(--tile-ink, #11223b);
 }
 
 .mbl-llegal__desc-mask {
   overflow: hidden;
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 .mbl-llegal__desc {
-  font-size: clamp(15px, 1.25vw, 18px);
-  line-height: 1.48;
+  font-size: clamp(13px, 1vw, 15px);
+  line-height: 1.45;
   font-weight: 600;
   color: var(--tile-ink, #11223b);
-  max-width: 440px;
+  max-width: 340px;
   opacity: 0;
   transform: translateY(105%);
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
@@ -698,8 +700,8 @@
 
 .mbl-llegal__icon svg {
   width: 100%;
-  max-width: 240px;
-  height: 132px;
+  max-width: 190px;
+  height: 106px;
   display: block;
 }
 
@@ -745,6 +747,7 @@
   .mbl-llegal__aside {
     position: relative;
     top: 0;
+    min-height: auto;
   }
 
   .mbl-llegal__grid {

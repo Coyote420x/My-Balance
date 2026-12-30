@@ -233,6 +233,26 @@ export default function App() {
     }
   }, [])
 
+  // Auto-bloqueo tras 5 minutos de inactividad cuando el usuario tiene PIN o Huella activo
+  useEffect(() => {
+    if (!session?.user?.id || !appUnlocked) return
+    const cfg = getAppLockConfig(session.user.id)
+    if (!cfg.pinEnabled && !cfg.biometricEnabled) return
+
+    const IDLE_MS = 5 * 60 * 1000
+    let idleTimer = setTimeout(() => setAppUnlocked(false), IDLE_MS)
+    const resetIdle = () => {
+      clearTimeout(idleTimer)
+      idleTimer = setTimeout(() => setAppUnlocked(false), IDLE_MS)
+    }
+    const events = ['pointerdown', 'keydown', 'touchstart', 'scroll']
+    events.forEach((ev) => window.addEventListener(ev, resetIdle, { passive: true }))
+    return () => {
+      clearTimeout(idleTimer)
+      events.forEach((ev) => window.removeEventListener(ev, resetIdle))
+    }
+  }, [session?.user?.id, appUnlocked])
+
   const performSignOut = async () => {
     setOfflineSession(null)
     setSession(null)
@@ -335,6 +355,7 @@ export default function App() {
     return (
       <Suspense fallback={null}>
         <AppLockScreen
+          userId={session.user.id}
           config={lockCfg}
           onUnlock={() => setAppUnlocked(true)}
           onSignOut={() => {
@@ -362,8 +383,8 @@ function ForceResetPasswordStep({ user, onDone, onCancel }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (newPwd.length < 6) {
-      setErr('La contraseña debe tener al menos 6 caracteres.')
+    if (newPwd.length < 8) {
+      setErr('La contraseña debe tener al menos 8 caracteres.')
       return
     }
     if (newPwd !== confirmPwd) {

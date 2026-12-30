@@ -4,6 +4,7 @@ import {
   isBiometricSupported,
   registerBiometricLock,
   saveAppLockConfig,
+  verifyAppLockPin,
   verifyBiometricLock,
 } from '../lib/appLock'
 import { saveOfflineAccount } from '../lib/offlineAuth'
@@ -326,8 +327,9 @@ export default function SettingsView({
         setSavingPwd(false)
         return
       }
-    } else if (lockCfg.pinEnabled && lockCfg.pin) {
-      if (verifyPinInput.trim() !== lockCfg.pin) {
+    } else if (lockCfg.pinEnabled && (lockCfg.pinHash || lockCfg.pin)) {
+      const pinOk = await verifyAppLockPin(user?.id, verifyPinInput.trim(), lockCfg)
+      if (!pinOk) {
         notify('La clave de acceso de 4 dígitos es incorrecta')
         setSavingPwd(false)
         return

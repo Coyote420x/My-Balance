@@ -60,29 +60,77 @@ function buildWelcomeHtml(name) {
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    },
   })
 }
 
+const ALLOWED_ORIGINS = [
+  'https://my-balance-finanzas-y-negocios.pages.dev',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]
+
 export async function onRequestPost(context) {
   const { request, env } = context
+
+  const origin = request.headers.get('Origin') || ''
+  if (origin && !ALLOWED_ORIGINS.includes(origin) && !origin.endsWith('.my-balance-finanzas-y-negocios.pages.dev')) {
+    return jsonResponse({ ok: false, error: 'Forbidden origin' }, 403)
+  }
+
+  const authHeader = request.headers.get('Authorization') || ''
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+  if (!token) {
+    return jsonResponse({ ok: false, error: 'Unauthorized' }, 401)
+  }
 
   if (!env.BREVO_API_KEY) {
     return jsonResponse({ ok: false, error: 'Missing BREVO_API_KEY' }, 500)
   }
 
+  const supabaseUrl = env.VITE_SUPABASE_URL || 'https://ibqneadqyfukaybfkhwi.supabase.co'
+  const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_jyIDbfAdKMg-sLXNIqKvXQ_n8_yDO0H'
+
+  let authUser = null
+  try {
+    const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseAnonKey,
+      },
+    })
+    if (!userRes.ok) {
+      return jsonResponse({ ok: false, error: 'Invalid session token' }, 401)
+    }
+    authUser = await userRes.json()
+  } catch {
+    return jsonResponse({ ok: false, error: 'Auth verification failed' }, 401)
+  }
+
   let body
   try {
-    body = await request.json()
+    const rawText = await request.text()
+    if (rawText.length > 4096) {
+      return jsonResponse({ ok: false, error: 'Payload too large' }, 413)
+    }
+    body = JSON.parse(rawText)
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid JSON body' }, 400)
   }
 
   const email = String(body?.email || '').trim().toLowerCase()
-  const name = String(body?.name || '').trim()
+  const name = String(body?.name || '').trim().slice(0, 80)
+  const verifiedEmail = String(authUser?.email || '').trim().toLowerCase()
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return jsonResponse({ ok: false, error: 'Invalid email address' }, 400)
+  }
+  if (!verifiedEmail || verifiedEmail !== email) {
+    return jsonResponse({ ok: false, error: 'Email mismatch with authenticated user' }, 403)
   }
 
   try {

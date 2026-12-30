@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { fetchPublicCatalog } from '../lib/catalog'
+import { sanitizeHexColor, sanitizeImageUrl } from '../lib/security'
 import { formatCOP } from '../lib/storage'
 import CircularGallery from './CircularGallery'
 
@@ -24,7 +25,7 @@ export default function PublicCatalogView({ slug }) {
     }
   }, [slug])
 
-  const accent = catalog?.theme_color || '#4f46e5'
+  const accent = sanitizeHexColor(catalog?.theme_color, '#15b881')
   const allItems = useMemo(
     () => (Array.isArray(catalog?.items) ? catalog.items : []),
     [catalog]
@@ -65,6 +66,7 @@ export default function PublicCatalogView({ slug }) {
   const galleryItems = useMemo(
     () =>
       displayItems.map((item) => {
+        const safeImageUrl = sanitizeImageUrl(item.imageUrl)
         const hasDiscount = item.discountEnabled && Number(item.discountPrice) > 0
         const finalPrice = hasDiscount ? Number(item.discountPrice) : Number(item.price)
         const waText = encodeURIComponent(
@@ -77,7 +79,7 @@ export default function PublicCatalogView({ slug }) {
             style={{
               width: '100%',
               height: '100%',
-              background: item.imageUrl ? '#0f172a' : `linear-gradient(155deg, #0f172a 0%, #1e1b4b 55%, ${accent} 100%)`,
+              background: safeImageUrl ? '#0f172a' : `linear-gradient(155deg, #0f172a 0%, #1e1b4b 55%, ${accent} 100%)`,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -86,9 +88,9 @@ export default function PublicCatalogView({ slug }) {
               position: 'relative',
             }}
           >
-            {item.imageUrl ? (
+            {safeImageUrl ? (
               <img
-                src={item.imageUrl}
+                src={safeImageUrl}
                 alt={item.name}
                 draggable={false}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }}

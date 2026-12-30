@@ -20,6 +20,21 @@ export async function isUsernameTaken(username) {
 
 export async function checkCredentialsAvailability({ email, phone, username }) {
   const cleanUser = normalizeUsername(username)
+  const cleanEmail = String(email || '').trim().toLowerCase()
+  const cleanPhone = String(phone || '').trim()
+
+  // Preferir RPC segura (cuando RLS cierra SELECT público de usuarios_registrados)
+  try {
+    const { data: rpcMsg, error: rpcErr } = await supabase.rpc('check_credentials_availability', {
+      p_email: cleanEmail || null,
+      p_phone: cleanPhone || null,
+      p_username: cleanUser || null,
+    })
+    if (!rpcErr) return rpcMsg || null
+  } catch {
+    // fallback si la RPC aún no ha sido creada en Supabase
+  }
+
   if (cleanUser) {
     const { data: u } = await supabase
       .from('usuarios_registrados')
@@ -29,20 +44,20 @@ export async function checkCredentialsAvailability({ email, phone, username }) {
     if (u) return 'Ese nombre de usuario ya está en uso. Elige otro.'
   }
 
-  if (phone) {
+  if (cleanPhone) {
     const { data: p } = await supabase
       .from('usuarios_registrados')
       .select('id')
-      .eq('telefono', phone.trim())
+      .eq('telefono', cleanPhone)
       .maybeSingle()
     if (p) return 'Ese número de teléfono ya está registrado en otra cuenta.'
   }
 
-  if (email) {
+  if (cleanEmail) {
     const { data: e } = await supabase
       .from('usuarios_registrados')
       .select('id')
-      .eq('correo', email.trim().toLowerCase())
+      .eq('correo', cleanEmail)
       .maybeSingle()
     if (e) return 'Ese correo electrónico ya está registrado.'
   }
@@ -54,6 +69,17 @@ export async function findEmailByIdentifier(identifier) {
   const raw = String(identifier || '').trim()
   if (!raw) return null
   if (raw.includes('@')) return raw
+
+  // Preferir RPC segura (sin exponer la tabla usuarios_registrados al público)
+  try {
+    const { data: rpcEmail, error: rpcErr } = await supabase.rpc('resolve_login_identifier', {
+      p_identifier: raw,
+    })
+    if (!rpcErr && rpcEmail) return rpcEmail
+    if (!rpcErr && rpcEmail === null) return null
+  } catch {
+    // fallback si la RPC aún no ha sido creada en Supabase
+  }
 
   const cleanUser = normalizeUsername(raw)
   const { data: byUser } = await supabase
@@ -88,9 +114,15 @@ const welcomeTriggeredFor = new Set()
 async function sendWelcomeEmail({ email, name }) {
   if (!email) return
   try {
+    const { data: sessData } = await supabase.auth.getSession()
+    const token = sessData?.session?.access_token
+    if (!token) return
     await fetch('/api/send-welcome', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify({ email, name }),
     })
   } catch {

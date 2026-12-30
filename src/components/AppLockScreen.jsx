@@ -1,15 +1,33 @@
 import gsap from 'gsap'
 import { useEffect, useRef, useState } from 'react'
-import { verifyBiometricLock } from '../lib/appLock'
+import { verifyAppLockPin, verifyBiometricLock } from '../lib/appLock'
 import { vibrateSoft } from '../lib/haptics'
+import {
+  getRateLimitRemainingSeconds,
+  recordFailedAttempt,
+  resetRateLimit,
+} from '../lib/security'
 import ScreenEdgeFlash from './ScreenEdgeFlash'
 
-export default function AppLockScreen({ config, onUnlock, onSignOut }) {
+export default function AppLockScreen({ userId, config, onUnlock, onSignOut }) {
   const [entered, setEntered] = useState('')
   const [error, setError] = useState('')
   const [checkingBio, setCheckingBio] = useState(false)
   const [flashEvent, setFlashEvent] = useState(null)
+  const [lockSeconds, setLockSeconds] = useState(() =>
+    getRateLimitRemainingSeconds(`pin_${userId || 'local'}`)
+  )
   const dotsWrapRef = useRef(null)
+  const rlScope = `pin_${userId || 'local'}`
+
+  useEffect(() => {
+    if (lockSeconds <= 0) return
+    const id = setInterval(() => {
+      const rem = getRateLimitRemainingSeconds(rlScope)
+      setLockSeconds(rem)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [lockSeconds, rlScope])
 
   const handleBiometric = async () => {
     if (!config.biometricEnabled || !config.credentialId || checkingBio) return
@@ -33,19 +51,22 @@ export default function AppLockScreen({ config, onUnlock, onSignOut }) {
     }
   }, [])
 
-  const pressDigit = (d) => {
+  const pressDigit = async (d) => {
+    if (lockSeconds > 0) return
     vibrateSoft(6)
     setError('')
     if (entered.length >= 4) return
     const next = entered + d
     setEntered(next)
     if (next.length === 4) {
-      if (next === config.pin) {
+      const ok = await verifyAppLockPin(userId, next, config)
+      if (ok) {
+        resetRateLimit(rlScope)
         vibrateSoft(12)
         onUnlock()
       } else {
         vibrateSoft(25)
-        setError('Clave incorrecta')
+        const res = recordFailedAttempt(rlScope, { maxBeforeLock: 5 })
         setFlashEvent({ id: Date.now(), color: 'red' })
         if (dotsWrapRef.current) {
           gsap.fromTo(
@@ -53,6 +74,17 @@ export default function AppLockScreen({ config, onUnlock, onSignOut }) {
             { x: -12 },
             { x: 0, duration: 0.44, ease: 'elastic.out(1.2, 0.22)' }
           )
+        }
+        if (res.attempts >= 10) {
+          resetRateLimit(rlScope)
+          onSignOut?.()
+          return
+        }
+        if (res.lockedSeconds > 0) {
+          setLockSeconds(res.lockedSeconds)
+          setError(`Demasiados intentos. Espera ${res.lockedSeconds}s.`)
+        } else {
+          setError('Clave incorrecta')
         }
         setTimeout(() => setEntered(''), 350)
       }
@@ -87,9 +119,9 @@ export default function AppLockScreen({ config, onUnlock, onSignOut }) {
               ))}
             </div>
 
-            {error && (
+            {(error || lockSeconds > 0) && (
               <div style={{ color: 'var(--danger-text)', fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
-                {error}
+                {lockSeconds > 0 ? `Bloqueado por seguridad (${lockSeconds}s)` : error}
               </div>
             )}
 

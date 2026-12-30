@@ -1,6 +1,9 @@
 import { jsPDF } from 'jspdf'
+import { sanitizeHexColor, sanitizeImageUrl } from './security'
 import { formatCOP } from './storage'
 import { supabase } from './supabase'
+
+const MAX_IMAGE_UPLOAD_BYTES = 8 * 1024 * 1024 // Máximo 8 MB por imagen
 
 export function getCatalogSlug(user) {
   if (!user) return 'mi-catalogo'
@@ -29,6 +32,12 @@ export function getPublicCatalogUrl(slug) {
 
 export function compressProductImage(file, maxSize = 640, quality = 0.76) {
   return new Promise((resolve, reject) => {
+    if (!file || !String(file.type || '').startsWith('image/')) {
+      return reject(new Error('Solo se permiten archivos de imagen válidos'))
+    }
+    if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+      return reject(new Error('La imagen supera el tamaño máximo permitido (8 MB)'))
+    }
     const reader = new FileReader()
     reader.onerror = () => reject(new Error('No se pudo leer la imagen'))
     reader.onload = () => {
@@ -106,7 +115,7 @@ export async function syncPublicCatalog({ user, companyName, phone, productsList
       discountEnabled: Boolean(p.discountEnabled),
       discountPrice: Number(p.discountPrice) || 0,
       unit: p.unit || '',
-      imageUrl: catalogImages[p.id] || p.imageUrl || '',
+      imageUrl: sanitizeImageUrl(catalogImages[p.id] || p.imageUrl || ''),
     }))
 
   const payload = {
@@ -114,7 +123,7 @@ export async function syncPublicCatalog({ user, companyName, phone, productsList
     user_id: user?.id || 'local',
     company_name: String(companyName || '').trim() || 'Mi Negocio',
     phone: String(phone || '').trim(),
-    theme_color: themeColor || '#4f46e5',
+    theme_color: sanitizeHexColor(themeColor, '#15b881'),
     items: visibleItems,
     updated_at: new Date().toISOString(),
   }

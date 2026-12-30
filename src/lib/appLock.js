@@ -1,3 +1,5 @@
+import { hashSecret, isHashedSecret, verifySecret } from './security'
+
 const LOCK_KEY_PREFIX = 'mybalance_applock_'
 
 function bufToBase64(buf) {
@@ -12,29 +14,50 @@ function base64ToBuf(b64) {
 }
 
 export function getAppLockConfig(userId) {
-  if (!userId) return { pinEnabled: false, pin: '', biometricEnabled: false, credentialId: '' }
+  if (!userId) return { pinEnabled: false, pin: '', pinHash: '', biometricEnabled: false, credentialId: '' }
   try {
     const raw = localStorage.getItem(`${LOCK_KEY_PREFIX}${userId}`)
-    if (!raw) return { pinEnabled: false, pin: '', biometricEnabled: false, credentialId: '' }
+    if (!raw) return { pinEnabled: false, pin: '', pinHash: '', biometricEnabled: false, credentialId: '' }
     return {
       pinEnabled: false,
       pin: '',
+      pinHash: '',
       biometricEnabled: false,
       credentialId: '',
       ...JSON.parse(raw),
     }
   } catch {
-    return { pinEnabled: false, pin: '', biometricEnabled: false, credentialId: '' }
+    return { pinEnabled: false, pin: '', pinHash: '', biometricEnabled: false, credentialId: '' }
   }
 }
 
-export function saveAppLockConfig(userId, config) {
+export async function saveAppLockConfig(userId, config) {
   if (!userId) return
   try {
-    localStorage.setItem(`${LOCK_KEY_PREFIX}${userId}`, JSON.stringify(config))
+    const next = { ...config }
+    if (next.pin && !isHashedSecret(next.pin)) {
+      next.pinHash = await hashSecret(next.pin)
+      next.pin = ''
+    } else if (!next.pinEnabled) {
+      next.pin = ''
+      next.pinHash = ''
+    }
+    localStorage.setItem(`${LOCK_KEY_PREFIX}${userId}`, JSON.stringify(next))
   } catch {
     // ignore quota errors
   }
+}
+
+export async function verifyAppLockPin(userId, enteredPin, configOverride) {
+  const cfg = configOverride || getAppLockConfig(userId)
+  const stored = cfg.pinHash || cfg.pin || ''
+  if (!stored) return false
+  const ok = await verifySecret(enteredPin, stored)
+  // Migrar PIN legado en texto plano a PBKDF2 automáticamente al verificar
+  if (ok && cfg.pin && !cfg.pinHash && userId) {
+    await saveAppLockConfig(userId, { ...cfg, pin: enteredPin })
+  }
+  return ok
 }
 
 export function isBiometricSupported() {

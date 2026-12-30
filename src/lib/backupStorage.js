@@ -1,4 +1,7 @@
+import { stripDangerousKeys } from './security'
+
 export const CLOUD_QUOTA_BYTES = 400 * 1024 // 400 KB por cuenta (400 MB / 1000 usuarios, dejando 100 MB libres en Supabase)
+const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024 // Máximo 5 MB anti-DoS
 
 const BACKUP_FORMAT = 'mybalance-backup'
 const BACKUP_VERSION = 1
@@ -143,10 +146,13 @@ export function exportBackupFile(state = {}) {
 
 export async function parseBackupFile(file) {
   if (!file) throw new Error('No se seleccionó ningún archivo')
+  if (file.size > MAX_BACKUP_FILE_BYTES) {
+    throw new Error('El archivo de respaldo supera el límite máximo permitido (5 MB)')
+  }
   const text = await file.text()
   let parsed
   try {
-    parsed = JSON.parse(text)
+    parsed = stripDangerousKeys(JSON.parse(text))
   } catch {
     throw new Error('El archivo no es una copia de seguridad válida de My Balance')
   }

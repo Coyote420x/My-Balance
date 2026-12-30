@@ -1,3 +1,10 @@
+import {
+  decryptPendingSecret,
+  encryptPendingSecret,
+  hashSecret,
+  isHashedSecret,
+  verifySecret,
+} from './security'
 import { loadLocalState, saveLocalState, syncStateToCloud } from './storage'
 import { supabase } from './supabase'
 import { logUserRegistration } from './userLog'
@@ -21,7 +28,7 @@ function saveOfflineAccounts(accounts) {
   }
 }
 
-export function saveOfflineAccount({ id, email, password, metadata }) {
+export async function saveOfflineAccount({ id, email, password, metadata }) {
   const accounts = getOfflineAccounts()
   const cleanEmail = String(email || '').trim().toLowerCase()
   const cleanUser = String(metadata?.username || '').trim().toLowerCase()
@@ -31,18 +38,31 @@ export function saveOfflineAccount({ id, email, password, metadata }) {
     (a) => a.id === id || (cleanEmail && a.email === cleanEmail)
   )
 
+  const isPending = String(id).startsWith('offline_')
+  let passwordHash = existingIdx >= 0 ? accounts[existingIdx].passwordHash || '' : ''
+  let pendingSecret = existingIdx >= 0 ? accounts[existingIdx].pendingSecret || '' : ''
+
+  if (password) {
+    passwordHash = isHashedSecret(password) ? password : await hashSecret(password)
+    pendingSecret = isPending ? await encryptPendingSecret(password) : ''
+  }
+
   const record = {
     id,
     email: cleanEmail,
-    password,
+    passwordHash,
+    ...(pendingSecret ? { pendingSecret } : {}),
     username: cleanUser,
     phone_number: cleanPhone,
     user_metadata: metadata || {},
-    pendingCloudSignup: String(id).startsWith('offline_'),
+    pendingCloudSignup: isPending,
   }
 
   if (existingIdx >= 0) {
-    accounts[existingIdx] = { ...accounts[existingIdx], ...record }
+    const merged = { ...accounts[existingIdx], ...record }
+    delete merged.password // Eliminar cualquier contraseña en texto plano legada
+    if (!isPending) delete merged.pendingSecret
+    accounts[existingIdx] = merged
   } else {
     accounts.push(record)
   }
@@ -68,25 +88,39 @@ export function checkOfflineConflict({ email, phone, username }) {
   return null
 }
 
-export function loginOffline(identifier, password) {
+export async function loginOffline(identifier, password) {
   const raw = String(identifier || '').trim()
   const lower = raw.toLowerCase()
   const digitsOnly = raw.replace(/\D/g, '')
   const accounts = getOfflineAccounts()
 
-  const found = accounts.find(
+  const idx = accounts.findIndex(
     (a) =>
       a.email === lower ||
       a.username === lower ||
       a.phone_number === raw ||
-      (digitsOnly.length >= 7 && a.phone_number.replace(/\D/g, '').endsWith(digitsOnly))
+      (digitsOnly.length >= 7 && String(a.phone_number || '').replace(/\D/g, '').endsWith(digitsOnly))
   )
 
-  if (!found) {
-    return { error: 'No encontramos esa cuenta guardada sin internet.' }
+  if (idx < 0) {
+    return { error: 'Credenciales incorrectas o cuenta no guardada en este dispositivo.' }
   }
-  if (found.password !== password) {
-    return { error: 'Contraseña incorrecta.' }
+
+  const found = accounts[idx]
+  const storedSecret = found.passwordHash || found.password || ''
+  const ok = await verifySecret(password, storedSecret)
+  if (!ok) {
+    return { error: 'Credenciales incorrectas.' }
+  }
+
+  // Migración transparente: si todavía existía en texto plano, hashear y borrar plaintext
+  if (found.password || !isHashedSecret(found.passwordHash)) {
+    accounts[idx] = {
+      ...found,
+      passwordHash: await hashSecret(password),
+    }
+    delete accounts[idx].password
+    saveOfflineAccounts(accounts)
   }
 
   const user = {
@@ -99,7 +133,7 @@ export function loginOffline(identifier, password) {
   return { user }
 }
 
-export function registerOffline({ email, password, metadata }) {
+export async function registerOffline({ email, password, metadata }) {
   const conflict = checkOfflineConflict({
     email,
     phone: metadata?.phone_number,
@@ -108,7 +142,7 @@ export function registerOffline({ email, password, metadata }) {
   if (conflict) return { error: conflict }
 
   const id = `offline_${Date.now()}`
-  const record = saveOfflineAccount({ id, email, password, metadata })
+  const record = await saveOfflineAccount({ id, email, password, metadata })
   const user = {
     id: record.id,
     email: record.email,
@@ -143,15 +177,22 @@ export function setOfflineSession(user) {
 export async function syncPendingOfflineAccounts() {
   if (!navigator.onLine) return
   const accounts = getOfflineAccounts()
-  const pending = accounts.filter((a) => a.pendingCloudSignup && a.email && a.password)
+  const pending = accounts.filter(
+    (a) => a.pendingCloudSignup && a.email && (a.pendingSecret || a.password)
+  )
   if (pending.length === 0) return
 
   let changed = false
   for (const acc of pending) {
     try {
+      const plainPwd = acc.pendingSecret
+        ? await decryptPendingSecret(acc.pendingSecret)
+        : acc.password
+      if (!plainPwd) continue
+
       const { data, error } = await supabase.auth.signUp({
         email: acc.email,
-        password: acc.password,
+        password: plainPwd,
         options: { data: acc.user_metadata || {} },
       })
       if (!error && data?.user) {
@@ -164,6 +205,8 @@ export async function syncPendingOfflineAccounts() {
 
         acc.id = newId
         acc.pendingCloudSignup = false
+        delete acc.pendingSecret
+        delete acc.password
         changed = true
 
         const currentSess = getOfflineSession()

@@ -5,6 +5,12 @@ import {
   registerOffline,
   saveOfflineAccount,
 } from '../lib/offlineAuth'
+import {
+  evaluatePasswordStrength,
+  getRateLimitRemainingSeconds,
+  recordFailedAttempt,
+  resetRateLimit,
+} from '../lib/security'
 import { supabase } from '../lib/supabase'
 import {
   checkCredentialsAvailability,
@@ -141,6 +147,16 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
   // Login
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [honeypot, setHoneypot] = useState('')
+  const [lockSeconds, setLockSeconds] = useState(() => getRateLimitRemainingSeconds('auth_login'))
+
+  useEffect(() => {
+    if (lockSeconds <= 0) return
+    const id = setInterval(() => {
+      setLockSeconds(getRateLimitRemainingSeconds('auth_login'))
+    }, 1000)
+    return () => clearInterval(id)
+  }, [lockSeconds])
 
   // Register
   const [email, setEmail] = useState('')
@@ -207,14 +223,27 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
 
   const handleEmailLogin = async (e) => {
     e.preventDefault()
+    if (honeypot) return
+    const rem = getRateLimitRemainingSeconds('auth_login')
+    if (rem > 0) {
+      setLockSeconds(rem)
+      setError(`Demasiados intentos fallidos. Espera ${rem} segundos para reintentar.`)
+      return
+    }
     setError('')
     setInfo('')
     setLoading(true)
 
     if (!navigator.onLine) {
-      const res = loginOffline(identifier, password)
-      if (res.error) setError(res.error)
-      else onOfflineAuth?.(res.user)
+      const res = await loginOffline(identifier, password)
+      if (res.error) {
+        const rl = recordFailedAttempt('auth_login', { maxBeforeLock: 5 })
+        if (rl.lockedSeconds > 0) setLockSeconds(rl.lockedSeconds)
+        setError(res.error)
+      } else {
+        resetRateLimit('auth_login')
+        onOfflineAuth?.(res.user)
+      }
       setLoading(false)
       return
     }
@@ -222,13 +251,16 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
     try {
       const resolvedEmail = await findEmailByIdentifier(identifier)
       if (!resolvedEmail) {
-        const res = loginOffline(identifier, password)
+        const res = await loginOffline(identifier, password)
         if (res.user) {
+          resetRateLimit('auth_login')
           onOfflineAuth?.(res.user)
           setLoading(false)
           return
         }
-        setError('No encontramos ninguna cuenta con ese correo, usuario o teléfono.')
+        const rl = recordFailedAttempt('auth_login', { maxBeforeLock: 5 })
+        if (rl.lockedSeconds > 0) setLockSeconds(rl.lockedSeconds)
+        setError('Credenciales incorrectas. Verifica tu correo, usuario, teléfono y contraseña.')
         setLoading(false)
         return
       }
@@ -240,16 +272,25 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
 
       if (err) {
         if (err.message?.toLowerCase().includes('fetch') || err.name === 'AuthRetryableFetchError') {
-          const res = loginOffline(identifier, password)
-          if (res.error) setError(res.error)
-          else onOfflineAuth?.(res.user)
+          const res = await loginOffline(identifier, password)
+          if (res.error) {
+            const rl = recordFailedAttempt('auth_login', { maxBeforeLock: 5 })
+            if (rl.lockedSeconds > 0) setLockSeconds(rl.lockedSeconds)
+            setError(res.error)
+          } else {
+            resetRateLimit('auth_login')
+            onOfflineAuth?.(res.user)
+          }
         } else if (err.message?.toLowerCase().includes('email not confirmed')) {
           setError('Falta confirmar tu correo (revisa tu bandeja o Spam) o desactiva "Confirm email" en Supabase.')
         } else {
-          setError('Contraseña incorrecta.')
+          const rl = recordFailedAttempt('auth_login', { maxBeforeLock: 5 })
+          if (rl.lockedSeconds > 0) setLockSeconds(rl.lockedSeconds)
+          setError('Credenciales incorrectas. Verifica tus datos e intenta de nuevo.')
         }
       } else if (signInData?.user) {
-        saveOfflineAccount({
+        resetRateLimit('auth_login')
+        await saveOfflineAccount({
           id: signInData.user.id,
           email: signInData.user.email,
           password,
@@ -257,17 +298,30 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
         })
       }
     } catch {
-      const res = loginOffline(identifier, password)
-      if (res.error) setError(res.error)
-      else onOfflineAuth?.(res.user)
+      const res = await loginOffline(identifier, password)
+      if (res.error) {
+        const rl = recordFailedAttempt('auth_login', { maxBeforeLock: 5 })
+        if (rl.lockedSeconds > 0) setLockSeconds(rl.lockedSeconds)
+        setError(res.error)
+      } else {
+        resetRateLimit('auth_login')
+        onOfflineAuth?.(res.user)
+      }
     }
     setLoading(false)
   }
 
   const handleRegister = async (e) => {
     e.preventDefault()
+    if (honeypot) return
     setError('')
     setInfo('')
+
+    const pwdCheck = evaluatePasswordStrength(password)
+    if (!pwdCheck.valid) {
+      setError(`Contraseña insegura: ${pwdCheck.label}.`)
+      return
+    }
 
     const cleanUser = normalizeUsername(username)
     if (cleanUser.length < 3) {
@@ -300,7 +354,7 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
     setLoading(true)
 
     if (!navigator.onLine) {
-      const res = registerOffline({ email: email.trim(), password, metadata })
+      const res = await registerOffline({ email: email.trim(), password, metadata })
       if (res.error) setError(res.error)
       else onOfflineAuth?.(res.user)
       setLoading(false)
@@ -327,7 +381,7 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
 
       if (err) {
         if (err.message?.toLowerCase().includes('fetch') || err.name === 'AuthRetryableFetchError') {
-          const res = registerOffline({ email: email.trim(), password, metadata })
+          const res = await registerOffline({ email: email.trim(), password, metadata })
           if (res.error) setError(res.error)
           else onOfflineAuth?.(res.user)
         } else {
@@ -335,7 +389,7 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
         }
       } else {
         if (data?.user) {
-          saveOfflineAccount({
+          await saveOfflineAccount({
             id: data.user.id,
             email: email.trim(),
             password,
@@ -349,7 +403,7 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
         }
       }
     } catch {
-      const res = registerOffline({ email: email.trim(), password, metadata })
+      const res = await registerOffline({ email: email.trim(), password, metadata })
       if (res.error) setError(res.error)
       else onOfflineAuth?.(res.user)
     }
@@ -436,8 +490,9 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
   const handleUpdatePassword = async (e) => {
     e.preventDefault()
     setError('')
-    if (newPassword.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.')
+    const pwdCheck = evaluatePasswordStrength(newPassword)
+    if (!pwdCheck.valid) {
+      setError(`Contraseña insegura: ${pwdCheck.label}.`)
       return
     }
     if (newPassword !== confirmPassword) {
@@ -524,6 +579,16 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
 
         {mode === 'login' && (
           <form onSubmit={handleEmailLogin}>
+            <input
+              type="text"
+              name="website_hp"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+              style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, opacity: 0 }}
+              aria-hidden="true"
+            />
             <label className="label">Correo, teléfono o nombre de usuario</label>
             <input
               className="input"
@@ -548,8 +613,8 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
               ¿Olvidaste tu contraseña?
             </button>
 
-            <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={loading} type="submit">
-              {loading ? 'Entrando...' : 'Entrar a My Balance'}
+            <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={loading || lockSeconds > 0} type="submit">
+              {lockSeconds > 0 ? `Bloqueado (${lockSeconds}s)` : loading ? 'Entrando...' : 'Entrar a My Balance'}
             </button>
           </form>
         )}
@@ -602,8 +667,16 @@ export default function AuthScreen({ onOfflineAuth, initialMode = 'login', onBac
             <label className="label">Correo electrónico</label>
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
 
-            <label className="label">Contraseña</label>
-            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} />
+            <label className="label">Contraseña (mín. 8 caracteres)</label>
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} />
+            {password && (() => {
+              const st = evaluatePasswordStrength(password)
+              return (
+                <div style={{ fontSize: 11, fontWeight: 700, color: st.color, marginTop: 4 }}>
+                  Seguridad: {st.label}
+                </div>
+              )
+            })()}
 
             <button className="btn btn-primary" style={{ width: '100%', marginTop: 14 }} disabled={loading} type="submit">
               {loading ? 'Creando cuenta...' : 'Crear cuenta'}

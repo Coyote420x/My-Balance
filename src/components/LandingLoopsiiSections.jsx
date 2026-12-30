@@ -8,7 +8,7 @@ import arrowImage from '../../Imagenes/Flecha.png'
 import coinImage from '../../Imagenes/Moneda.png'
 import percentImage from '../../Imagenes/Porciento.png'
 import { formatCOP } from '../lib/storage'
-import { OrbitalBlueprintTransition, VaultSealTransition } from './LandingTransitions'
+import { LiquidRibbonTransition, OrbitalBlueprintTransition, ToolsAmbientShader } from './LandingTransitions'
 import Particles from './Particles'
 import './LandingLoopsiiSections.css'
 
@@ -708,8 +708,9 @@ export default function LandingLoopsiiSections({
 
   return (
     <div ref={rootRef} className="mbl-loopsii-wrap">
-      {/* SECCIÓN 4 · HERRAMIENTAS (Tarjetas Apiladas 3D sobre Azul Marino con partículas y decoraciones) */}
+      {/* SECCIÓN 4 · HERRAMIENTAS (Tarjetas Apiladas 3D sobre fondo shader vivo en movimiento) */}
       <section id="funciones" className="mbl-lstack">
+        <ToolsAmbientShader />
         <div className="mbl-lstack__particles" aria-hidden="true">
           <Particles
             particleColors={['#6ee7b7', '#15b881', '#ffffff']}
@@ -833,7 +834,7 @@ export default function LandingLoopsiiSections({
         </div>
       </section>
 
-      <VaultSealTransition />
+      <LiquidRibbonTransition />
 
       {/* CIERRE FINAL · CONFIANZA, POLÍTICAS Y ACCESO (Menta Luminoso + Bloque Izquierdo Fijo) */}
       <footer id="legal" className="mbl-llegal">

@@ -1,251 +1,77 @@
 /* ==========================================================================
-   MY BALANCE — 4 TRANSICIONES CINEMATOGRÁFICAS DE SECCIÓN
-   1. ApertureTransition       (#e6fff5 → #ffffff)
-   2. PrismDiveTransition      (#ffffff → #11223b)
-   3. OrbitalBlueprintTransition (#11223b → #f7fcf9)
-   4. VaultSealTransition      (#f7fcf9 → #effcf6)
+   MY BALANCE — 4 TRANSICIONES DE SUPERPOSICIÓN REAL (TIPO EDICIÓN DE VIDEO)
+   Arquitectura: height: 170vh + margin-bottom: -100vh + sticky 100vh
+   Cero elementos visibles antes de tiempo · Cero espacio muerto · Cero costuras
    ========================================================================== */
 
-.mbl-trans {
+.mbl-cut {
   position: relative;
   width: 100%;
-  overflow: clip;
-  z-index: 4;
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  height: 170vh;
+  margin-bottom: -100vh;
+  z-index: 20;
+  pointer-events: none;
 }
 
-.mbl-trans__pin {
-  position: relative;
+.mbl-cut__sticky {
+  position: sticky;
+  top: 0;
   width: 100%;
   height: 100vh;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  pointer-events: none;
+  will-change: opacity, visibility;
 }
 
-.mbl-trans__webgl {
+.mbl-cut__svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  pointer-events: none;
-}
-
-/* Label sutil de capítulo en cada transición */
-.mbl-trans__badge {
-  position: absolute;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  pointer-events: none;
-  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------------------
-   1. APERTURE TRANSITION (Tu día a día #e6fff5 → Vista previa #ffffff)
+   2. PRISM DIVE (Vista previa #ffffff → Herramientas #11223b)
    -------------------------------------------------------------------------- */
-.mbl-trans--aperture {
-  height: 120vh;
-  background: #e6fff5;
-}
-
-.mbl-aperture__reveal {
-  position: absolute;
-  inset: 0;
-  background: #ffffff;
-  clip-path: circle(0% at 50% 50%);
-  will-change: clip-path;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mbl-aperture__grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(21, 184, 129, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(21, 184, 129, 0.08) 1px, transparent 1px);
-  background-size: 48px 48px;
-  opacity: 0.65;
-  pointer-events: none;
-}
-
-.mbl-aperture__optics {
-  position: relative;
-  width: min(74vw, 560px);
-  height: min(74vw, 560px);
-  z-index: 3;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mbl-aperture__ring-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  will-change: transform, opacity;
-}
-
-.mbl-aperture__corners {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.mbl-aperture__corner {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border-color: #11223b;
-  border-style: solid;
-  border-width: 0;
-  will-change: transform, opacity;
-}
-
-.mbl-aperture__corner--tl { top: 8%; left: 6%; border-top-width: 2.5px; border-left-width: 2.5px; }
-.mbl-aperture__corner--tr { top: 8%; right: 6%; border-top-width: 2.5px; border-right-width: 2.5px; }
-.mbl-aperture__corner--bl { bottom: 8%; left: 6%; border-bottom-width: 2.5px; border-left-width: 2.5px; }
-.mbl-aperture__corner--br { bottom: 8%; right: 6%; border-bottom-width: 2.5px; border-right-width: 2.5px; }
-
-.mbl-aperture__center {
-  position: relative;
-  z-index: 5;
-  text-align: center;
-  will-change: transform, opacity;
-}
-
-.mbl-aperture__center strong {
-  display: block;
-  font-size: clamp(24px, 3.2vw, 42px);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  color: #11223b;
-  line-height: 1.05;
-}
-
-.mbl-aperture__center span {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #0d7a56;
-}
-
-/* --------------------------------------------------------------------------
-   2. PRISM DIVE TRANSITION (Vista previa #ffffff → Herramientas #11223b)
-   -------------------------------------------------------------------------- */
-.mbl-trans--prism {
-  height: 130vh;
-  background: #11223b;
-}
-
-.mbl-prism__base {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(58% 42% at 50% 50%, rgba(21, 184, 129, 0.24) 0%, transparent 72%),
-    linear-gradient(180deg, #0d1b30 0%, #11223b 100%);
-  z-index: 0;
-}
-
-.mbl-prism__cols {
+.mbl-cut-prism__cols {
   position: absolute;
   inset: 0;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  z-index: 2;
   perspective: 1400px;
 }
 
-.mbl-prism__col {
+.mbl-cut-prism__col {
   position: relative;
   height: 100%;
   background: #ffffff;
+  will-change: transform;
   transform-origin: center center;
-  will-change: transform, opacity;
-  border-right: 1px solid rgba(17, 34, 59, 0.08);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 28px 16px;
 }
 
-.mbl-prism__col:last-child {
-  border-right: none;
-}
-
-.mbl-prism__edge {
+.mbl-cut-prism__edge {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
   height: 5px;
   background: linear-gradient(90deg, #0d7a56, #15b881, #6ee7b7);
   opacity: 0;
   will-change: opacity;
 }
 
-.mbl-prism__col-num {
-  font-size: clamp(13px, 1.3vw, 18px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: rgba(17, 34, 59, 0.22);
+.mbl-cut-prism__col:nth-child(odd) .mbl-cut-prism__edge {
+  bottom: 0;
 }
 
-.mbl-prism__copy {
-  position: relative;
-  z-index: 4;
-  text-align: center;
-  color: #ffffff;
-  pointer-events: none;
-  padding: 0 20px;
-  will-change: transform, opacity;
-}
-
-.mbl-prism__copy small {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #6ee7b7;
-  margin-bottom: 10px;
-}
-
-.mbl-prism__copy strong {
-  display: block;
-  font-size: clamp(28px, 4.4vw, 56px);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  line-height: 1.03;
+.mbl-cut-prism__col:nth-child(even) .mbl-cut-prism__edge {
+  top: 0;
 }
 
 /* --------------------------------------------------------------------------
-   3. ORBITAL BLUEPRINT TRANSITION (Herramientas #11223b → Planes #f7fcf9)
+   4. LIQUID RIBBON WIPE (Planes #f7fcf9 → Confianza #effcf6)
    -------------------------------------------------------------------------- */
-.mbl-trans--orbital {
-  height: 130vh;
-  background: #152b4a;
-}
-
-.mbl-orbital__reveal {
+.mbl-cut-liquid__base {
   position: absolute;
   inset: 0;
   background-color: #f7fcf9;
@@ -253,194 +79,51 @@
     linear-gradient(to right, rgba(21, 184, 129, 0.1) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(21, 184, 129, 0.1) 1px, transparent 1px);
   background-size: 36px 36px;
-  clip-path: circle(0% at 50% 50%);
-  will-change: clip-path;
-  z-index: 1;
+  will-change: transform;
 }
 
-.mbl-orbital__dial {
-  position: relative;
-  width: min(82vw, 620px);
-  height: min(82vw, 620px);
-  z-index: 3;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.mbl-orbital__dial svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-
-.mbl-orbital__label {
+.mbl-cut-liquid__wave {
   position: absolute;
-  z-index: 4;
-  text-align: center;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.mbl-orbital__label strong {
-  display: block;
-  font-size: clamp(26px, 3.8vw, 48px);
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  color: #11223b;
-  line-height: 1.04;
-}
-
-.mbl-orbital__label span {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #0d7a56;
+  left: 0;
+  width: 100%;
+  height: 135vh;
+  top: 0;
+  will-change: transform;
 }
 
 /* --------------------------------------------------------------------------
-   4. VAULT SEAL TRANSITION (Planes #f7fcf9 → Confianza #effcf6)
+   FONDO SHADER VIVO PARA TODA LA SECCIÓN DE HERRAMIENTAS (#funciones)
    -------------------------------------------------------------------------- */
-.mbl-trans--vault {
-  height: 120vh;
-  background: #effcf6;
-}
-
-.mbl-vault__reveal {
+.mbl-tools-shader {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #effcf6 0%, #e6faf1 100%);
-  z-index: 0;
-}
-
-.mbl-vault__door {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  will-change: transform;
-  pointer-events: none;
-}
-
-.mbl-vault__door--left {
-  background: linear-gradient(135deg, #0d1d34 0%, #11223b 65%, #163257 100%);
-  clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%);
-}
-
-.mbl-vault__door--right {
-  background: linear-gradient(315deg, #c6f6e2 0%, #d9faec 60%, #effcf6 100%);
-  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
-  border-left: 1px solid rgba(21, 184, 129, 0.45);
-}
-
-.mbl-vault__seam {
-  position: absolute;
-  top: -12%;
-  left: 50%;
-  width: 2px;
-  height: 124%;
-  background: linear-gradient(180deg, transparent, #15b881 25%, #6ee7b7 50%, #15b881 75%, transparent);
-  transform: translateX(-50%) rotate(7.2deg);
-  z-index: 3;
-  will-change: opacity, transform;
-  pointer-events: none;
-}
-
-.mbl-vault__seal {
-  position: relative;
-  z-index: 5;
-  width: 112px;
-  height: 112px;
-  border-radius: 28px;
-  background: #ffffff;
-  border: 2px solid #15b881;
-  display: grid;
-  place-items: center;
-  will-change: transform, opacity;
-  pointer-events: none;
-}
-
-.mbl-vault__seal svg {
-  width: 58px;
-  height: 58px;
+  width: 100%;
+  height: 100%;
   display: block;
-}
-
-.mbl-vault__caption {
-  position: absolute;
-  bottom: 11vh;
-  z-index: 5;
-  text-align: center;
   pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.mbl-vault__caption span {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #0d7a56;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(21, 184, 129, 0.28);
+  z-index: 0;
 }
 
 /* --------------------------------------------------------------------------
    RESPONSIVE & PREFERS-REDUCED-MOTION
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
-  .mbl-trans--aperture,
-  .mbl-trans--vault {
-    height: 85vh;
+  .mbl-cut {
+    height: 145vh;
+    margin-bottom: -100vh;
   }
 
-  .mbl-trans--prism,
-  .mbl-trans--orbital {
-    height: 92vh;
-  }
-
-  .mbl-prism__cols {
+  .mbl-cut-prism__cols {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .mbl-prism__col:nth-child(n + 4) {
+  .mbl-cut-prism__col:nth-child(n + 4) {
     display: none;
-  }
-
-  .mbl-vault__seal {
-    width: 84px;
-    height: 84px;
-    border-radius: 22px;
-  }
-
-  .mbl-vault__seal svg {
-    width: 44px;
-    height: 44px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mbl-trans {
-    height: 120px !important;
-  }
-
-  .mbl-trans__pin {
-    height: 120px !important;
-  }
-
-  .mbl-trans__webgl,
-  .mbl-aperture__optics,
-  .mbl-aperture__corners,
-  .mbl-prism__cols,
-  .mbl-orbital__dial,
-  .mbl-vault__door,
-  .mbl-vault__seam,
-  .mbl-vault__seal {
+  .mbl-cut {
     display: none !important;
   }
 }

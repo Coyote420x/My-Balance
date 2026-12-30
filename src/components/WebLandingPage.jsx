@@ -1244,6 +1244,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         </div>
       </section>
 
+      <WaveDivider from="#e6fff5" to="#e6fff5" />
+
       <ApertureTransition />
 
       {/* 3. DEMO INTERACTIVA DE LA APP */}

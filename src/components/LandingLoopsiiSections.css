@@ -45,9 +45,7 @@
    -------------------------------------------------------------------------- */
 .mbl-lstack {
   position: relative;
-  background:
-    radial-gradient(55% 36% at 50% 0%, rgba(21, 184, 129, 0.22) 0%, transparent 72%),
-    linear-gradient(180deg, #11223b 0%, #152b4a 100%);
+  background: #11223b;
   padding: clamp(78px, 8vw, 124px) 0 clamp(94px, 9vw, 138px);
   overflow: clip;
 }

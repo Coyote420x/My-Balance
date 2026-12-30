@@ -10,7 +10,7 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 /**
  * Fondo GLSL vivo en movimiento (azul marino + resplandor esmeralda orgánico)
- * usado como fondo oficial continuo de toda la sección de Herramientas (#funciones).
+ * usado como fondo oficial unificado de toda la sección de Herramientas (#funciones).
  */
 const TOOLS_AMBIENT_FRAGMENT = `
   uniform float uTime;
@@ -134,65 +134,74 @@ export function ToolsAmbientShader() {
 }
 
 /* --------------------------------------------------------------------------
-   1. PRISM DIVE TRANSITION: Vista previa → Herramientas
-   Ocurre EN LA MISMA SECCIÓN (margin-top: -100vh + pin: true) sin bajar por espacio vacío
+   1. PRISM DIVE OVERLAY (Vista previa → Herramientas)
+   position: fixed; inset: 0 · CERO altura en el documento · CERO franjas
+   Se dispara al entrar a #funciones y se limpia completamente al terminar.
    -------------------------------------------------------------------------- */
 export function PrismDiveTransition() {
-  const rootRef = useRef(null)
+  const overlayRef = useRef(null)
   const colsRef = useRef([])
   const edgesRef = useRef([])
   const copyRef = useRef(null)
+  const runningRef = useRef(false)
 
-  useGSAP(
-    () => {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  useGSAP(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
+    const target = document.querySelector('#funciones')
+    if (!target || !overlayRef.current) return undefined
 
-      const cols = colsRef.current.filter(Boolean)
-      const edges = edgesRef.current.filter(Boolean)
+    const overlay = overlayRef.current
+    const cols = colsRef.current.filter(Boolean)
+    const edges = edgesRef.current.filter(Boolean)
+    const copy = copyRef.current
+
+    const playCut = () => {
+      if (runningRef.current) return
+      runningRef.current = true
+
+      gsap.killTweensOf([overlay, ...cols, ...edges, copy])
+      gsap.set(overlay, { autoAlpha: 1 })
+      gsap.set(cols, { yPercent: 0, rotateX: 0, opacity: 1 })
+      gsap.set(edges, { opacity: 0 })
+      gsap.set(copy, { opacity: 0, scale: 0.92, y: 18 })
 
       const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: rootRef.current,
-          start: 'top top',
-          end: '+=90%',
-          scrub: 0.35,
-          pin: true,
-          onUpdate: (self) => {
-            if (!rootRef.current) return
-            const active = self.progress > 0.005 && self.progress < 0.995
-            rootRef.current.style.opacity = active ? '1' : '0'
-            rootRef.current.style.visibility = active ? 'visible' : 'hidden'
-          },
+        onComplete: () => {
+          gsap.set(overlay, { autoAlpha: 0 })
+          runningRef.current = false
         },
       })
 
-      tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 }, 0)
+      tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 })
         .to(
           cols,
           {
             yPercent: (i) => (i % 2 === 0 ? -105 : 105),
-            rotateX: (i) => (i % 2 === 0 ? 18 : -18),
-            opacity: 0.18,
-            duration: 0.72,
-            stagger: 0.05,
+            rotateX: (i) => (i % 2 === 0 ? 16 : -16),
+            opacity: 0.15,
+            duration: 0.56,
+            stagger: 0.04,
             ease: 'power3.inOut',
           },
           0.08
         )
-        .fromTo(
-          copyRef.current,
-          { opacity: 0, scale: 0.9, y: 24 },
-          { opacity: 1, scale: 1, y: 0, duration: 0.32, ease: 'power2.out' },
-          0.32
-        )
-        .to(copyRef.current, { opacity: 0, y: -24, duration: 0.24, ease: 'power2.in' }, 0.76)
-    },
-    { scope: rootRef }
-  )
+        .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power2.out' }, 0.22)
+        .to(copy, { opacity: 0, y: -16, duration: 0.22, ease: 'power2.in' }, 0.58)
+        .to(overlay, { autoAlpha: 0, duration: 0.28, ease: 'power2.out' }, 0.64)
+    }
+
+    const st = ScrollTrigger.create({
+      trigger: target,
+      start: 'top 72%',
+      onEnter: playCut,
+    })
+
+    return () => st.kill()
+  }, [])
 
   return (
-    <div ref={rootRef} className="mbl-cut mbl-cut--prism" aria-hidden="true">
-      <div className="mbl-cut__inner">
+    <div ref={overlayRef} className="mbl-fx" aria-hidden="true">
+      <div className="mbl-fx__inner">
         <div className="mbl-prism__base" />
         <ToolsAmbientShader />
 
@@ -226,72 +235,74 @@ export function PrismDiveTransition() {
 }
 
 /* --------------------------------------------------------------------------
-   2. ORBITAL BLUEPRINT TRANSITION: Herramientas → Planes
-   Ocurre EN LA MISMA SECCIÓN (margin-top: -100vh + pin: true)
+   2. ORBITAL BLUEPRINT OVERLAY (Herramientas → Planes)
+   position: fixed; inset: 0 · CERO altura en el documento · CERO franjas
    -------------------------------------------------------------------------- */
 export function OrbitalBlueprintTransition() {
-  const rootRef = useRef(null)
+  const overlayRef = useRef(null)
   const revealRef = useRef(null)
   const dialRef = useRef(null)
   const tickCircleRef = useRef(null)
   const labelRef = useRef(null)
+  const runningRef = useRef(false)
 
-  useGSAP(
-    () => {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  useGSAP(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
+    const target = document.querySelector('#planes')
+    if (!target || !overlayRef.current) return undefined
 
-      const spinAnim = animate(tickCircleRef.current, {
-        strokeDashoffset: [0, -140],
-        duration: 6000,
-        loop: true,
-        ease: 'linear',
-      })
+    const overlay = overlayRef.current
+    const reveal = revealRef.current
+    const dial = dialRef.current
+    const label = labelRef.current
+
+    const spinAnim = animate(tickCircleRef.current, {
+      strokeDashoffset: [0, -140],
+      duration: 6000,
+      loop: true,
+      ease: 'linear',
+    })
+
+    const playCut = () => {
+      if (runningRef.current) return
+      runningRef.current = true
+
+      gsap.killTweensOf([overlay, reveal, dial, label])
+      gsap.set(overlay, { autoAlpha: 1 })
+      gsap.set(reveal, { clipPath: 'circle(0% at 50% 50%)' })
+      gsap.set(dial, { scale: 0.3, rotate: -60, opacity: 0.95, yPercent: 0 })
+      gsap.set(label, { opacity: 0, scale: 0.88, y: 0 })
 
       const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: rootRef.current,
-          start: 'top top',
-          end: '+=90%',
-          scrub: 0.35,
-          pin: true,
-          onUpdate: (self) => {
-            if (!rootRef.current) return
-            const active = self.progress > 0.005 && self.progress < 0.995
-            rootRef.current.style.opacity = active ? '1' : '0'
-            rootRef.current.style.visibility = active ? 'visible' : 'hidden'
-          },
+        onComplete: () => {
+          gsap.set(overlay, { autoAlpha: 0 })
+          runningRef.current = false
         },
       })
 
-      tl.fromTo(
-        revealRef.current,
-        { clipPath: 'circle(0% at 50% 50%)' },
-        { clipPath: 'circle(85% at 50% 50%)', ease: 'power2.inOut', duration: 0.92 },
-        0.04
-      )
-        .fromTo(
-          dialRef.current,
-          { scale: 0.32, rotate: -60, opacity: 0.9 },
-          { scale: 1.55, rotate: 90, opacity: 1, ease: 'power1.inOut', duration: 0.9 },
-          0
-        )
-        .to(dialRef.current, { yPercent: 48, opacity: 0, duration: 0.28, ease: 'power2.in' }, 0.72)
-        .fromTo(
-          labelRef.current,
-          { opacity: 0, scale: 0.88 },
-          { opacity: 1, scale: 1, duration: 0.3, ease: 'power2.out' },
-          0.26
-        )
-        .to(labelRef.current, { opacity: 0, y: -18, duration: 0.22, ease: 'power2.in' }, 0.74)
+      tl.to(reveal, { clipPath: 'circle(85% at 50% 50%)', duration: 0.56, ease: 'power2.inOut' }, 0)
+        .to(dial, { scale: 1.5, rotate: 90, opacity: 1, duration: 0.58, ease: 'power2.inOut' }, 0)
+        .to(label, { opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out' }, 0.16)
+        .to(label, { opacity: 0, y: -14, duration: 0.2, ease: 'power2.in' }, 0.56)
+        .to(dial, { opacity: 0, duration: 0.24 }, 0.54)
+        .to(overlay, { autoAlpha: 0, duration: 0.28, ease: 'power2.out' }, 0.62)
+    }
 
-      return () => spinAnim?.pause?.()
-    },
-    { scope: rootRef }
-  )
+    const st = ScrollTrigger.create({
+      trigger: target,
+      start: 'top 72%',
+      onEnter: playCut,
+    })
+
+    return () => {
+      st.kill()
+      spinAnim?.pause?.()
+    }
+  }, [])
 
   return (
-    <div ref={rootRef} className="mbl-cut mbl-cut--orbital" aria-hidden="true">
-      <div className="mbl-cut__inner">
+    <div ref={overlayRef} className="mbl-fx" aria-hidden="true">
+      <div className="mbl-fx__inner">
         <div className="mbl-orbital__bg" />
         <div ref={revealRef} className="mbl-orbital__reveal" />
 
@@ -321,47 +332,56 @@ export function OrbitalBlueprintTransition() {
 }
 
 /* --------------------------------------------------------------------------
-   3. LIQUID RIBBON WIPE: Planes → Confianza
-   Ocurre EN LA MISMA SECCIÓN (margin-top: -100vh + pin: true)
+   3. LIQUID RIBBON WIPE OVERLAY (Planes → Confianza)
+   position: fixed; inset: 0 · CERO altura en el documento · CERO franjas
    -------------------------------------------------------------------------- */
 export function LiquidRibbonTransition() {
-  const rootRef = useRef(null)
-  const baseRef = useRef(null)
+  const overlayRef = useRef(null)
   const wave1Ref = useRef(null)
   const wave2Ref = useRef(null)
+  const runningRef = useRef(false)
 
-  useGSAP(
-    () => {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+  useGSAP(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
+    const target = document.querySelector('#legal')
+    if (!target || !overlayRef.current) return undefined
+
+    const overlay = overlayRef.current
+    const wave1 = wave1Ref.current
+    const wave2 = wave2Ref.current
+
+    const playCut = () => {
+      if (runningRef.current) return
+      runningRef.current = true
+
+      gsap.killTweensOf([overlay, wave1, wave2])
+      gsap.set(overlay, { autoAlpha: 1 })
+      gsap.set(wave1, { yPercent: 100 })
+      gsap.set(wave2, { yPercent: 112 })
 
       const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: rootRef.current,
-          start: 'top top',
-          end: '+=85%',
-          scrub: 0.35,
-          pin: true,
-          onUpdate: (self) => {
-            if (!rootRef.current) return
-            const active = self.progress > 0.005 && self.progress < 0.995
-            rootRef.current.style.opacity = active ? '1' : '0'
-            rootRef.current.style.visibility = active ? 'visible' : 'hidden'
-          },
+        onComplete: () => {
+          gsap.set(overlay, { autoAlpha: 0 })
+          runningRef.current = false
         },
       })
 
-      tl.fromTo(wave1Ref.current, { yPercent: 100 }, { yPercent: -115, duration: 0.82, ease: 'power2.inOut' }, 0.04)
-        .fromTo(wave2Ref.current, { yPercent: 108 }, { yPercent: -115, duration: 0.82, ease: 'power2.inOut' }, 0.14)
-        .to(baseRef.current, { yPercent: -102, duration: 0.72, ease: 'power2.inOut' }, 0.2)
-    },
-    { scope: rootRef }
-  )
+      tl.to(wave1, { yPercent: -120, duration: 0.72, ease: 'power2.inOut' }, 0)
+        .to(wave2, { yPercent: -120, duration: 0.72, ease: 'power2.inOut' }, 0.1)
+    }
+
+    const st = ScrollTrigger.create({
+      trigger: target,
+      start: 'top 72%',
+      onEnter: playCut,
+    })
+
+    return () => st.kill()
+  }, [])
 
   return (
-    <div ref={rootRef} className="mbl-cut mbl-cut--liquid" aria-hidden="true">
-      <div className="mbl-cut__inner">
-        <div ref={baseRef} className="mbl-cut-liquid__base" />
-
+    <div ref={overlayRef} className="mbl-fx" aria-hidden="true">
+      <div className="mbl-fx__inner">
         <svg ref={wave1Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
           <path d="M0,180 Q360,0 720,140 T1440,120 L1440,1040 Q1080,1200 720,1060 T0,1080 Z" fill="#15b881" />
         </svg>

@@ -1,10 +1,9 @@
 import { useGSAP } from '@gsap/react'
-import { animate, stagger } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import androidLogo from '../../Imagenes/Android.png'
 import appleLogo from '../../Imagenes/Apple.png'
 import barsImage from '../../Imagenes/Barras.png'
@@ -20,17 +19,13 @@ import windowsLogo from '../../Imagenes/wINDOWS.png'
 import robotHead1 from '../assets/robot-head-1.png'
 import robotHead2 from '../assets/robot-head-2.png'
 import robotHead3 from '../assets/robot-head-3.png'
-import { formatCOP } from '../lib/storage'
 import BorderGlow from './BorderGlow'
-import CircularGallery from './CircularGallery'
 import CircularText from './CircularText'
 import GhostFibers from './GhostFibers'
+import LandingLoopsiiSections from './LandingLoopsiiSections'
 import LandingProductPreview from './LandingProductPreview'
 import BlurText from './BlurText'
-import MBLogoAnimated from './MBLogoAnimated'
 import Particles from './Particles'
-import PixelCard from './PixelCard'
-import SpecularButton from './SpecularButton'
 import './WebLandingPage.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -416,18 +411,13 @@ function WaveDivider({ from, to, triple = false }) {
 
 export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const pageRef = useRef(null)
-  const simRef = useRef(null)
   const cursorRef = useRef(null)
   const ringRef = useRef(null)
-  const kpiRefs = useRef([])
   const problemsRef = useRef(null)
 
-  const [simId, setSimId] = useState('bolso')
   const [previewSection, setPreviewSection] = useState(0)
   const [activeProblem, setActiveProblem] = useState(0)
-  const [showAllFeatures, setShowAllFeatures] = useState(false)
-  const [openFaq, setOpenFaq] = useState(0)
-  const [legalModal, setLegalModal] = useState(null) // null | 'privacy' | 'terms'
+  const [legalModal, setLegalModal] = useState(null) // null | 'privacy' | 'terms' | 'security'
   const [installPrompt, setInstallPrompt] = useState(null)
   const [pillIndicator, setPillIndicator] = useState({ left: 0, width: 0, opacity: 0 })
   const [activeNavHref, setActiveNavHref] = useState('')
@@ -499,11 +489,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' })
     }
   }
-
-  const currentSim = useMemo(
-    () => SIM_PRODUCTS.find((p) => p.id === simId) || SIM_PRODUCTS[0],
-    [simId]
-  )
 
   useEffect(() => {
     const handler = (e) => {
@@ -804,68 +789,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         })
         .to('.mbl-strikes-pill-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' })
 
-      gsap.to('.mbl-play-card--emerald', {
-        scale: 0.93,
-        opacity: 0.52,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '.mbl-play-card--white',
-          start: 'top 85%',
-          end: 'top 25%',
-          scrub: 0.4,
-        },
-      })
-
-      const chartPath = pageRef.current?.querySelector('.mbl-growth-path')
-      if (chartPath) {
-        const totalLen = chartPath.getTotalLength?.() || 900
-        gsap.set(chartPath, { strokeDasharray: totalLen, strokeDashoffset: totalLen })
-        gsap.to(chartPath, {
-          strokeDashoffset: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.mbl-panel-box',
-            start: 'top 78%',
-            end: 'bottom 65%',
-            scrub: 0.5,
-          },
-        })
-      }
-
-      const kpiTargets = [420500, 185000, 1480000, 98000, 5]
-      kpiTargets.forEach((targetVal, idx) => {
-        const el = kpiRefs.current[idx]
-        if (!el) return
-        const obj = { val: 0 }
-        gsap.to(obj, {
-          val: targetVal,
-          duration: 1.1,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: '.mbl-kpi-row',
-            start: 'top 85%',
-            toggleActions: 'play none none reverse',
-          },
-          onUpdate: () => {
-            const v = Math.round(obj.val)
-            el.textContent = idx === 4 ? `${v} Pedidos` : formatCOP(v)
-          },
-        })
-      })
-
-      gsap.from('.mbl-trade-pill', {
-        y: 22,
-        opacity: 0,
-        duration: 0.45,
-        stagger: 0.04,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: '.mbl-trades-pile',
-          start: 'top 85%',
-          toggleActions: 'play none none reverse',
-        },
-      })
-
       gsap.from('.mbl-business-reveal-word', {
         yPercent: 115,
         skewY: 6,
@@ -892,120 +815,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           },
         })
       })
-
     },
-      { dependencies: [preloaderDone], scope: pageRef }
-    )
-
-  // Anime.js v4 en simulador de las 3 Cajas
-  useEffect(() => {
-    const root = simRef.current
-    if (!root || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-    const anim = animate(root.querySelectorAll('.mbl-sim-box'), {
-      y: [12, 0],
-      opacity: [0.5, 1],
-      duration: 460,
-      delay: stagger(80),
-      ease: 'outQuint',
-    })
-    return () => anim?.pause?.()
-  }, [simId])
-
-  const galleryItems = useMemo(
-    () =>
-      CATALOG_DEMO_ITEMS.map((item) => {
-        const finalPrice = item.discount > 0 ? item.discount : item.price
-        return {
-          id: item.id,
-          front: (
-            <div
-              style={{
-                width: '100%',
-                height: '100%',
-                background: `linear-gradient(155deg, #0b1324 0%, #151e34 52%, ${item.color} 100%)`,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: 20,
-                textAlign: 'center',
-                position: 'relative',
-              }}
-            >
-              <span
-                style={{
-                  position: 'absolute',
-                  top: 14,
-                  left: 14,
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: 11,
-                  fontWeight: 800,
-                  background: 'rgba(255,255,255,0.16)',
-                  color: '#ffffff',
-                }}
-              >
-                {item.tag}
-              </span>
-              <div
-                style={{
-                  width: 74,
-                  height: 74,
-                  borderRadius: 20,
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.28)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ffffff',
-                  marginBottom: 12,
-                }}
-              >
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <path d="M16 10a4 4 0 0 1-8 0" />
-                </svg>
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff' }}>Toca para voltear</div>
-            </div>
-          ),
-          back: (
-            <div
-              style={{
-                width: '100%',
-                height: '100%',
-                background: '#0f172a',
-                color: '#ffffff',
-                padding: 20,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                textAlign: 'center',
-              }}
-            >
-              <span style={{ fontSize: 11, fontWeight: 800, color: '#0eb57d', textTransform: 'uppercase' }}>
-                Catálogo Digital 3D
-              </span>
-              <div>
-                <div style={{ fontSize: 17, fontWeight: 800 }}>{item.name}</div>
-                <div style={{ marginTop: 10, fontSize: 24, fontWeight: 900, color: '#34d399' }}>
-                  {formatCOP(finalPrice)}
-                </div>
-                {item.discount > 0 && (
-                  <div style={{ fontSize: 12, color: '#94a3b8', textDecoration: 'line-through' }}>
-                    {formatCOP(item.price)}
-                  </div>
-                )}
-              </div>
-              <div style={{ padding: '8px 12px', borderRadius: 10, background: 'rgba(14,181,125,0.18)', color: '#6ee7b7', fontSize: 12, fontWeight: 700 }}>
-                Pedir por WhatsApp
-              </div>
-            </div>
-          ),
-        }
-      }),
-    []
+    { dependencies: [preloaderDone], scope: pageRef }
   )
 
   const handleInstallApp = async () => {
@@ -1123,9 +934,9 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               {[
                 { href: '#strikes', label: 'Problemas' },
                 { href: '#como-funciona', label: 'Cómo funciona' },
-                { href: '#tablero', label: '3 Cajas' },
-                { href: '#catalogo', label: 'Catálogo 3D' },
+                { href: '#funciones', label: 'Funciones' },
                 { href: '#planes', label: 'Planes' },
+                { href: '#legal', label: 'Legal' },
               ].map((link) => (
                 <a
                   key={link.href}
@@ -1484,445 +1295,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         </div>
       </section>
 
-      <WaveDivider from="#ffffff" to="#0b0d09" />
+      {/* SECCIONES 4 (TARJETAS APILADAS 3D), 5 (RUEDA CIRCULAR) Y CIERRE LEGAL (GRILLA GEOMÉTRICA) */}
+      <LandingLoopsiiSections
+        onAuthTransition={handleAuthTransition}
+        onOpenLegal={(kind) => setLegalModal(kind)}
+        installPrompt={installPrompt}
+        onInstallApp={handleInstallApp}
+      />
 
-      {/* 4. TABLERO + SIMULADOR ANIME.JS (OSCURO) */}
-      <section id="tablero" className="mbl-surface--dark">
-        <div className="mbl-wrap">
-          <div className="mbl-eyebrow" style={{ color: '#0eb57d' }}>● Control financiero real</div>
-          <h2 className="mbl-h2">5 KPIs en vivo y 3 Cajas que cuidan tu capital.</h2>
-
-          <div ref={simRef} className="mbl-panel-box">
-            <div className="mbl-kpi-row">
-              {[
-                { label: 'Inversión Disponible', val: '$ 420.500', color: '#15b881' },
-                { label: 'Mano de Obra', val: '$ 185.000', color: '#d97706' },
-                { label: 'Ganancias Netas', val: '$ 1.480.000', color: '#059669' },
-                { label: 'Por Cobrar', val: '$ 98.000', color: '#dc2626' },
-                { label: 'Pedidos en Cola', val: '5 Pedidos', color: '#0f172a' },
-              ].map((k, idx) => (
-                <div key={k.label} className="mbl-kpi-tile">
-                  <div style={{ fontSize: 11.5, color: '#475569', fontWeight: 700 }}>{k.label}</div>
-                  <div
-                    ref={(el) => {
-                      kpiRefs.current[idx] = el
-                    }}
-                    style={{ fontSize: 20, fontWeight: 900, color: k.color, marginTop: 4 }}
-                  >
-                    {k.val}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <svg viewBox="0 0 1000 130" width="100%" height="110" style={{ display: 'block', marginBottom: 20 }} aria-hidden="true">
-              <path
-                className="mbl-growth-path"
-                d="M 10 110 C 160 102, 260 66, 390 74 C 520 82, 660 28, 820 32 C 910 34, 960 12, 990 10"
-                fill="none"
-                stroke="#0eb57d"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
-
-            <div className="mbl-sim-pills">
-              {SIM_PRODUCTS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`mbl-sim-pill ${simId === p.id ? 'is-active' : ''}`}
-                  onClick={() => setSimId(p.id)}
-                >
-                  {p.name} · {formatCOP(p.price)}
-                </button>
-              ))}
-            </div>
-
-            <div className="mbl-sim-grid">
-              {[
-                { label: 'Inversión (Capital)', val: currentSim.inv, color: '#15b881' },
-                { label: 'Mano de Obra (Equipo)', val: currentSim.labor, color: '#d97706' },
-                { label: 'Ganancia Neta (Utilidad)', val: currentSim.profit, color: '#059669' },
-              ].map((b) => (
-                <div key={b.label} className="mbl-sim-box">
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>{b.label}</div>
-                  <div style={{ fontSize: 26, fontWeight: 900, color: b.color, marginTop: 6 }}>{formatCOP(b.val)}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. PLAYSTACK: 2 MODOS APILADOS (OSCURO) */}
-      <section id="modos" className="mbl-surface--dark">
-        <div className="mbl-wrap" style={{ paddingTop: 24 }}>
-          <div className="mbl-eyebrow" style={{ color: '#0eb57d' }}>● Dos modos, una sola app</div>
-          <h2 className="mbl-h2">
-            Se adapta a ti: <span className="mbl-pill-highlight">fabriques</span> o revendas.
-          </h2>
-
-          <div className="mbl-playstack">
-            <div className="mbl-play-card mbl-play-card--emerald">
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em' }}>MODO 01 · CREO DESDE 0</div>
-                <h3 style={{ margin: '8px 0 12px', fontSize: 'clamp(26px, 3.2vw, 38px)', fontWeight: 900 }}>
-                  Recetas, insumos y tiempos reales.
-                </h3>
-                <p style={{ margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.55 }}>
-                  Define qué materiales lleva cada producto, cuánto vale tu mano de obra y cuántas horas toma hacerlo.
-                  Cada pedido descuenta insumos solo y te avisa al bajar del 30%.
-                </p>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>Descuento automático de insumos</div>
-                <div className="mbl-sticker" style={{ transform: 'rotate(2deg)' }}>Horas productivas + Festivos</div>
-                <div className="mbl-sticker" style={{ transform: 'rotate(-1deg)' }}>Alertas al 30%</div>
-              </div>
-            </div>
-
-            <div className="mbl-play-card mbl-play-card--white">
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', color: '#059669' }}>MODO 02 · COMPRO Y VENDO</div>
-                <h3 style={{ margin: '8px 0 12px', fontSize: 'clamp(26px, 3.2vw, 38px)', fontWeight: 900 }}>
-                  Directo al grano: costo, unidad y margen.
-                </h3>
-                <p style={{ margin: 0, fontSize: 15.5, fontWeight: 600, lineHeight: 1.55, color: '#334155' }}>
-                  Oculta los tiempos de elaboración innecesarios. Compra por paquetes o rollos, vende por unidades y
-                  activa precios automáticos al por mayor.
-                </p>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="mbl-sticker mbl-sticker--emerald" style={{ transform: 'rotate(2deg)' }}>Unidades y medidas exactas</div>
-                <div className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>Descuentos y Al por mayor</div>
-                <div className="mbl-sticker" style={{ transform: 'rotate(1deg)' }}>Cambia de modo cuando quieras</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mbl-trades-pile" style={{ marginTop: 44, marginBottom: 0 }}>
-            {TRADES_STICKERS.map((t) => (
-              <span key={t.label} className="mbl-trade-pill" style={{ transform: `rotate(${t.tilt})` }}>
-                {t.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <WaveDivider from="#0b0d09" to="#e6fff5" />
-
-      {/* 6. CATÁLOGO DIGITAL 3D + QR + OFFLINE Y SEGURIDAD (MENTA CLARO) */}
-      <section id="catalogo" className="mbl-surface--mint">
-        <div className="mbl-wrap">
-          <div className="mbl-eyebrow">● Catálogo Digital 3D + QR + PDF</div>
-          <h2 className="mbl-h2">Tus productos en una galería 3D que vende sola.</h2>
-          <p style={{ margin: '12px 0 26px', fontSize: 15.5, color: '#334155', maxWidth: 680 }}>
-            Pruébalo en vivo: desliza y toca una tarjeta para voltearla. Comparte tu catálogo por código QR único, enlace
-            web o PDF ejecutivo.
-          </p>
-
-          <div
-            className="mbl-reveal"
-            data-cursor="GIRAR"
-            style={{
-              borderRadius: 26,
-              padding: '24px 0 28px',
-              background: '#0b0d09',
-              border: '2px solid #0b0d09',
-              boxShadow: '6px 6px 0 #0eb57d',
-              overflow: 'hidden',
-            }}
-          >
-            <CircularGallery items={galleryItems} bend={2.0} />
-          </div>
-
-          {/* Franja corta: Sin internet + Seguridad + Respaldo */}
-          <div className="mbl-bento-3 mbl-reveal" style={{ marginTop: 34 }}>
-            <div className="mbl-card-solid">
-              <strong style={{ fontSize: 18 }}>Funciona sin internet</strong>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
-                Registra ventas, pedidos y abonos incluso sin conexión; al reconectarte, tus datos se sincronizan con la
-                nube para abrir tu cuenta en cualquier PC o celular.
-              </p>
-            </div>
-            <div className="mbl-card-solid">
-              <strong style={{ fontSize: 18 }}>Protegida con PIN o huella</strong>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
-                Bloquea el acceso a tus finanzas en el dispositivo con PIN o biometría y personaliza la app con 13 temas
-                básicos o degradados Premium.
-              </p>
-            </div>
-            <div className="mbl-card-solid">
-              <strong style={{ fontSize: 18 }}>Copia de seguridad .json</strong>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
-                Exporta e importa respaldos locales en cualquier momento, incluso archivos recibidos por WhatsApp.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <WaveDivider from="#e6fff5" to="#ffffff" />
-
-      {/* 7. EJEMPLOS DE USO (BLANCO PURO) */}
-      <section className="mbl-surface--white">
-        <div className="mbl-wrap">
-          <div className="mbl-eyebrow">● Hecha para el trabajo de todos los días</div>
-          <h2 className="mbl-h2">Una app útil tanto si produces como si revendes.</h2>
-
-          <div className="mbl-testimonials-grid mbl-reveal">
-            <div className="mbl-card-solid" style={{ background: '#e6fff5' }}>
-              <div style={{ fontSize: 12, fontWeight: 900, color: '#078353', letterSpacing: '.08em' }}>SI FABRICAS</div>
-              <h3 style={{ margin: '12px 0 8px', fontSize: 20, fontWeight: 900 }}>Conoce el costo real de cada pedido.</h3>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>Registra materiales y tiempo de trabajo, calcula tu precio y descuenta insumos cuando avanzas con la producción.</p>
-            </div>
-            <div className="mbl-card-solid" style={{ background: '#ffffff' }}>
-              <div style={{ fontSize: 12, fontWeight: 900, color: '#078353', letterSpacing: '.08em' }}>SI COBRAS POR ABONOS</div>
-              <h3 style={{ margin: '12px 0 8px', fontSize: 20, fontWeight: 900 }}>Ten claro cuánto falta por cobrar.</h3>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>Guarda cada pago en el pedido y consulta el saldo pendiente junto a la fecha de entrega.</p>
-            </div>
-            <div className="mbl-card-solid" style={{ background: '#e6fff5' }}>
-              <div style={{ fontSize: 12, fontWeight: 900, color: '#078353', letterSpacing: '.08em' }}>SI REVENDES</div>
-              <h3 style={{ margin: '12px 0 8px', fontSize: 20, fontWeight: 900 }}>Controla existencias y margen.</h3>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>Registra compras, unidades y precios para saber qué tienes disponible y cuánto deja cada venta.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <WaveDivider from="#ffffff" to="#0b0d09" />
-
-      {/* 8. PLANES + TABLA DESPLEGABLE (OSCURO) */}
-      <section id="planes" className="mbl-surface--dark">
-        <div className="mbl-wrap">
-          <div className="mbl-eyebrow" style={{ color: '#0eb57d' }}>● Planes claros</div>
-          <h2 className="mbl-h2">Prueba gratuita 15 días. Pro 30 días cuando quieras escalar.</h2>
-
-          <div className="mbl-plans-grid mbl-reveal">
-            <div className="mbl-panel-box" style={{ marginTop: 0, display: 'flex', flexDirection: 'column', color: '#0f172a' }}>
-              <span className="mbl-sticker" style={{ alignSelf: 'flex-start' }}>15 días</span>
-              <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900, color: '#0f172a' }}>Prueba gratuita</h3>
-              <div style={{ fontSize: 18, fontWeight: 800, color: '#475569', marginBottom: 8 }}>Gratis por 15 días</div>
-              <ul style={{ margin: '12px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#1e293b', flex: 1 }}>
-                <li>Modos Creo desde 0 y Compro y vendo</li>
-                <li>Pedidos, inventario, abonos y Vista Lista</li>
-                <li>Inversión, Mano de Obra, Ganancia y Comprobantes HD</li>
-                <li>13 Temas Básicos, PIN/huella y nube</li>
-              </ul>
-              <button type="button" className="mbl-btn mbl-btn--white" style={{ width: '100%' }} onClick={() => handleAuthTransition('register')}>
-                Crear cuenta gratis
-              </button>
-            </div>
-
-            <PixelCard
-              colors={['#a7f3d0', '#34d399', '#0EB57D']}
-              glowColor="#0EB57D"
-              gap={9}
-              speed={24}
-              pixelSize={2}
-              opacity={0.68}
-              trigger="always"
-              theme="dark"
-              radius={24}
-            >
-              <div style={{ padding: 28, display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
-                <span className="mbl-sticker mbl-sticker--emerald" style={{ alignSelf: 'flex-start' }}>Pro · 30 días</span>
-                <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900, color: '#0EB57D' }}>Pro 30 días</h3>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#6ee7b7', marginBottom: 8 }}>Activación por 30 días</div>
-                <ul style={{ margin: '12px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#f8fafc', flex: 1 }}>
-                  <li>Incluye todo lo de la prueba gratuita</li>
-                  <li>Catálogo Digital 3D con fotos, PDF y QR único</li>
-                  <li>Exportar balance en Imagen HD y CSV (compatible con Excel)</li>
-                  <li>Vista Gantt, prioridad, notas diarias y Al por mayor</li>
-                  <li>Temas Premium, Custom, foto propia y 34 avatares</li>
-                </ul>
-                <button
-                  type="button"
-                  className="mbl-btn mbl-btn--emerald"
-                  style={{ width: '100%' }}
-                  data-cursor="PRO"
-                  onClick={() => handleAuthTransition('register')}
-                >
-                  <span>Empezar y probar Pro ↗</span>
-                </button>
-              </div>
-            </PixelCard>
-          </div>
-
-          <div style={{ textAlign: 'center', marginTop: 22 }}>
-            <button
-              type="button"
-              className="mbl-btn mbl-btn--ghost-light"
-              onClick={() => setShowAllFeatures((s) => !s)}
-            >
-              {showAllFeatures ? 'Ocultar lista de funciones ↑' : 'Ver todas las funciones (11) ↓'}
-            </button>
-          </div>
-
-          <div className={`mbl-compare-collapse ${showAllFeatures ? 'is-open' : ''}`}>
-            <div>
-              <div className="mbl-compare-wrap">
-                <table className="mbl-compare-table">
-                  <thead>
-                    <tr>
-                      <th>Función</th>
-                      <th>Prueba 15d</th>
-                      <th style={{ color: '#0eb57d' }}>Pro 30 días</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {COMPARE_ROWS.map((r) => (
-                      <tr key={r.feature}>
-                        <td style={{ fontWeight: 700 }}>{r.feature}</td>
-                        <td style={{ color: '#94a3b8' }}>{r.basic}</td>
-                        <td style={{ color: '#34d399', fontWeight: 800 }}>{r.pro}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <WaveDivider from="#0b0d09" to="#ffffff" />
-
-      {/* 9. CÓMO INSTALARLA + FAQ (BLANCO PURO) */}
-      <section className="mbl-surface--white">
-        <div className="mbl-wrap">
-          <div className="mbl-eyebrow">● Instálala en 10 segundos</div>
-          <h2 className="mbl-h2">Lleva My Balance en tu pantalla de inicio.</h2>
-
-          <div className="mbl-install-grid mbl-reveal">
-            <div className="mbl-card-solid">
-              <strong>Android (Chrome)</strong>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
-                Toca el menú (⋮) arriba a la derecha y selecciona <strong>"Instalar aplicación"</strong>.
-              </p>
-            </div>
-            <div className="mbl-card-solid">
-              <strong>iPhone / iPad (Safari)</strong>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
-                Toca el botón <strong>Compartir</strong> abajo y elige <strong>"Agregar a inicio"</strong>.
-              </p>
-            </div>
-            <div className="mbl-card-solid">
-              <strong>Computador (PC / Mac)</strong>
-              <p style={{ margin: '8px 0 0', fontSize: 13.5, color: '#334155', lineHeight: 1.55 }}>
-                Haz clic en el ícono de instalar en la barra de direcciones o usa el botón superior.
-              </p>
-            </div>
-          </div>
-
-          <div style={{ marginTop: 64 }}>
-            <div className="mbl-eyebrow">● Preguntas frecuentes</div>
-            <h2 className="mbl-h2" style={{ marginBottom: 24 }}>Dudas resueltas en segundos.</h2>
-
-            {FAQS.map((f, idx) => {
-              const isOpen = openFaq === idx
-              return (
-                <div key={f.q} className={`mbl-faq-item ${isOpen ? 'is-open' : ''}`}>
-                  <button type="button" className="mbl-faq-q" onClick={() => setOpenFaq(isOpen ? -1 : idx)}>
-                    <span>{f.q}</span>
-                    <span style={{ fontSize: 20 }}>{isOpen ? '−' : '+'}</span>
-                  </button>
-                  <div className="mbl-faq-collapse">
-                    <div>
-                      <div className="mbl-faq-a">{f.a}</div>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 10. CIERRE FULL-BLEED EN VERDE #0EB57D */}
-      <section className="mbl-surface--emerald">
-        <div className="mbl-wrap" style={{ textAlign: 'center', paddingTop: 84, paddingBottom: 84 }}>
-          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 22 }}>
-            <span className="mbl-sticker" style={{ transform: 'rotate(-4deg)' }}>GRATIS</span>
-            <span className="mbl-sticker" style={{ transform: 'rotate(3deg)' }}>3 CAJAS</span>
-            <span className="mbl-sticker" style={{ transform: 'rotate(-2deg)' }}>QR 3D</span>
-          </div>
-
-          <h2 className="mbl-h1" style={{ fontSize: 'clamp(34px, 5.4vw, 66px)' }}>
-            CADA PESO EN SU CAJA. ¿LISTO PARA TU{' '}
-            <span className="mbl-pill-highlight mbl-pill-highlight--dark">BALANCE</span>?
-          </h2>
-
-          <p style={{ margin: '18px auto 0', fontSize: 17, fontWeight: 700, maxWidth: 620 }}>
-            Crea tu cuenta en menos de 30 segundos o instálala como app en tu celular o computador.
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 14, marginTop: 28 }}>
-            <button
-              type="button"
-              className="mbl-btn mbl-btn--lg mbl-btn--dark"
-              data-cursor="GRATIS"
-              onClick={() => handleAuthTransition('register')}
-            >
-              <span>PROBAR GRATIS ↗</span>
-            </button>
-            <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--white" onClick={() => handleAuthTransition('login')}>
-              INICIAR SESIÓN ↗
-            </button>
-            {installPrompt && (
-              <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--white" onClick={handleInstallApp}>
-                INSTALAR LA APP
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* FOOTER COMPLETO */}
-      <footer className="mbl-surface--dark">
-        <div className="mbl-wrap" style={{ paddingTop: 52, paddingBottom: 44 }}>
-          <div className="mbl-footer-grid">
-            <div>
-              <strong style={{ fontSize: 18 }}>MY BALANCE</strong>
-              <p style={{ fontSize: 13.5, color: '#94a3b8', marginTop: 8, lineHeight: 1.55 }}>
-                Finanzas, inventario, cronograma automático y catálogo 3D para emprendedores.
-              </p>
-            </div>
-            <div>
-              <strong style={{ fontSize: 13, color: '#0eb57d', textTransform: 'uppercase' }}>Secciones</strong>
-              <div className="mbl-footer-links">
-                <a href="#strikes">Problemas</a>
-                <a href="#como-funciona">Cómo funciona</a>
-                <a href="#tablero">3 Cajas</a>
-                <a href="#catalogo">Catálogo 3D</a>
-                <a href="#planes">Planes</a>
-              </div>
-            </div>
-            <div>
-              <strong style={{ fontSize: 13, color: '#0eb57d', textTransform: 'uppercase' }}>Acceso</strong>
-              <div className="mbl-footer-links">
-                <button type="button" onClick={() => handleAuthTransition('register')}>Crear cuenta gratis</button>
-                <button type="button" onClick={() => handleAuthTransition('login')}>Iniciar sesión</button>
-              </div>
-            </div>
-            <div>
-              <strong style={{ fontSize: 13, color: '#0eb57d', textTransform: 'uppercase' }}>Legal</strong>
-              <div className="mbl-footer-links">
-                <button type="button" onClick={() => setLegalModal('privacy')}>Política de privacidad</button>
-                <button type="button" onClick={() => setLegalModal('terms')}>Términos de uso</button>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ marginTop: 32, paddingTop: 20, borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: 12.5, color: '#64748b' }}>
-            © {new Date().getFullYear()} My Balance · Todos los derechos reservados
-          </div>
-        </div>
-      </footer>
-
-      {/* MODAL LEGAL (Privacidad / Términos) */}
+      {/* MODAL LEGAL (Privacidad / Términos / Seguridad) */}
       {legalModal && (
         <div
           style={{
@@ -1943,28 +1324,33 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               width: '100%',
               background: '#ffffff',
               color: '#0b0d09',
-              borderRadius: 20,
-              padding: 24,
-              border: '2px solid #0b0d09',
-              boxShadow: '6px 6px 0 #0eb57d',
+              borderRadius: 24,
+              padding: 28,
+              border: '1px solid rgba(11, 13, 9, 0.12)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ margin: '0 0 10px', fontSize: 20, fontWeight: 900 }}>
-              {legalModal === 'privacy' ? 'Política de Privacidad' : 'Términos de Uso'}
+            <h3 style={{ margin: '0 0 10px', fontSize: 22, fontWeight: 900 }}>
+              {legalModal === 'privacy'
+                ? 'Política de Privacidad'
+                : legalModal === 'security'
+                ? 'Seguridad y Cifrado'
+                : 'Términos y Condiciones'}
             </h3>
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: '#334155' }}>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: '#334155' }}>
               {legalModal === 'privacy'
                 ? 'My Balance almacena únicamente los datos necesarios para operar tu cuenta (correo, nombre de empresa, productos, pedidos y finanzas). Puedes exportar tu información en formato .json o eliminar tu cuenta por completo en cualquier momento desde Configuración.'
-                : 'My Balance se ofrece tal cual para ayudarte a organizar tus finanzas, inventario y cronograma de producción. Eres responsable de conservar tus copias de respaldo locales (.json) y el acceso mediante PIN o contraseña.'}
+                : legalModal === 'security'
+                ? 'Tus accesos offline y tu clave PIN se protegen con hashing criptográfico PBKDF2-HMAC-SHA256 y cifrado AES-GCM, con bloqueo progresivo anti-fuerza bruta, auto-bloqueo tras 5 minutos de inactividad y aislamiento estricto de datos por cuenta en la nube.'
+                : 'My Balance incluye una prueba gratuita de 15 días y un Plan Pro de 30 días sin ataduras, cancelable en cualquier momento. Eres responsable de conservar tus copias de respaldo locales (.json) y el acceso mediante PIN o contraseña.'}
             </p>
             <button
               type="button"
-              className="mbl-btn mbl-btn--sm mbl-btn--dark"
-              style={{ marginTop: 18 }}
+              className="mbl-ldial__cta"
+              style={{ marginTop: 20, maxWidth: 160 }}
               onClick={() => setLegalModal(null)}
             >
-              <span>Cerrar</span>
+              Cerrar
             </button>
           </div>
         </div>

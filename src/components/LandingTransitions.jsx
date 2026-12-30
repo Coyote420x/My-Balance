@@ -192,7 +192,7 @@ export function PrismDiveTransition() {
 
     const st = ScrollTrigger.create({
       trigger: target,
-      start: 'top 88%',
+      start: 'top 98%',
       onEnter: playCut,
     })
 
@@ -290,7 +290,7 @@ export function OrbitalBlueprintTransition() {
 
     const st = ScrollTrigger.create({
       trigger: target,
-      start: 'top 88%',
+      start: 'top 98%',
       onEnter: playCut,
     })
 
@@ -372,7 +372,7 @@ export function LiquidRibbonTransition() {
 
     const st = ScrollTrigger.create({
       trigger: target,
-      start: 'top 88%',
+      start: 'top 98%',
       onEnter: playCut,
     })
 

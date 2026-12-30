@@ -5,6 +5,7 @@ import Carousel from './Carousel'
 import Counter from './Counter'
 import PixelCard from './PixelCard'
 import ReflectiveCard from './ReflectiveCard'
+import SlideCommit from './SlideCommit'
 import SpecularButton from './SpecularButton'
 
 function CrownIcon({ size = 14 }) {
@@ -655,27 +656,36 @@ export default function PlansModal({
                 ? 'Si cancelas, el conteo de días se detendrá inmediatamente, perderás el acceso a las funciones Pro y volverás a ver disponible la Prueba gratuita de 15 días.'
                 : 'Si cancelas, el conteo de días de tu prueba gratuita se detendrá inmediatamente y dejarás de tener el plan activo. Podrás volver a activarla más adelante.'}
             </p>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+              <SlideCommit
+                label="Desliza para cancelar"
+                doneLabel="Plan cancelado"
+                errorLabel="No se pudo cancelar"
+                trackColor={isDarkTheme ? '#1e293b' : '#262626'}
+                handleColor="#f5f5f5"
+                successColor="#ef4444"
+                dangerColor="#e5484d"
+                width={296}
+                height={54}
+                radius={27}
+                holdMs={900}
+                onConfirm={() => new Promise((resolve) => setTimeout(resolve, 350))}
+                onDone={() => {
+                  vibrateSoft(14)
+                  setTimeout(() => {
+                    setShowCancelConfirm(false)
+                    setShowCompare(false)
+                    onCancelPro?.()
+                  }, 500)
+                }}
+              />
               <button
                 type="button"
                 className="btn btn-outline"
-                style={{ flex: 1 }}
+                style={{ width: 296 }}
                 onClick={() => setShowCancelConfirm(false)}
               >
                 Volver
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  vibrateSoft(12)
-                  setShowCancelConfirm(false)
-                  setShowCompare(false)
-                  onCancelPro?.()
-                }}
-              >
-                Confirmar cancelación
               </button>
             </div>
           </div>

@@ -317,7 +317,7 @@
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0eb57d 0%, #34d399 55%, #5b5ce6 100%);
+  background: linear-gradient(90deg, #0eb57d 0%, #34d399 55%, #047857 100%);
   box-shadow: 0 0 14px rgba(14, 181, 125, 0.45);
 }
 
@@ -2052,5 +2052,294 @@
 @media (hover: none), (max-width: 900px) {
   .mbl-cursor {
     display: none;
+  }
+}
+
+/* Responsive pass: conserva la composición del hero sin depender de una
+   pantalla de 27 pulgadas y evita que las demos se salgan de su contenedor. */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .mbl-wrap {
+    padding-left: clamp(24px, 3vw, 42px);
+    padding-right: clamp(24px, 3vw, 42px);
+  }
+
+  .mbl-hero-line {
+    white-space: normal;
+  }
+
+  .mbl-hero-grid {
+    gap: 24px;
+    padding-top: 92px;
+  }
+
+  .mbl-h1 {
+    font-size: clamp(42px, 5.4vw, 72px);
+  }
+
+  .mbl-mascot-stage {
+    width: clamp(340px, 44vw, 520px);
+    height: clamp(340px, 44vw, 520px);
+    margin-top: clamp(96px, 15vh, 190px);
+  }
+
+  .mbl-problems-layout {
+    grid-template-columns: minmax(0, .9fr) minmax(360px, 1.1fr);
+    gap: clamp(24px, 4vw, 54px);
+  }
+
+  .mbl-product-showcase {
+    grid-template-columns: minmax(140px, .62fr) minmax(0, 3.4fr) minmax(140px, .62fr);
+    gap: 22px;
+  }
+}
+
+@media (max-width: 960px) {
+  .mbl-island {
+    max-width: calc(100vw - 16px);
+  }
+
+  .mbl-hero-grid {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 18px;
+    padding-top: 92px;
+    padding-bottom: 28px;
+  }
+
+  .mbl-hero-copy {
+    transform: none;
+  }
+
+  .mbl-mascot-stage {
+    width: min(78vw, 520px);
+    height: min(78vw, 520px);
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .mbl-wrap {
+    padding: 64px 16px;
+  }
+
+  .mbl-chrome {
+    top: 8px;
+    padding: 0 8px;
+  }
+
+  .mbl-island {
+    padding: 5px;
+  }
+
+  .mbl-island:hover,
+  .mbl-island.is-open {
+    grid-template-columns: 0fr auto 0fr;
+    gap: 0;
+    padding: 5px;
+  }
+
+  .mbl-island__side {
+    display: none;
+  }
+
+  .mbl-brand-circle {
+    width: 38px;
+    height: 38px;
+    padding: 6px;
+  }
+
+  #hero.mbl-surface--dark {
+    min-height: 100svh;
+  }
+
+  .mbl-hero-grid {
+    min-height: 0;
+    gap: 12px;
+    padding: 84px 16px 24px !important;
+  }
+
+  .mbl-hero-icons {
+    min-height: 54px;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .mbl-hero-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .mbl-h1 {
+    font-size: clamp(34px, 10.8vw, 58px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+
+  .mbl-hero-line {
+    white-space: normal;
+  }
+
+  .mbl-hero-sub {
+    max-width: 100% !important;
+    margin-top: 14px !important;
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+  }
+
+  .mbl-hero-actions {
+    gap: 9px !important;
+    margin-top: 18px !important;
+  }
+
+  .mbl-hero-cta {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .mbl-hero-cta button {
+    padding: 10px 14px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  .mbl-mascot-stage {
+    width: min(92vw, 430px);
+    height: min(92vw, 430px);
+    margin: 0 auto;
+  }
+
+  .mbl-marquee {
+    padding: 4px 0;
+  }
+
+  .mbl-marquee-track,
+  .mbl-marquee-group {
+    gap: 30px;
+  }
+
+  .mbl-marquee-platform-unit {
+    grid-template-columns: 72px 24px;
+    column-gap: 30px;
+  }
+
+  .mbl-marquee-platform,
+  .mbl-marquee-platform--apple {
+    width: 72px;
+    height: 72px;
+  }
+
+  .mbl-marquee-coin,
+  .mbl-marquee-box {
+    width: 24px;
+    height: 24px;
+  }
+
+  .mbl-marquee-platform img.mbl-marquee-platform-logo--apple {
+    transform: translateY(-3px);
+  }
+
+  .mbl-strikes-carousel-wrap {
+    height: min(440px, 112vw);
+    margin-top: 22px;
+  }
+
+  .mbl-problems-sticky {
+    align-items: flex-start;
+  }
+
+  .mbl-problems-layout {
+    min-height: 100%;
+    gap: 18px;
+    padding-top: 76px;
+    padding-bottom: 24px;
+    align-content: center;
+  }
+
+  .mbl-problems-copy .mbl-h2 {
+    font-size: clamp(30px, 8.5vw, 44px);
+  }
+
+  .mbl-problem-card {
+    padding: 10px;
+  }
+
+  .mbl-problem-ui {
+    min-height: 220px;
+    margin-top: 10px;
+    padding: 16px;
+  }
+
+  .mbl-problem-ui__order {
+    gap: 8px;
+    margin-top: 10px;
+    padding: 11px;
+  }
+
+  .mbl-problem-ui__stock {
+    margin-top: 15px;
+  }
+
+  .mbl-play-card {
+    position: relative;
+    top: auto;
+    padding: 22px 18px;
+  }
+
+  .mbl-panel-box {
+    margin-top: 22px;
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .mbl-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mbl-kpi-tile {
+    padding: 11px;
+  }
+
+  .mbl-sim-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mbl-compare-table {
+    min-width: 560px;
+  }
+}
+
+@media (max-width: 420px) {
+  .mbl-wrap {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .mbl-hero-grid {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  .mbl-h1 {
+    font-size: clamp(31px, 10.6vw, 46px);
+  }
+
+  .mbl-hero-cta {
+    flex-basis: 100%;
+  }
+
+  .mbl-mascot-stage {
+    width: min(94vw, 380px);
+    height: min(94vw, 380px);
+  }
+
+  .mbl-problems-layout {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .mbl-problem-ui__top,
+  .mbl-problem-ui__stock > div {
+    font-size: 11px;
   }
 }

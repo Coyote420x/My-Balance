@@ -137,8 +137,8 @@ const COMPARE_ROWS = [
 
 const FAQS = [
   {
-    q: '¿Puedo empezar completamente gratis?',
-    a: 'Sí. El Plan Básico es gratis e incluye pedidos, inventario, las 3 cajas financieras, abonos, cotización rápida, comprobantes HD, 13 temas básicos, bloqueo por PIN o huella y sincronización en la nube.',
+    q: '¿Puedo empezar gratis?',
+    a: 'Sí. Tienes una Prueba gratuita de 15 días con pedidos, inventario, las 3 cajas financieras, abonos, cotización rápida, comprobantes HD, 13 temas básicos, bloqueo por PIN o huella y sincronización en la nube.',
   },
   {
     q: '¿Funciona si me quedo sin internet?',
@@ -1297,7 +1297,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               controla tus entregas y cobra con claridad, incluso cuando trabajas sin internet.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 24 }}>
+            <div className="mbl-hero-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 24 }}>
               <BorderGlow
                 className="mbl-hero-cta"
                 borderRadius={999}
@@ -1495,14 +1495,14 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
           <div ref={simRef} className="mbl-panel-box">
             <div className="mbl-kpi-row">
               {[
-                { label: 'Inversión Disponible', val: '$ 420.500', color: '#818cf8' },
-                { label: 'Mano de Obra', val: '$ 185.000', color: '#fbbf24' },
-                { label: 'Ganancias Netas', val: '$ 1.480.000', color: '#0eb57d' },
-                { label: 'Por Cobrar', val: '$ 98.000', color: '#f87171' },
-                { label: 'Pedidos en Cola', val: '5 Pedidos', color: '#e2e8f0' },
+                { label: 'Inversión Disponible', val: '$ 420.500', color: '#15b881' },
+                { label: 'Mano de Obra', val: '$ 185.000', color: '#d97706' },
+                { label: 'Ganancias Netas', val: '$ 1.480.000', color: '#059669' },
+                { label: 'Por Cobrar', val: '$ 98.000', color: '#dc2626' },
+                { label: 'Pedidos en Cola', val: '5 Pedidos', color: '#0f172a' },
               ].map((k, idx) => (
                 <div key={k.label} className="mbl-kpi-tile">
-                  <div style={{ fontSize: 11.5, color: '#94a3b8', fontWeight: 700 }}>{k.label}</div>
+                  <div style={{ fontSize: 11.5, color: '#475569', fontWeight: 700 }}>{k.label}</div>
                   <div
                     ref={(el) => {
                       kpiRefs.current[idx] = el
@@ -1541,12 +1541,12 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
             <div className="mbl-sim-grid">
               {[
-                { label: 'Inversión (Capital)', val: currentSim.inv, color: '#818cf8' },
-                { label: 'Mano de Obra (Equipo)', val: currentSim.labor, color: '#fbbf24' },
-                { label: 'Ganancia Neta (Utilidad)', val: currentSim.profit, color: '#0eb57d' },
+                { label: 'Inversión (Capital)', val: currentSim.inv, color: '#15b881' },
+                { label: 'Mano de Obra (Equipo)', val: currentSim.labor, color: '#d97706' },
+                { label: 'Ganancia Neta (Utilidad)', val: currentSim.profit, color: '#059669' },
               ].map((b) => (
                 <div key={b.label} className="mbl-sim-box">
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#cbd5e1' }}>{b.label}</div>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#475569' }}>{b.label}</div>
                   <div style={{ fontSize: 26, fontWeight: 900, color: b.color, marginTop: 6 }}>{formatCOP(b.val)}</div>
                 </div>
               ))}
@@ -1698,20 +1698,20 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       <section id="planes" className="mbl-surface--dark">
         <div className="mbl-wrap">
           <div className="mbl-eyebrow" style={{ color: '#0eb57d' }}>● Planes claros</div>
-          <h2 className="mbl-h2">Básico gratis. Pro 30 días cuando quieras escalar.</h2>
+          <h2 className="mbl-h2">Prueba gratuita 15 días. Pro 30 días cuando quieras escalar.</h2>
 
           <div className="mbl-plans-grid mbl-reveal">
-            <div className="mbl-panel-box" style={{ marginTop: 0, display: 'flex', flexDirection: 'column' }}>
-              <span className="mbl-sticker" style={{ alignSelf: 'flex-start' }}>Gratis</span>
-              <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900 }}>Básico</h3>
-              <div style={{ fontSize: 18, fontWeight: 800, color: '#94a3b8', marginBottom: 8 }}>$ 0 / siempre</div>
-              <ul style={{ margin: '12px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#e2e8f0', flex: 1 }}>
+            <div className="mbl-panel-box" style={{ marginTop: 0, display: 'flex', flexDirection: 'column', color: '#0f172a' }}>
+              <span className="mbl-sticker" style={{ alignSelf: 'flex-start' }}>15 días</span>
+              <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900, color: '#0f172a' }}>Prueba gratuita</h3>
+              <div style={{ fontSize: 18, fontWeight: 800, color: '#475569', marginBottom: 8 }}>Gratis por 15 días</div>
+              <ul style={{ margin: '12px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#1e293b', flex: 1 }}>
                 <li>Modos Creo desde 0 y Compro y vendo</li>
                 <li>Pedidos, inventario, abonos y Vista Lista</li>
                 <li>Inversión, Mano de Obra, Ganancia y Comprobantes HD</li>
                 <li>13 Temas Básicos, PIN/huella y nube</li>
               </ul>
-              <button type="button" className="mbl-btn mbl-btn--white" style={{ width: '100%' }} onClick={onOpenRegister}>
+              <button type="button" className="mbl-btn mbl-btn--white" style={{ width: '100%' }} onClick={() => handleAuthTransition('register')}>
                 Crear cuenta gratis
               </button>
             </div>
@@ -1732,6 +1732,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 <h3 style={{ margin: '14px 0 4px', fontSize: 28, fontWeight: 900, color: '#0EB57D' }}>Pro 30 días</h3>
                 <div style={{ fontSize: 16, fontWeight: 800, color: '#6ee7b7', marginBottom: 8 }}>Activación por 30 días</div>
                 <ul style={{ margin: '12px 0 24px', paddingLeft: 18, lineHeight: 1.85, fontSize: 13.5, color: '#f8fafc', flex: 1 }}>
+                  <li>Incluye todo lo de la prueba gratuita</li>
                   <li>Catálogo Digital 3D con fotos, PDF y QR único</li>
                   <li>Exportar balance en Imagen HD y CSV (compatible con Excel)</li>
                   <li>Vista Gantt, prioridad, notas diarias y Al por mayor</li>
@@ -1742,7 +1743,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                   className="mbl-btn mbl-btn--emerald"
                   style={{ width: '100%' }}
                   data-cursor="PRO"
-                  onClick={onOpenRegister}
+                  onClick={() => handleAuthTransition('register')}
                 >
                   <span>Empezar y probar Pro ↗</span>
                 </button>
@@ -1767,7 +1768,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                   <thead>
                     <tr>
                       <th>Función</th>
-                      <th>Básico</th>
+                      <th>Prueba 15d</th>
                       <th style={{ color: '#0eb57d' }}>Pro 30 días</th>
                     </tr>
                   </thead>
@@ -1863,11 +1864,11 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
               type="button"
               className="mbl-btn mbl-btn--lg mbl-btn--dark"
               data-cursor="GRATIS"
-              onClick={onOpenRegister}
+              onClick={() => handleAuthTransition('register')}
             >
               <span>PROBAR GRATIS ↗</span>
             </button>
-            <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--white" onClick={onOpenLogin}>
+            <button type="button" className="mbl-btn mbl-btn--lg mbl-btn--white" onClick={() => handleAuthTransition('login')}>
               INICIAR SESIÓN ↗
             </button>
             {installPrompt && (
@@ -1902,8 +1903,8 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             <div>
               <strong style={{ fontSize: 13, color: '#0eb57d', textTransform: 'uppercase' }}>Acceso</strong>
               <div className="mbl-footer-links">
-                <button type="button" onClick={onOpenRegister}>Crear cuenta gratis</button>
-                <button type="button" onClick={onOpenLogin}>Iniciar sesión</button>
+                <button type="button" onClick={() => handleAuthTransition('register')}>Crear cuenta gratis</button>
+                <button type="button" onClick={() => handleAuthTransition('login')}>Iniciar sesión</button>
               </div>
             </div>
             <div>

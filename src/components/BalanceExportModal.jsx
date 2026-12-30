@@ -502,7 +502,7 @@ export default function BalanceExportModal({
         ctx.beginPath()
         ctx.moveTo(tPts[0].x, tPts[0].y)
         tPts.forEach((p) => ctx.lineTo(p.x, p.y))
-        ctx.strokeStyle = '#5b5ce6'
+        ctx.strokeStyle = primaryColor
         ctx.lineWidth = 4.5
         ctx.lineJoin = 'round'
         ctx.lineCap = 'round'
@@ -514,7 +514,7 @@ export default function BalanceExportModal({
         ctx.arc(p.x, p.y, 7, 0, Math.PI * 2)
         ctx.fillStyle = '#ffffff'
         ctx.fill()
-        ctx.strokeStyle = '#5b5ce6'
+        ctx.strokeStyle = primaryColor
         ctx.lineWidth = 3.5
         ctx.stroke()
 
@@ -554,7 +554,7 @@ export default function BalanceExportModal({
       const bars = [
         { label: 'Ingresos', val: stats.ingresos, c1: '#34d399', c2: '#059669' },
         { label: 'Egresos', val: stats.egresos, c1: '#f87171', c2: '#dc2626' },
-        { label: 'Inversión', val: Math.max(0, stats.inversion), c1: '#818cf8', c2: '#4f46e5' },
+        { label: 'Inversión', val: Math.max(0, stats.inversion), c1: primaryColor, c2: sidebarColor },
         { label: 'Ganancia', val: Math.max(0, stats.ganancia), c1: '#38bdf8', c2: '#0284c7' },
       ]
       const colW = (plotRight - plotLeft) / bars.length
@@ -796,7 +796,7 @@ export default function BalanceExportModal({
             {[
               { label: 'Ingresos', val: stats.ingresos, color: '#10b981' },
               { label: 'Egresos', val: stats.egresos, color: '#ef4444' },
-              { label: 'Inversión', val: Math.max(0, stats.inversion), color: '#5b5ce6' },
+              { label: 'Inversión', val: Math.max(0, stats.inversion), color: 'var(--primary)' },
               { label: 'Ganancia', val: Math.max(0, stats.ganancia), color: '#0ea5e9' },
             ].map((b) => {
               const hPct = Math.max(6, Math.round((b.val / maxBar) * 100))

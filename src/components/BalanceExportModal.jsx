@@ -244,27 +244,32 @@ export default function BalanceExportModal({
         ctx.stroke()
       }
 
+      const cs = getComputedStyle(document.documentElement)
+      const primaryColor = cs.getPropertyValue('--primary').trim() || '#15b881'
+      const primaryRgb = cs.getPropertyValue('--primary-rgb').trim() || '21, 184, 129'
+      const sidebarColor = cs.getPropertyValue('--sidebar').trim() || '#122a22'
+
       // 1. Fondo general elegante
       ctx.fillStyle = '#f3f5fb'
       ctx.fillRect(0, 0, w, h)
 
-      // 2. Cabecera ejecutiva con degradado y brillo ambiental
+      // 2. Cabecera ejecutiva con degradado y brillo ambiental según el tema actual
       const headerH = 260
       const hGrad = ctx.createLinearGradient(0, 0, w, headerH)
-      hGrad.addColorStop(0, '#0f172a')
-      hGrad.addColorStop(0.55, '#1e1b4b')
-      hGrad.addColorStop(1, '#312e81')
+      hGrad.addColorStop(0, sidebarColor)
+      hGrad.addColorStop(0.55, `rgba(${primaryRgb}, 0.88)`)
+      hGrad.addColorStop(1, primaryColor)
       ctx.fillStyle = hGrad
       ctx.fillRect(0, 0, w, headerH)
 
       const glow = ctx.createRadialGradient(w - 140, 40, 20, w - 140, 40, 320)
-      glow.addColorStop(0, 'rgba(99, 102, 241, 0.45)')
-      glow.addColorStop(1, 'rgba(99, 102, 241, 0)')
+      glow.addColorStop(0, `rgba(${primaryRgb}, 0.5)`)
+      glow.addColorStop(1, `rgba(${primaryRgb}, 0)`)
       ctx.fillStyle = glow
       ctx.fillRect(0, 0, w, headerH)
 
       // Insignia superior
-      ctx.fillStyle = '#a5b4fc'
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)'
       ctx.font = `700 18px ${font}`
       ctx.textAlign = 'left'
       ctx.fillText('MY BALANCE  ·  REPORTE FINANCIERO', 56, 68)
@@ -279,18 +284,18 @@ export default function BalanceExportModal({
       ctx.font = `600 20px ${font}`
       const pillW = ctx.measureText(pillText).width + 40
       roundRect(56, 152, pillW, 44, 22)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)'
       ctx.fill()
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'
       ctx.lineWidth = 1.5
       ctx.stroke()
-      ctx.fillStyle = '#e0e7ff'
+      ctx.fillStyle = '#ffffff'
       ctx.fillText(pillText, 76, 181)
 
       // Fecha de emisión a la derecha
       const emitted = new Date().toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
       ctx.textAlign = 'right'
-      ctx.fillStyle = '#cbd5e1'
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)'
       ctx.font = `500 18px ${font}`
       ctx.fillText(`Emitido: ${emitted}`, w - 56, 181)
 
@@ -341,13 +346,13 @@ export default function BalanceExportModal({
       const kpiY = 416
       drawCard(56, kpiY, kpiW, 134, 22, '#ffffff')
       roundRect(56, kpiY + 22, 7, 90, 4)
-      ctx.fillStyle = '#5b5ce6'
+      ctx.fillStyle = primaryColor
       ctx.fill()
       ctx.textAlign = 'left'
       ctx.fillStyle = '#64748b'
       ctx.font = `600 19px ${font}`
       ctx.fillText('Inversión disponible', 86, kpiY + 54)
-      ctx.fillStyle = '#4f46e5'
+      ctx.fillStyle = primaryColor
       ctx.font = `800 36px ${font}`
       ctx.fillText(formatCOP(stats.inversion), 86, kpiY + 104)
 
@@ -363,14 +368,66 @@ export default function BalanceExportModal({
       ctx.font = `800 36px ${font}`
       ctx.fillText(formatCOP(stats.ganancia), kpi2X + 30, kpiY + 104)
 
-      // 5. Tarjeta de Desglose Detallado
+      // 5. Tarjeta de Desglose Detallado (con íconos de línea estilo comprobante)
+      const drawBadgeIcon = (type, cx, cy, strokeColor, bgColor) => {
+        ctx.save()
+        roundRect(cx - 18, cy - 18, 36, 36, 10)
+        ctx.fillStyle = bgColor
+        ctx.fill()
+        ctx.strokeStyle = strokeColor
+        ctx.lineWidth = 2.2
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.beginPath()
+        if (type === 'income') {
+          ctx.moveTo(cx - 9, cy + 5)
+          ctx.lineTo(cx - 2, cy - 2)
+          ctx.lineTo(cx + 3, cy + 2)
+          ctx.lineTo(cx + 9, cy - 5)
+          ctx.moveTo(cx + 4, cy - 5)
+          ctx.lineTo(cx + 9, cy - 5)
+          ctx.lineTo(cx + 9, cy)
+        } else if (type === 'expense') {
+          ctx.moveTo(cx - 9, cy - 5)
+          ctx.lineTo(cx - 2, cy + 2)
+          ctx.lineTo(cx + 3, cy - 2)
+          ctx.lineTo(cx + 9, cy + 5)
+          ctx.moveTo(cx + 4, cy + 5)
+          ctx.lineTo(cx + 9, cy + 5)
+          ctx.lineTo(cx + 9, cy)
+        } else if (type === 'transfer') {
+          ctx.moveTo(cx - 8, cy - 4)
+          ctx.lineTo(cx + 8, cy - 4)
+          ctx.moveTo(cx + 4, cy - 8)
+          ctx.lineTo(cx + 8, cy - 4)
+          ctx.lineTo(cx + 4, cy)
+          ctx.moveTo(cx + 8, cy + 4)
+          ctx.lineTo(cx - 8, cy + 4)
+          ctx.moveTo(cx - 4, cy)
+          ctx.lineTo(cx - 8, cy + 4)
+          ctx.lineTo(cx - 4, cy + 8)
+        } else if (type === 'cash') {
+          roundRect(cx - 9, cy - 6, 18, 12, 2.5)
+          ctx.stroke()
+          ctx.beginPath()
+          ctx.arc(cx, cy, 2.4, 0, Math.PI * 2)
+        } else {
+          ctx.moveTo(cx - 8, cy)
+          ctx.lineTo(cx + 8, cy)
+          ctx.moveTo(cx, cy - 8)
+          ctx.lineTo(cx, cy + 8)
+        }
+        ctx.stroke()
+        ctx.restore()
+      }
+
       const detY = 574
       const rows = [
-        ['Ingresos totales', formatCOP(stats.ingresos), '#047857', '#10b981'],
-        ['Egresos totales', formatCOP(stats.egresos), '#b91c1c', '#ef4444'],
-        ['Transferencia (Entró / Salió)', `${formatCOP(stats.transfIn)} / ${formatCOP(stats.transfOut)}`, '#0f172a', '#6366f1'],
-        ['Efectivo (Entró / Salió)', `${formatCOP(stats.efectIn)} / ${formatCOP(stats.efectOut)}`, '#0f172a', '#0ea5e9'],
-        ['Movimientos extra (Ing / Egr)', `${formatCOP(stats.extraIngresos)} / ${formatCOP(stats.extraEgresos)} (${stats.extraCount})`, '#334155', '#f59e0b'],
+        ['Ingresos totales', formatCOP(stats.ingresos), '#047857', '#10b981', 'rgba(16, 185, 129, 0.14)', 'income'],
+        ['Egresos totales', formatCOP(stats.egresos), '#b91c1c', '#ef4444', 'rgba(239, 68, 68, 0.13)', 'expense'],
+        ['Transferencia (Entró / Salió)', `${formatCOP(stats.transfIn)} / ${formatCOP(stats.transfOut)}`, '#0f172a', primaryColor, `rgba(${primaryRgb}, 0.14)`, 'transfer'],
+        ['Efectivo (Entró / Salió)', `${formatCOP(stats.efectIn)} / ${formatCOP(stats.efectOut)}`, '#0f172a', '#0ea5e9', 'rgba(14, 165, 233, 0.14)', 'cash'],
+        ['Movimientos extra (Ing / Egr)', `${formatCOP(stats.extraIngresos)} / ${formatCOP(stats.extraEgresos)} (${stats.extraCount})`, '#334155', '#f59e0b', 'rgba(245, 158, 11, 0.14)', 'extra'],
       ]
       drawCard(56, detY, w - 112, 386, 24, '#ffffff')
       ctx.textAlign = 'left'
@@ -379,21 +436,18 @@ export default function BalanceExportModal({
       ctx.fillText('Desglose financiero', 90, detY + 48)
 
       let ry = detY + 76
-      rows.forEach(([label, val, color, dotColor], idx) => {
+      rows.forEach(([label, val, color, iconColor, iconBg, iconType], idx) => {
         if (idx % 2 === 0) {
           roundRect(76, ry - 4, w - 152, 54, 14)
           ctx.fillStyle = '#f8fafc'
           ctx.fill()
         }
-        ctx.beginPath()
-        ctx.arc(100, ry + 23, 6, 0, Math.PI * 2)
-        ctx.fillStyle = dotColor
-        ctx.fill()
+        drawBadgeIcon(iconType, 108, ry + 23, iconColor, iconBg)
 
         ctx.textAlign = 'left'
         ctx.fillStyle = '#475569'
         ctx.font = `600 20px ${font}`
-        ctx.fillText(label, 120, ry + 30)
+        ctx.fillText(label, 140, ry + 30)
 
         ctx.textAlign = 'right'
         ctx.fillStyle = color
@@ -435,8 +489,8 @@ export default function BalanceExportModal({
 
       if (tPts.length > 1) {
         const areaGrad = ctx.createLinearGradient(0, lpTop, 0, lpTop + lpH)
-        areaGrad.addColorStop(0, 'rgba(91, 92, 230, 0.32)')
-        areaGrad.addColorStop(1, 'rgba(91, 92, 230, 0.02)')
+        areaGrad.addColorStop(0, `rgba(${primaryRgb}, 0.34)`)
+        areaGrad.addColorStop(1, `rgba(${primaryRgb}, 0.02)`)
         ctx.beginPath()
         ctx.moveTo(tPts[0].x, lpTop + lpH)
         tPts.forEach((p) => ctx.lineTo(p.x, p.y))

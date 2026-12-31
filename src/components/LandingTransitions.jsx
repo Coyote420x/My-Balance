@@ -559,12 +559,8 @@ export function LiquidRibbonTransition() {
         pinSpacing: true,
         scrub: 0.25,
         onUpdate: (self) => {
-          const active = self.progress > 0.005 && self.progress < 0.995
+          const active = self.progress > 0.005 && self.progress < 0.999
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
-          if (active !== prismActiveRef.current) {
-            prismActiveRef.current = active
-            setPrismActive(active)
-          }
         },
         onLeave: (self) => {
           if (self.direction !== 1) return
@@ -586,10 +582,6 @@ export function LiquidRibbonTransition() {
         },
         onEnterBack: () => {
           gsap.set(overlay, { autoAlpha: 1 })
-          if (!prismActiveRef.current) {
-            prismActiveRef.current = true
-            setPrismActive(true)
-          }
         },
       },
     })

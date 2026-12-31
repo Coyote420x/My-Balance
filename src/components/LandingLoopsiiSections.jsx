@@ -796,7 +796,7 @@ export default function LandingLoopsiiSections({
 
         dialEntrance
           .fromTo('.mbl-ldial__ring', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' }, 0)
-          .fromTo('.mbl-ldial__wheel', { y: 42, opacity: 0 }, { y: 0, opacity: 1, duration: 0.58, ease: 'power3.out' }, 0.14)
+          .fromTo('.mbl-ldial__wheel', { opacity: 0 }, { opacity: 1, duration: 0.58, ease: 'power2.out' }, 0.14)
           .fromTo('.mbl-ldial__head', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out' }, 0.28)
 
         const isSmall = window.innerWidth <= 600

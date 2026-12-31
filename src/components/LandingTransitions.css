@@ -139,7 +139,7 @@
 .mbl-orbital__bg {
   position: absolute;
   inset: 0;
-  background: #11223b;
+  background: transparent;
   z-index: 0;
 }
 

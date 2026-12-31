@@ -459,10 +459,6 @@ const STACK_CARDS = [
       'Descarga tu balance en imagen o archivo para Excel',
       'Anota abonos y mira al instante cuánto falta por cobrar',
     ],
-    stats: [
-      { value: '3 cajas', label: 'Separación automática' },
-      { value: 'PDF / Excel', label: 'Reportes en 1 toque' },
-    ],
     preview: <MiniBoxesPreview />,
   },
   {
@@ -475,10 +471,6 @@ const STACK_CARDS = [
       'Recibe un aviso antes de quedarte sin materiales',
       'Controla tus unidades y ganancias si compras para revender',
       'Activa precios al por mayor y descuentos automáticos',
-    ],
-    stats: [
-      { value: '2 modos', label: 'Fabricación o reventa' },
-      { value: 'Alertas', label: 'Aviso antes de agotarse' },
     ],
     preview: <MiniModesPreview />,
   },
@@ -493,10 +485,6 @@ const STACK_CARDS = [
       'Calendario con festivos de tu país y notas por día',
       'Calcula precios rápidos antes de confirmar un pedido',
     ],
-    stats: [
-      { value: 'Lista y Gantt', label: 'Vista clara de turnos' },
-      { value: 'Festivos', label: 'Saltados automáticamente' },
-    ],
     preview: <MiniGanttPreview />,
   },
   {
@@ -510,10 +498,6 @@ const STACK_CARDS = [
       'Descarga tu catálogo completo en PDF cuando lo necesites',
       'Oculta productos agotados en un solo toque',
     ],
-    stats: [
-      { value: 'QR propio', label: 'Sin instalar nada' },
-      { value: 'WhatsApp', label: 'Pedido en un clic' },
-    ],
     preview: <MiniCatalogPreview />,
   },
   {
@@ -526,10 +510,6 @@ const STACK_CARDS = [
       'Protege tu entrada con clave de 4 números o tu huella',
       'Guarda copias de seguridad en tu teléfono cuando quieras',
       'Cambia los colores de la app con temas claros, oscuros y degradados',
-    ],
-    stats: [
-      { value: 'Offline', label: 'Sincroniza al volver' },
-      { value: 'PIN / Huella', label: 'Bloqueo automático' },
     ],
     preview: <MiniSecurityPreview />,
   },
@@ -940,16 +920,6 @@ export default function LandingLoopsiiSections({
                       <li key={b}>{b}</li>
                     ))}
                   </ul>
-                  {card.stats && (
-                    <div className="mbl-lstack__stats">
-                      {card.stats.map((st) => (
-                        <div key={st.value} className="mbl-lstack__stat">
-                          <strong>{st.value}</strong>
-                          <span>{st.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 <div className="mbl-lstack__right">{card.preview}</div>

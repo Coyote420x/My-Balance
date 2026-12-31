@@ -59,27 +59,27 @@
 }
 
 .mbl-prism__col:nth-child(1) {
-  background: #e8f8f0;
-  color: #166534;
+  background: linear-gradient(165deg, #f3fcf7 0%, #d4f4e3 52%, #a8e6c8 100%);
+  color: #14532d;
 }
 
 .mbl-prism__col:nth-child(2) {
-  background: #fef1d6;
-  color: #92400e;
+  background: linear-gradient(165deg, #fffaf0 0%, #fde8bc 52%, #f9cf80 100%);
+  color: #78350f;
 }
 
 .mbl-prism__col:nth-child(3) {
-  background: #d9f5e8;
-  color: #0d7a56;
+  background: linear-gradient(165deg, #ebfbf4 0%, #b7ebd4 52%, #74d9ae 100%);
+  color: #065f46;
 }
 
 .mbl-prism__col:nth-child(4) {
-  background: #eef1f6;
-  color: #475569;
+  background: linear-gradient(165deg, #f7f9fc 0%, #e1e8f2 52%, #c3d1e3 100%);
+  color: #334155;
 }
 
 .mbl-prism__col:nth-child(5) {
-  background: #dde7f0;
+  background: linear-gradient(165deg, #edf3f9 0%, #c8d8e8 52%, #9bb4cd 100%);
   color: #11223b;
 }
 

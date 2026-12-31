@@ -406,7 +406,26 @@ export function OrbitalBlueprintTransition() {
       tl.scrollTrigger.spacer.style.backgroundColor = '#11223b'
     }
 
+    const reverseGuard = ScrollTrigger.create({
+      trigger: '#planes',
+      start: 'top 1%',
+      onLeaveBack: () => {
+        const endPos = tl.scrollTrigger?.end
+        if (typeof endPos === 'number') {
+          const activeLenis = lenisRef.current
+          if (activeLenis) {
+            activeLenis.scrollTo(endPos - 4, { immediate: true, force: true })
+          } else {
+            window.scrollTo({ top: endPos - 4, behavior: 'instant' })
+          }
+          gsap.set(overlay, { autoAlpha: 1 })
+          ScrollTrigger.update()
+        }
+      },
+    })
+
     return () => {
+      reverseGuard.kill()
       tl.scrollTrigger?.kill()
       tl.kill()
       spinAnim?.pause?.()

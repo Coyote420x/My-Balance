@@ -244,6 +244,10 @@ export function PrismDiveTransition() {
         pinSpacing: true,
         scrub: 0.25,
         onUpdate: (self) => {
+          if (window.__mblNavJumping) {
+            gsap.set(overlay, { autoAlpha: 0 })
+            return
+          }
           const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
           if (active !== prismActiveRef.current) {
@@ -252,7 +256,7 @@ export function PrismDiveTransition() {
           }
         },
         onLeave: (self) => {
-          if (self.direction !== 1) return
+          if (window.__mblNavJumping || self.direction !== 1) return
           const toolsEl = document.querySelector('#funciones')
           if (toolsEl) {
             const activeLenis = lenisRef.current
@@ -307,6 +311,7 @@ export function PrismDiveTransition() {
       trigger: '#funciones',
       start: 'top 1%',
       onLeaveBack: () => {
+        if (window.__mblNavJumping) return
         const endPos = tl.scrollTrigger?.end
         if (typeof endPos === 'number') {
           const activeLenis = lenisRef.current
@@ -433,11 +438,15 @@ export function OrbitalBlueprintTransition() {
         pinSpacing: true,
         scrub: 0.25,
         onUpdate: (self) => {
+          if (window.__mblNavJumping) {
+            gsap.set(overlay, { autoAlpha: 0 })
+            return
+          }
           const active = self.progress > 0.005 && self.progress < 0.999
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
         onLeave: (self) => {
-          if (self.direction !== 1) return
+          if (window.__mblNavJumping || self.direction !== 1) return
           const planesEl = document.querySelector('#planes')
           if (planesEl) {
             const top = planesEl.getBoundingClientRect().top + window.scrollY
@@ -475,7 +484,7 @@ export function OrbitalBlueprintTransition() {
       trigger: '#planes',
       start: 'top 1%',
       onLeaveBack: () => {
-        if (reversingPlanes) return
+        if (window.__mblNavJumping || reversingPlanes) return
         const st = tl.scrollTrigger
         if (!st) return
         const targetY = st.start + (st.end - st.start) * 0.96

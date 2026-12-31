@@ -465,13 +465,48 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     }, 120)
   })
 
+  const navJumpTimerRef = useRef(0)
   const scrollToTarget = (target) => {
+    window.clearTimeout(navJumpTimerRef.current)
+    window.__mblNavJumping = true
+
+    const finishJump = () => {
+      window.clearTimeout(navJumpTimerRef.current)
+      navJumpTimerRef.current = window.setTimeout(() => {
+        window.__mblNavJumping = false
+        ScrollTrigger.update()
+      }, 120)
+    }
+
+    const resolveTop = () => {
+      if (typeof target === 'number') return target
+      const el = document.querySelector(target)
+      if (!el) return null
+      return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))
+    }
+
+    const top = resolveTop()
+    if (top === null) {
+      finishJump()
+      return
+    }
+
     if (lenis) {
-      lenis.scrollTo(target, { duration: 1.1 })
-    } else if (typeof target === 'number') {
-      window.scrollTo({ top: target, behavior: 'smooth' })
+      lenis.scrollTo(top, {
+        duration: 0.85,
+        force: true,
+        onComplete: finishJump,
+      })
+      navJumpTimerRef.current = window.setTimeout(() => {
+        window.__mblNavJumping = false
+        ScrollTrigger.update()
+      }, 1050)
     } else {
-      document.querySelector(target)?.scrollIntoView({ behavior: 'smooth' })
+      window.scrollTo({ top, behavior: 'smooth' })
+      navJumpTimerRef.current = window.setTimeout(() => {
+        window.__mblNavJumping = false
+        ScrollTrigger.update()
+      }, 850)
     }
   }
 

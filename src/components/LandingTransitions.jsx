@@ -141,6 +141,7 @@ export function ToolsAmbientShader() {
 
 export function PrismDiveTransition() {
   const overlayRef = useRef(null)
+  const bgRef = useRef(null)
   const colsRef = useRef([])
   const edgesRef = useRef([])
   const copyRef = useRef(null)
@@ -151,12 +152,14 @@ export function PrismDiveTransition() {
     if (!target || !overlayRef.current) return undefined
 
     const overlay = overlayRef.current
+    const bg = bgRef.current
     const cols = colsRef.current.filter(Boolean)
     const edges = edgesRef.current.filter(Boolean)
     const copy = copyRef.current
 
     gsap.set(overlay, { autoAlpha: 0 })
-    gsap.set(cols, { yPercent: 0, rotateX: 0, opacity: 1 })
+    gsap.set(bg, { opacity: 0 })
+    gsap.set(cols, { yPercent: 105, rotateX: 0, opacity: 1 })
     gsap.set(edges, { opacity: 0 })
     gsap.set(copy, { opacity: 0, scale: 0.92, y: 18 })
 
@@ -164,7 +167,7 @@ export function PrismDiveTransition() {
       scrollTrigger: {
         trigger: target,
         start: 'bottom bottom',
-        end: '+=90%',
+        end: '+=115%',
         pin: true,
         pinSpacing: true,
         scrub: 0.25,
@@ -175,20 +178,33 @@ export function PrismDiveTransition() {
       },
     })
 
-    tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 }, 0)
+    // Pre-transición: los 5 paneles blancos suben uno tras otro de izquierda a derecha
+    tl.to(
+      cols,
+      {
+        yPercent: 0,
+        duration: 0.26,
+        stagger: 0.04,
+        ease: 'power2.out',
+      },
+      0
+    )
+      .set(bg, { opacity: 1 }, 0.36)
+      .to(edges, { opacity: 1, duration: 0.12, stagger: 0.025 }, 0.34)
+      // Transición principal: se abren alternando arriba/abajo para revelar Herramientas
       .to(
         cols,
         {
           yPercent: (i) => (i % 2 === 0 ? -105 : 105),
           rotateX: (i) => (i % 2 === 0 ? 16 : -16),
-          duration: 0.72,
+          duration: 0.54,
           stagger: 0.04,
           ease: 'power2.inOut',
         },
-        0.08
+        0.44
       )
-      .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power2.out' }, 0.22)
-      .to(copy, { opacity: 0, y: -16, duration: 0.22, ease: 'power2.in' }, 0.68)
+      .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 0.56)
+      .to(copy, { opacity: 0, y: -16, duration: 0.18, ease: 'power2.in' }, 0.84)
 
     return () => {
       tl.scrollTrigger?.kill()
@@ -199,8 +215,10 @@ export function PrismDiveTransition() {
   return (
     <div ref={overlayRef} className="mbl-fx" aria-hidden="true">
       <div className="mbl-fx__inner">
-        <div className="mbl-prism__base" />
-        <ToolsAmbientShader />
+        <div ref={bgRef} style={{ position: 'absolute', inset: 0, opacity: 0 }}>
+          <div className="mbl-prism__base" />
+          <ToolsAmbientShader />
+        </div>
 
         <div className="mbl-prism__cols">
           {['01', '02', '03', '04', '05'].map((num, i) => (

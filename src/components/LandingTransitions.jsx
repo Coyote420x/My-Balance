@@ -245,7 +245,26 @@ export function PrismDiveTransition() {
       .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.2, ease: 'power2.out' }, 0.56)
       .to(copy, { opacity: 0, y: -16, duration: 0.18, ease: 'power2.in' }, 0.84)
 
+    const reverseGuard = ScrollTrigger.create({
+      trigger: '#funciones',
+      start: 'top 1%',
+      onLeaveBack: () => {
+        const endPos = tl.scrollTrigger?.end
+        if (typeof endPos === 'number') {
+          const activeLenis = lenisRef.current
+          if (activeLenis) {
+            activeLenis.scrollTo(endPos - 4, { immediate: true, force: true })
+          } else {
+            window.scrollTo({ top: endPos - 4, behavior: 'instant' })
+          }
+          gsap.set(overlay, { autoAlpha: 1 })
+          ScrollTrigger.update()
+        }
+      },
+    })
+
     return () => {
+      reverseGuard.kill()
       tl.scrollTrigger?.kill()
       tl.kill()
     }

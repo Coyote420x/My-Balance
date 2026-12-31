@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import Grainient from './Grainient'
 import './LandingTransitions.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -139,6 +140,14 @@ export function ToolsAmbientShader() {
    retrocede exactamente al ritmo de tu rueda del mouse.
    -------------------------------------------------------------------------- */
 
+const PRISM_PANEL_PALETTES = [
+  ['#f3fcf7', '#c5eed9', '#6fd6a7', '#2fa97a'],
+  ['#fffaf0', '#fde6b4', '#f7c96b', '#d9912b'],
+  ['#ebfbf4', '#a8e6c8', '#52cf9a', '#0d9668'],
+  ['#f7f9fc', '#dbe4f0', '#b1c3d9', '#6e88a6'],
+  ['#edf3f9', '#c1d4e6', '#89a7c7', '#2d5178'],
+]
+
 export function PrismDiveTransition() {
   const overlayRef = useRef(null)
   const bgRef = useRef(null)
@@ -229,12 +238,27 @@ export function PrismDiveTransition() {
               }}
               className="mbl-prism__col"
             >
-              <span className="mbl-prism__col-num">{num}</span>
+              <Grainient
+                colors={PRISM_PANEL_PALETTES[i]}
+                angle={160}
+                flow={0.85}
+                silk={0.4}
+                grainAmount={0.08}
+                grainSize={1.2}
+                speed={0.75}
+                variation={i * 2.1}
+                interactive={false}
+                clickSwirl={false}
+                intro={false}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0 }}
+              />
+              <span className="mbl-prism__col-num" style={{ position: 'relative', zIndex: 1 }}>{num}</span>
               <span
                 ref={(el) => {
                   edgesRef.current[i] = el
                 }}
                 className="mbl-prism__edge"
+                style={{ zIndex: 2 }}
               />
             </div>
           ))}

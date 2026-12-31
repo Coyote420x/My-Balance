@@ -855,7 +855,7 @@ export default function LandingLoopsiiSections({
       let cleanupPlanesReverse = null
       if (dialEl && stageEl) {
         gsap.set('.mbl-ldial__ring', { opacity: 0, scale: 0.5 })
-        gsap.set('.mbl-ldial__card-shell', { opacity: 0, scale: 0.92, y: 24 })
+        gsap.set('.mbl-ldial__card-shell', { opacity: 0, scale: 0.94, y: -60 })
         gsap.set('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 0, y: 90 })
         gsap.set('.mbl-ldial__head', { opacity: 0, y: -22 })
 

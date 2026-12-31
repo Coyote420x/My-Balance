@@ -71,7 +71,9 @@ function MiniBoxesPreview() {
       <div>
         <div className="mbl-mini-head">
           <span>Reparto en tus 3 cajas</span>
-          <span style={{ color: '#059669' }}>{formatCOP(cur.price)}</span>
+          <span style={{ color: '#059669', background: '#e6fff5', padding: '4px 10px', borderRadius: 999, fontSize: 12 }}>
+            {formatCOP(cur.price)}
+          </span>
         </div>
         <div className="mbl-mini-pills">
           {SIM_ITEMS.map((item) => (
@@ -105,9 +107,42 @@ function MiniBoxesPreview() {
         </div>
       </div>
 
-      <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, background: '#f8fbf9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, fontWeight: 700, border: '1px solid #e4eee8' }}>
-        <span style={{ color: '#475569' }}>Recibos listos para enviar</span>
-        <span style={{ color: '#059669' }}>Imagen y Excel ✓</span>
+      <div className="mbl-mini-chart">
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 750, color: '#475569', marginBottom: 4 }}>
+          <span>Evolución de tu balance</span>
+          <span style={{ color: '#059669' }}>+18% este mes</span>
+        </div>
+        <svg viewBox="0 0 320 68" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mblStackArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#15b881" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#15b881" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M0 56 C48 52 72 34 118 38 C164 42 192 18 242 22 C276 24 298 10 320 8 L320 68 L0 68 Z" fill="url(#mblStackArea)" />
+          <path d="M0 56 C48 52 72 34 118 38 C164 42 192 18 242 22 C276 24 298 10 320 8" stroke="#15b881" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="242" cy="22" r="4.5" fill="#ffffff" stroke="#15b881" strokeWidth="2.5" />
+          <circle cx="320" cy="8" r="4.5" fill="#15b881" />
+        </svg>
+      </div>
+
+      <div style={{ background: '#f8fbf9', borderRadius: 14, padding: '12px 14px', border: '1px solid #e4eee8' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 700, marginBottom: 6 }}>
+          <span style={{ color: '#11223b' }}>Transferencia 65%</span>
+          <span style={{ color: '#0d7a56' }}>Efectivo 35%</span>
+        </div>
+        <div className="mbl-mini-split">
+          <span style={{ width: '65%', background: '#11223b' }} />
+          <span style={{ width: '35%', background: '#15b881' }} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, fontSize: 11.5, fontWeight: 750 }}>
+          <span style={{ color: '#557166' }}>Comprobantes y reportes</span>
+          <span style={{ display: 'flex', gap: 6 }}>
+            <em style={{ fontStyle: 'normal', padding: '3px 8px', borderRadius: 6, background: '#e6fff5', color: '#0d7a56' }}>PDF</em>
+            <em style={{ fontStyle: 'normal', padding: '3px 8px', borderRadius: 6, background: '#e6fff5', color: '#0d7a56' }}>Excel</em>
+            <em style={{ fontStyle: 'normal', padding: '3px 8px', borderRadius: 6, background: '#11223b', color: '#ffffff' }}>Imagen</em>
+          </span>
+        </div>
       </div>
     </div>
   )
@@ -126,7 +161,9 @@ function MiniModesPreview() {
       <div>
         <div className="mbl-mini-head">
           <span>Forma de trabajar</span>
-          <span style={{ color: '#0d7a56' }}>{mode === 'create' ? 'Fabricación' : 'Reventa'}</span>
+          <span style={{ color: '#0d7a56', background: '#e6fff5', padding: '4px 10px', borderRadius: 999, fontSize: 11.5 }}>
+            {mode === 'create' ? 'Creo desde 0' : 'Compro y vendo'}
+          </span>
         </div>
         <div className="mbl-mini-pills">
           <button type="button" className={`mbl-mini-pill ${mode === 'create' ? 'is-on' : ''}`} onClick={() => setMode('create')}>
@@ -140,26 +177,49 @@ function MiniModesPreview() {
 
       <div style={{ background: '#f8fbf9', borderRadius: 16, padding: 16, border: '1px solid #e4eee8' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: 15 }}>{mode === 'create' ? 'Bolso Aurora tejido' : 'Tenis Urban Pro'}</strong>
-          <span style={{ fontSize: 11, fontWeight: 800, padding: '4px 9px', borderRadius: 999, background: '#e6fff5', color: '#0d7a56' }}>
-            {mode === 'create' ? '2 horas' : 'Por mayor'}
+          <div>
+            <strong style={{ fontSize: 16, display: 'block' }}>{mode === 'create' ? 'Bolso Aurora tejido' : 'Tenis Urban Pro'}</strong>
+            <small style={{ color: '#64748b', fontSize: 11.5, fontWeight: 600 }}>
+              {mode === 'create' ? 'Receta guardada · 2 h de trabajo' : 'Control por unidad · Sin alistamiento'}
+            </small>
+          </div>
+          <span style={{ fontSize: 12, fontWeight: 900, padding: '6px 10px', borderRadius: 10, background: '#11223b', color: '#ffffff' }}>
+            {mode === 'create' ? '$ 120.000' : '$ 180.000'}
           </span>
         </div>
-        <div style={{ marginTop: 12, display: 'grid', gap: 8, fontSize: 12.5, color: '#334155', fontWeight: 600 }}>
-          {mode === 'create' ? (
-            <>
-              <div>• Materiales: 2 m Hilo + 1 Broche + 1 Correa</div>
-              <div>• Descuenta tus materiales solos al agendar</div>
-              <div style={{ color: '#d97706' }}>• Te avisa cuando te quede menos del 30%</div>
-            </>
-          ) : (
-            <>
-              <div>• Precio: $ 180.000 · Costo: $ 110.000</div>
-              <div>• Desde 6 unidades aplica precio al por mayor</div>
-              <div style={{ color: '#059669' }}>• Control claro de cuántas unidades te quedan</div>
-            </>
-          )}
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
+          {(mode === 'create'
+            ? ['2 m Hilo algodón', '1 Broche magnético', '1 Correa cuero']
+            : ['Costo $ 110.000', 'Ganancia $ 70.000', '14 en stock']
+          ).map((chip) => (
+            <span key={chip} style={{ fontSize: 11, fontWeight: 700, padding: '5px 10px', borderRadius: 999, background: '#ffffff', border: '1px solid #d6e9de', color: '#11223b' }}>
+              {chip}
+            </span>
+          ))}
         </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ background: '#f8fbf9', borderRadius: 14, padding: 12, border: '1px solid #e4eee8' }}>
+          <small style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'block' }}>
+            {mode === 'create' ? 'Materiales en alerta' : 'Precio al por mayor'}
+          </small>
+          <strong style={{ fontSize: 15, fontWeight: 900, color: mode === 'create' ? '#d97706' : '#059669', display: 'block', marginTop: 4 }}>
+            {mode === 'create' ? 'Correa · 20%' : '6+ uds · $ 155.000'}
+          </strong>
+        </div>
+        <div style={{ background: '#f8fbf9', borderRadius: 14, padding: 12, border: '1px solid #e4eee8' }}>
+          <small style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'block' }}>Margen real</small>
+          <strong style={{ fontSize: 15, fontWeight: 900, color: '#0d7a56', display: 'block', marginTop: 4 }}>
+            {mode === 'create' ? '42% utilidad' : '39% utilidad'}
+          </strong>
+        </div>
+      </div>
+
+      <div style={{ background: '#e6fff5', borderRadius: 12, padding: '10px 14px', fontSize: 12, fontWeight: 750, color: '#0d7a56', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{mode === 'create' ? 'Descuenta insumos al agendar' : 'Cambia de modo sin perder datos'}</span>
+        <span>Activo ✓</span>
       </div>
     </div>
   )
@@ -168,26 +228,27 @@ function MiniModesPreview() {
 function MiniGanttPreview() {
   const [activeIdx, setActiveIdx] = useState(0)
   const rows = [
-    { title: 'Sara · Bolso Aurora', tag: 'Urgente', left: '6%', width: '42%', color: '#15b881' },
-    { title: 'Valentina · Strap Luna', tag: 'En turno', left: '34%', width: '36%', color: '#0ea5e9' },
-    { title: 'Lucía · Pedido x3', tag: 'Siguiente', left: '58%', width: '36%', color: '#f59e0b' },
+    { title: 'Sara · Bolso Aurora', tag: 'Urgente', pct: '85%', left: '4%', width: '44%', color: '#15b881' },
+    { title: 'Valentina · Strap Luna', tag: 'En turno', pct: '55%', left: '28%', width: '36%', color: '#0ea5e9' },
+    { title: 'Lucía · Pedido x3', tag: 'Siguiente', pct: '25%', left: '48%', width: '38%', color: '#f59e0b' },
+    { title: 'Camila · Kit Regalo', tag: 'Agendado', pct: '10%', left: '66%', width: '30%', color: '#11223b' },
   ]
   useEffect(() => {
     const id = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % rows.length)
-    }, 2400)
+    }, 2200)
     return () => clearInterval(id)
   }, [])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
         <span>Agenda de entregas</span>
-        <span style={{ padding: '3px 8px', borderRadius: 999, background: '#fef3c7', color: '#92400e', fontSize: 11 }}>
+        <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e', fontSize: 11 }}>
           Salta festivos solos
         </span>
       </div>
 
-      <div className="mbl-mini-gantt">
+      <div className="mbl-mini-gantt" style={{ gap: 12 }}>
         {rows.map((row, idx) => (
           <div
             key={row.title}
@@ -195,14 +256,16 @@ function MiniGanttPreview() {
             style={{
               opacity: activeIdx === idx ? 1 : 0.62,
               transform: activeIdx === idx ? 'translateX(4px)' : 'translateX(0)',
-              transition: 'opacity 0.4s ease, transform 0.4s ease',
+              transition: 'opacity 0.35s ease, transform 0.35s ease',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
               <span>{row.title}</span>
-              <span style={{ color: activeIdx === idx ? '#0d7a56' : '#64748b', fontSize: 11 }}>{row.tag}</span>
+              <span style={{ color: activeIdx === idx ? '#0d7a56' : '#64748b', fontSize: 11 }}>
+                {row.tag} · {row.pct}
+              </span>
             </div>
-            <div className="mbl-mini-gantt-track">
+            <div className="mbl-mini-gantt-track" style={{ height: 12 }}>
               <span
                 className="mbl-mini-gantt-bar"
                 style={{
@@ -210,7 +273,7 @@ function MiniGanttPreview() {
                   width: row.width,
                   background: row.color,
                   filter: activeIdx === idx ? 'brightness(1.06)' : 'none',
-                  transition: 'filter 0.4s ease',
+                  transition: 'filter 0.35s ease',
                 }}
               />
             </div>
@@ -218,8 +281,23 @@ function MiniGanttPreview() {
         ))}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, color: '#64748b', padding: '0 4px' }}>
-        <span>Lun</span><span>Mar</span><span style={{ color: '#11223b' }}>Mié · Hoy</span><span>Jue</span><span>Vie</span>
+      <div style={{ background: '#f8fbf9', borderRadius: 12, padding: '10px 12px', border: '1px solid #e4eee8' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 750, color: '#64748b' }}>
+          <span>Lun</span>
+          <span style={{ color: '#b45309' }}>Mar · Festivo</span>
+          <span style={{ color: '#11223b', background: '#e6fff5', padding: '1px 7px', borderRadius: 6 }}>Mié · Hoy</span>
+          <span>Jue</span>
+          <span>Vie</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ background: '#e6fff5', borderRadius: 12, padding: '10px 12px', fontSize: 11.5, fontWeight: 750, color: '#0d7a56' }}>
+          4 pedidos esta semana
+        </div>
+        <div style={{ background: '#11223b', borderRadius: 12, padding: '10px 12px', fontSize: 11.5, fontWeight: 750, color: '#ffffff', textAlign: 'center' }}>
+          Ver calendario completo
+        </div>
       </div>
     </div>
   )
@@ -233,6 +311,7 @@ function MiniCatalogPreview() {
     }, 3400)
     return () => clearInterval(id)
   }, [])
+  const qrPattern = [1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1]
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
@@ -242,27 +321,45 @@ function MiniCatalogPreview() {
         </button>
       </div>
 
-      <div className="mbl-mini-flip-wrap" onClick={() => setFlipped((f) => !f)}>
+      <div className="mbl-mini-flip-wrap" onClick={() => setFlipped((f) => !f)} style={{ flex: 1, minHeight: 190 }}>
         <div className={`mbl-mini-flip ${flipped ? 'is-flipped' : ''}`}>
           <div className="mbl-mini-flip-face mbl-mini-flip-face--front">
-            <span style={{ alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.18)', fontSize: 11, fontWeight: 800 }}>
-              OFERTA
+            <span style={{ alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.2)', fontSize: 11, fontWeight: 800 }}>
+              OFERTA · -12%
             </span>
             <div>
-              <div style={{ fontSize: 20, fontWeight: 900 }}>Bolso Circular</div>
-              <div style={{ fontSize: 12, opacity: 0.85, marginTop: 4 }}>Toca la tarjeta para ver el precio</div>
+              <div style={{ fontSize: 22, fontWeight: 900 }}>Bolso Circular</div>
+              <div style={{ fontSize: 12.5, opacity: 0.88, marginTop: 4 }}>Toca la tarjeta para ver el precio</div>
             </div>
           </div>
           <div className="mbl-mini-flip-face mbl-mini-flip-face--back">
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#34d399', textTransform: 'uppercase' }}>Tu catálogo</div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: '#34d399', textTransform: 'uppercase' }}>Tu catálogo web</div>
             <div>
-              <div style={{ fontSize: 18, fontWeight: 800 }}>Bolso Circular</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#34d399', marginTop: 4 }}>$ 105.000</div>
+              <div style={{ fontSize: 19, fontWeight: 800 }}>Bolso Circular</div>
+              <div style={{ fontSize: 26, fontWeight: 900, color: '#34d399', marginTop: 4 }}>$ 105.000</div>
               <div style={{ fontSize: 12, color: '#94a3b8', textDecoration: 'line-through' }}>$ 120.000</div>
             </div>
-            <div style={{ textAlign: 'center', padding: '8px 12px', borderRadius: 10, background: '#15b881', color: '#ffffff', fontSize: 12, fontWeight: 800 }}>
+            <div style={{ textAlign: 'center', padding: '9px 12px', borderRadius: 10, background: '#15b881', color: '#ffffff', fontSize: 12.5, fontWeight: 800 }}>
               Pedir por WhatsApp →
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: '#f8fbf9', borderRadius: 16, padding: 12, border: '1px solid #e4eee8' }}>
+        <div className="mbl-mini-qr" aria-hidden="true">
+          {qrPattern.map((on, idx) => (
+            <i key={idx} className={on ? '' : 'off'} />
+          ))}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <strong style={{ fontSize: 13.5, display: 'block', color: '#11223b' }}>Código QR único listo</strong>
+          <small style={{ fontSize: 11.5, color: '#64748b', display: 'block', marginTop: 2 }}>
+            Compártelo por enlace o descárgalo en PDF
+          </small>
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <span style={{ fontSize: 11, fontWeight: 800, padding: '4px 9px', borderRadius: 8, background: '#e6fff5', color: '#0d7a56' }}>Copiar link</span>
+            <span style={{ fontSize: 11, fontWeight: 800, padding: '4px 9px', borderRadius: 8, background: '#11223b', color: '#ffffff' }}>Exportar PDF</span>
           </div>
         </div>
       </div>
@@ -272,6 +369,7 @@ function MiniCatalogPreview() {
 
 function MiniSecurityPreview() {
   const [accent, setAccent] = useState('#15b881')
+  const [pinCount, setPinCount] = useState(2)
   const swatches = ['#15b881', '#c53364', '#2563ab', '#d97706']
   useEffect(() => {
     const id = setInterval(() => {
@@ -279,36 +377,53 @@ function MiniSecurityPreview() {
         const idx = swatches.indexOf(prev)
         return swatches[(idx + 1) % swatches.length]
       })
-    }, 2600)
+      setPinCount((c) => (c % 4) + 1)
+    }, 2400)
     return () => clearInterval(id)
   }, [])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
         <span>Acceso protegido y temas</span>
-        <span style={{ color: '#059669' }}>Guardado</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#059669', fontSize: 12 }}>
+          <i style={{ width: 8, height: 8, borderRadius: '50%', background: '#15b881', display: 'inline-block', animation: 'mblPulseDot 1.8s ease-in-out infinite' }} />
+          En línea
+        </span>
       </div>
 
-      <div style={{ display: 'grid', gap: 10 }}>
-        <div style={{ background: '#f8fbf9', borderRadius: 14, padding: 14, border: '1px solid #e4eee8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <strong style={{ fontSize: 13.5, display: 'block' }}>Clave de 4 números o huella</strong>
-            <small style={{ color: '#64748b', fontSize: 11.5 }}>Se bloquea sola si dejas de usarla</small>
-          </div>
-          <span style={{ width: 32, height: 32, borderRadius: 10, background: accent, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 900 }}>✓</span>
+      <div style={{ background: '#f8fbf9', borderRadius: 16, padding: 16, border: '1px solid #e4eee8', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div>
+          <strong style={{ fontSize: 14, display: 'block' }}>Clave de 4 números o huella</strong>
+          <small style={{ color: '#64748b', fontSize: 11.5, display: 'block', marginTop: 2 }}>
+            Bloqueo automático por inactividad
+          </small>
         </div>
-
-        <div style={{ background: '#f8fbf9', borderRadius: 14, padding: 14, border: '1px solid #e4eee8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <strong style={{ fontSize: 13.5, display: 'block' }}>Funciona sin internet</strong>
-            <small style={{ color: '#64748b', fontSize: 11.5 }}>Cuando vuelve la señal, todo se guarda</small>
-          </div>
-          <span style={{ fontSize: 11, fontWeight: 800, color: '#059669' }}>Al día</span>
+        <div className="mbl-mini-pins" aria-hidden="true">
+          {[0, 1, 2, 3].map((dot) => (
+            <i
+              key={dot}
+              style={{
+                background: dot < pinCount ? accent : '#cbd5e1',
+                transform: dot < pinCount ? 'scale(1.18)' : 'scale(1)',
+              }}
+            />
+          ))}
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-        <span style={{ fontSize: 11.5, fontWeight: 700, color: '#475569' }}>Elige tu color:</span>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div style={{ background: '#f8fbf9', borderRadius: 14, padding: 12, border: '1px solid #e4eee8' }}>
+          <small style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'block' }}>Modo sin internet</small>
+          <strong style={{ fontSize: 13.5, fontWeight: 900, color: '#11223b', display: 'block', marginTop: 4 }}>Todo guardado</strong>
+        </div>
+        <div style={{ background: '#f8fbf9', borderRadius: 14, padding: 12, border: '1px solid #e4eee8' }}>
+          <small style={{ fontSize: 11, fontWeight: 700, color: '#64748b', display: 'block' }}>Copia local</small>
+          <strong style={{ fontSize: 13.5, fontWeight: 900, color: accent, display: 'block', marginTop: 4 }}>Archivo .json</strong>
+        </div>
+      </div>
+
+      <div style={{ background: '#11223b', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#ffffff' }}>
+        <span style={{ fontSize: 12, fontWeight: 750 }}>Elige tu color de marca:</span>
         <div style={{ display: 'flex', gap: 8 }}>
           {swatches.map((col) => (
             <button
@@ -321,7 +436,7 @@ function MiniSecurityPreview() {
                 height: 24,
                 borderRadius: '50%',
                 background: col,
-                border: accent === col ? '2.5px solid #11223b' : '2px solid #ffffff',
+                border: accent === col ? '2.5px solid #ffffff' : '2px solid transparent',
                 cursor: 'pointer',
               }}
             />
@@ -334,7 +449,7 @@ function MiniSecurityPreview() {
 
 const STACK_CARDS = [
   {
-    num: '01 / 05',
+    num: '01 / 05 · Finanzas',
     title: 'Sabes qué plata es tuya y cuál es del negocio',
     desc: 'Cada vez que vendes, la app separa lo de materiales, tu mano de obra y tu ganancia real para que nunca te confundas.',
     accent: 'linear-gradient(145deg, #0d7a56 0%, #15b881 100%)',
@@ -344,10 +459,14 @@ const STACK_CARDS = [
       'Descarga tu balance en imagen o archivo para Excel',
       'Anota abonos y mira al instante cuánto falta por cobrar',
     ],
+    stats: [
+      { value: '3 cajas', label: 'Separación automática' },
+      { value: 'PDF / Excel', label: 'Reportes en 1 toque' },
+    ],
     preview: <MiniBoxesPreview />,
   },
   {
-    num: '02 / 05',
+    num: '02 / 05 · Productos',
     title: 'Sirve si fabricas o si compras para revender',
     desc: 'Usa el modo que mejor se acomode a tu negocio y cámbialo en cualquier momento sin perder tus datos.',
     accent: 'linear-gradient(145deg, #11223b 0%, #15805d 100%)',
@@ -357,10 +476,14 @@ const STACK_CARDS = [
       'Controla tus unidades y ganancias si compras para revender',
       'Activa precios al por mayor y descuentos automáticos',
     ],
+    stats: [
+      { value: '2 modos', label: 'Fabricación o reventa' },
+      { value: 'Alertas', label: 'Aviso antes de agotarse' },
+    ],
     preview: <MiniModesPreview />,
   },
   {
-    num: '03 / 05',
+    num: '03 / 05 · Entregas',
     title: 'Calcula cuándo entregas sin quedar mal',
     desc: 'Organiza tus pedidos según tu horario de trabajo y salta automáticamente tus días libres y festivos.',
     accent: 'linear-gradient(145deg, #0f172a 0%, #0d9488 100%)',
@@ -370,10 +493,14 @@ const STACK_CARDS = [
       'Calendario con festivos de tu país y notas por día',
       'Calcula precios rápidos antes de confirmar un pedido',
     ],
+    stats: [
+      { value: 'Lista y Gantt', label: 'Vista clara de turnos' },
+      { value: 'Festivos', label: 'Saltados automáticamente' },
+    ],
     preview: <MiniGanttPreview />,
   },
   {
-    num: '04 / 05',
+    num: '04 / 05 · Catálogo',
     title: 'Tu catálogo con código QR para vender por WhatsApp',
     desc: 'Tus clientes escanean tu código QR desde el celular, ven tus productos con foto y precio y te escriben directo.',
     accent: 'linear-gradient(145deg, #064e3b 0%, #15b881 100%)',
@@ -383,10 +510,14 @@ const STACK_CARDS = [
       'Descarga tu catálogo completo en PDF cuando lo necesites',
       'Oculta productos agotados en un solo toque',
     ],
+    stats: [
+      { value: 'QR propio', label: 'Sin instalar nada' },
+      { value: 'WhatsApp', label: 'Pedido en un clic' },
+    ],
     preview: <MiniCatalogPreview />,
   },
   {
-    num: '05 / 05',
+    num: '05 / 05 · Seguridad',
     title: 'Funciona sin internet y protege tu cuenta',
     desc: 'Sigue trabajando aunque no tengas señal y mantén tus cuentas seguras en tu celular o computador.',
     accent: 'linear-gradient(145deg, #0b0d09 0%, #11223b 100%)',
@@ -395,6 +526,10 @@ const STACK_CARDS = [
       'Protege tu entrada con clave de 4 números o tu huella',
       'Guarda copias de seguridad en tu teléfono cuando quieras',
       'Cambia los colores de la app con temas claros, oscuros y degradados',
+    ],
+    stats: [
+      { value: 'Offline', label: 'Sincroniza al volver' },
+      { value: 'PIN / Huella', label: 'Bloqueo automático' },
     ],
     preview: <MiniSecurityPreview />,
   },
@@ -805,6 +940,16 @@ export default function LandingLoopsiiSections({
                       <li key={b}>{b}</li>
                     ))}
                   </ul>
+                  {card.stats && (
+                    <div className="mbl-lstack__stats">
+                      {card.stats.map((st) => (
+                        <div key={st.value} className="mbl-lstack__stat">
+                          <strong>{st.value}</strong>
+                          <span>{st.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mbl-lstack__right">{card.preview}</div>

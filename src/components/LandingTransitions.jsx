@@ -23,10 +23,11 @@ const TOOLS_AMBIENT_FRAGMENT = `
     vec2 p = uv - 0.5;
     p.x *= uResolution.x / max(uResolution.y, 1.0);
 
-    float w1 = sin(uv.x * 6.5 + uTime * 0.55) * cos(uv.y * 4.2 - uTime * 0.35);
-    float w2 = sin((uv.x + uv.y) * 9.0 - uTime * 0.7) * 0.5 + 0.5;
-    float radial = exp(-dot(p * 1.15, p * 1.15) * 1.45);
-    float ribbon = exp(-pow((uv.y - (0.5 + sin(uv.x * 3.5 + uTime * 0.45) * 0.18)) * 3.2, 2.0));
+    float w1 = sin(uv.x * 7.5 + uTime * 1.15) * cos(uv.y * 5.0 - uTime * 0.8);
+    float w2 = sin((uv.x * 1.2 + uv.y) * 10.5 - uTime * 1.4) * 0.5 + 0.5;
+    float radial = exp(-dot(p * 1.05, p * 1.05) * 1.3);
+    float ribbon = exp(-pow((uv.y - (0.5 + sin(uv.x * 4.2 + uTime * 0.95) * 0.24)) * 2.8, 2.0));
+    float ribbon2 = exp(-pow((uv.y - (0.48 + cos(uv.x * 3.4 - uTime * 0.78) * 0.22)) * 3.2, 2.0));
 
     vec3 deepNavy = vec3(0.051, 0.106, 0.188);
     vec3 midNavy = vec3(0.067, 0.133, 0.231);
@@ -34,8 +35,8 @@ const TOOLS_AMBIENT_FRAGMENT = `
     vec3 mint = vec3(0.431, 0.906, 0.718);
 
     vec3 base = mix(deepNavy, midNavy, uv.y);
-    vec3 glow = mix(emerald, mint, w2 * 0.55);
-    float intensity = radial * 0.24 + ribbon * 0.14 + max(0.0, w1) * 0.05;
+    vec3 glow = mix(emerald, mint, w2 * 0.65);
+    float intensity = radial * 0.24 + ribbon * 0.22 + ribbon2 * 0.16 + max(0.0, w1) * 0.1;
     vec3 color = base + glow * intensity;
 
     gl_FragColor = vec4(color, 1.0);

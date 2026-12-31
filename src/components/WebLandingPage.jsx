@@ -263,7 +263,7 @@ function ScheduleDemo() {
   const orders = [
     ['Bolso Aurora', 'Preparar materiales · 2 h', 'En proceso', 'is-active'],
     ['Strap Luna', 'Entrega · 4:30 p. m.', 'Programado', ''],
-    ['Pedido de Valentina', 'Cobrar saldo · $ 60.000', 'Pendiente', ''],
+    ['Pedido de Antonella', 'Cobrar saldo · $ 60.000', 'Pendiente', ''],
   ]
 
   return (

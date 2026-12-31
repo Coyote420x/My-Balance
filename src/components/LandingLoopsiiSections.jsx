@@ -279,7 +279,7 @@ function MiniGanttPreview({ active = true }) {
   const [activeIdx, setActiveIdx] = useState(0)
   const rows = [
     { title: 'Sara · Bolso Aurora', tag: 'Urgente', pct: '85%', left: '4%', width: '44%', color: '#15b881' },
-    { title: 'Valentina · Strap Luna', tag: 'En turno', pct: '55%', left: '28%', width: '36%', color: '#0ea5e9' },
+    { title: 'Antonella · Strap Luna', tag: 'En turno', pct: '55%', left: '28%', width: '36%', color: '#0ea5e9' },
     { title: 'Lucía · Pedido x3', tag: 'Siguiente', pct: '25%', left: '48%', width: '38%', color: '#f59e0b' },
     { title: 'Camila · Kit Regalo', tag: 'Agendado', pct: '10%', left: '66%', width: '30%', color: '#11223b' },
   ]

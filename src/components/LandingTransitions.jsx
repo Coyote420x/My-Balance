@@ -181,7 +181,6 @@ export function PrismDiveTransition() {
         {
           yPercent: (i) => (i % 2 === 0 ? -105 : 105),
           rotateX: (i) => (i % 2 === 0 ? 16 : -16),
-          opacity: 0.12,
           duration: 0.72,
           stagger: 0.04,
           ease: 'power2.inOut',

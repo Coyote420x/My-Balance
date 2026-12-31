@@ -147,7 +147,7 @@ export function PrismDiveTransition() {
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-    const target = document.querySelector('#funciones')
+    const target = document.querySelector('#como-funciona')
     if (!target || !overlayRef.current) return undefined
 
     const overlay = overlayRef.current
@@ -163,9 +163,9 @@ export function PrismDiveTransition() {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: target,
-        start: 'top 100%',
-        end: 'top 8%',
-        scrub: 0.35,
+        start: 'bottom bottom',
+        end: 'bottom 8%',
+        scrub: 0.25,
         onUpdate: (self) => {
           const active = self.progress > 0.01 && self.progress < 0.99
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })

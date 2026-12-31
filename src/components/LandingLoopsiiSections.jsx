@@ -856,7 +856,7 @@ export default function LandingLoopsiiSections({
       if (dialEl && stageEl) {
         gsap.set('.mbl-ldial__ring', { opacity: 0, scale: 0.5 })
         gsap.set('.mbl-ldial__card-shell', { opacity: 0, scale: 0.92, y: 24 })
-        gsap.set('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 0, y: 18 })
+        gsap.set('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 0, y: 90 })
         gsap.set('.mbl-ldial__head', { opacity: 0, y: -22 })
 
         const dialEntrance = gsap.timeline({ paused: true })
@@ -865,8 +865,8 @@ export default function LandingLoopsiiSections({
           .to('.mbl-ldial__ring', { opacity: 1, scale: 1, duration: 0.85, ease: 'power3.out' }, 0)
           // Paso 2: Cuadrado blanco base de las tarjetas (al terminar el círculo)
           .to('.mbl-ldial__card-shell', { opacity: 1, scale: 1, y: 0, duration: 0.55, stagger: 0.04, ease: 'power2.out' }, 0.85)
-          // Paso 3: Contenido de las tarjetas y título de la sección AL MISMO TIEMPO
-          .to('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, 1.4)
+          // Paso 3: Contenido de las tarjetas subiendo desde abajo y título de la sección AL MISMO TIEMPO
+          .to('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 1, y: 0, duration: 0.65, ease: 'back.out(1.25)' }, 1.4)
           .to('.mbl-ldial__head', { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, 1.4)
 
         let reverseCallback = null

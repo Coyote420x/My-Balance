@@ -1293,7 +1293,8 @@
 .mbl-problem-card {
   border-radius: 20px;
   background: #f4f7fa;
-  border-color: #d5e2eb;
+  border: 1px solid #d5e2eb;
+  box-shadow: none;
   color: rgb(17, 34, 59);
 }
 

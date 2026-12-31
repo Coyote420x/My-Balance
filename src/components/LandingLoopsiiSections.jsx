@@ -782,10 +782,23 @@ export default function LandingLoopsiiSections({
         }
       })
 
-      // 2. Sección 5: Rueda circular grande + un solo anillo que cambia al color de la tarjeta activa
+      // 2. Sección 5: Aparición escalonada de Planes (del fondo hacia arriba) y reversa al subir
       const dialEl = dialRef.current
       const stageEl = dialStageRef.current
       if (dialEl && stageEl) {
+        const dialEntrance = gsap.timeline({
+          scrollTrigger: {
+            trigger: dialEl,
+            start: 'top 15%',
+            toggleActions: 'play reverse play reverse',
+          },
+        })
+
+        dialEntrance
+          .fromTo('.mbl-ldial__ring', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' }, 0)
+          .fromTo('.mbl-ldial__wheel', { y: 42, opacity: 0 }, { y: 0, opacity: 1, duration: 0.58, ease: 'power3.out' }, 0.14)
+          .fromTo('.mbl-ldial__head', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out' }, 0.28)
+
         const isSmall = window.innerWidth <= 600
         const stepDeg = isSmall ? 50 : 44
         const maxRot = -(DIAL_CARDS.length - 1) * stepDeg

@@ -147,10 +147,6 @@
   position: absolute;
   inset: 0;
   background-color: #f7fcf9;
-  background-image:
-    linear-gradient(to right, rgba(21, 184, 129, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(21, 184, 129, 0.1) 1px, transparent 1px);
-  background-size: 36px 36px;
   clip-path: circle(0% at 50% 50%);
   will-change: clip-path;
   z-index: 1;

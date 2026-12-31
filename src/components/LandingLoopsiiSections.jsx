@@ -732,18 +732,16 @@ export default function LandingLoopsiiSections({
       if (cards[0]) {
         gsap.fromTo(
           cards[0],
-          { y: 56, opacity: 0, scale: 0.97 },
+          { opacity: 0 },
           {
-            y: 0,
             opacity: 1,
-            scale: 1,
-            duration: 0.8,
+            duration: 0.75,
             delay: 0.12,
-            ease: 'power3.out',
+            ease: 'power2.out',
             scrollTrigger: {
               trigger: '#funciones',
               start: 'top 15%',
-              toggleActions: 'play reverse play reverse',
+              toggleActions: 'play none none reverse',
             },
           }
         )

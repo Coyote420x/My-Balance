@@ -534,6 +534,26 @@
   color: #0b0d09;
 }
 
+.mbl-pill-highlight--anim {
+  background: transparent;
+  isolation: isolate;
+}
+
+.mbl-pill-highlight__bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--mbl-emerald);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: 0;
+}
+
+.mbl-pill-highlight__text {
+  position: relative;
+  z-index: 1;
+}
+
 .mbl-num-wrap {
   position: relative;
   display: inline-block;

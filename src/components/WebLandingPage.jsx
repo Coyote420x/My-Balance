@@ -775,34 +775,41 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         },
       })
 
-      gsap.from('.mbl-business-reveal-word', {
-        yPercent: 115,
-        skewY: 6,
-        duration: 0.72,
-        stagger: 0.045,
-        ease: 'power4.out',
+      gsap.set('.mbl-pill-highlight__bg', { scaleX: 0 })
+      const previewTl = gsap.timeline({
         scrollTrigger: {
           trigger: '#como-funciona',
-          start: 'top 78%',
+          start: 'top 76%',
           toggleActions: 'play none none reverse',
         },
       })
-
-      gsap.fromTo(
-        '.mbl-flow-strip',
-        { y: 20, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.55,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: '#como-funciona',
-            start: 'top 72%',
-            toggleActions: 'play none none reverse',
-          },
-        }
-      )
+      previewTl
+        .from('.mbl-business-reveal-word', {
+          yPercent: 115,
+          skewY: 6,
+          duration: 0.72,
+          stagger: 0.04,
+          ease: 'power4.out',
+        })
+        .to('.mbl-pill-highlight__bg', { scaleX: 1, duration: 0.48, ease: 'power3.out' }, '-=0.35')
+        .fromTo(
+          '.mbd-carousel',
+          { y: 36, scale: 0.96, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.65, ease: 'power3.out' },
+          '-=0.3'
+        )
+        .fromTo(
+          '.mbd-dock',
+          { y: 24, scale: 0.9, opacity: 0 },
+          { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.4)' },
+          '-=0.32'
+        )
+        .fromTo(
+          '.mbl-flow-strip',
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' },
+          '-=0.25'
+        )
     },
     { dependencies: [preloaderDone], scope: pageRef }
   )
@@ -1250,12 +1257,15 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 <span className="mbl-business-reveal-word">{word}</span>
               </span>
             ))}
-            <span className="mbl-pill-highlight">
-              {['en', 'orden'].map((word) => (
-                <span key={word} className="mbl-line-mask" style={{ marginRight: '0.18em' }}>
-                  <span className="mbl-business-reveal-word">{word}</span>
-                </span>
-              ))}
+            <span className="mbl-pill-highlight mbl-pill-highlight--anim">
+              <span className="mbl-pill-highlight__bg" aria-hidden="true" />
+              <span className="mbl-pill-highlight__text">
+                {['en', 'orden'].map((word) => (
+                  <span key={word} className="mbl-line-mask" style={{ marginRight: '0.18em' }}>
+                    <span className="mbl-business-reveal-word">{word}</span>
+                  </span>
+                ))}
+              </span>
             </span>
             .
           </h2>

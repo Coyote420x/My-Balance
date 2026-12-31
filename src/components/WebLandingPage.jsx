@@ -494,23 +494,27 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       return
     }
 
+    const distance = Math.abs(top - window.scrollY)
+    const duration = Math.min(1.5, Math.max(0.85, distance / 2600))
+
     if (lenis) {
       lenis.scrollTo(top, {
-        duration: 0.55,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
+        duration,
+        easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
         force: true,
+        lock: true,
         onComplete: finishJump,
       })
       navJumpTimerRef.current = window.setTimeout(() => {
         window.__mblNavJumping = false
         ScrollTrigger.update()
-      }, 700)
+      }, Math.round(duration * 1000) + 250)
     } else {
       window.scrollTo({ top, behavior: 'smooth' })
       navJumpTimerRef.current = window.setTimeout(() => {
         window.__mblNavJumping = false
         ScrollTrigger.update()
-      }, 650)
+      }, Math.round(duration * 1000) + 150)
     }
   }
 

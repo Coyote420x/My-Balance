@@ -594,24 +594,43 @@ export function LiquidRibbonTransition() {
       tl.scrollTrigger.spacer.style.backgroundColor = '#f4f8f6'
     }
 
+    let autoReversing = false
     const reverseGuard = ScrollTrigger.create({
       trigger: '#legal',
       start: 'top 1%',
       onLeaveBack: () => {
+        if (autoReversing) return
         const st = tl.scrollTrigger
         if (!st) return
-        const targetY = st.start + (st.end - st.start) * 0.96
+        autoReversing = true
         const activeLenis = lenisRef.current
-        if (activeLenis) {
-          activeLenis.stop()
-          window.scrollTo({ top: targetY, behavior: 'instant' })
-          activeLenis.scrollTo(targetY, { immediate: true, force: true })
-          window.requestAnimationFrame(() => activeLenis.start())
-        } else {
-          window.scrollTo({ top: targetY, behavior: 'instant' })
-        }
+        if (activeLenis) activeLenis.stop()
         gsap.set(overlay, { autoAlpha: 1 })
-        ScrollTrigger.update()
+        const proxy = { p: 0.98 }
+        gsap.to(proxy, {
+          p: 0,
+          duration: 0.85,
+          ease: 'power2.inOut',
+          onUpdate: () => {
+            tl.progress(proxy.p)
+          },
+          onComplete: () => {
+            gsap.set(overlay, { autoAlpha: 0 })
+            const targetY = Math.max(0, st.start - 4)
+            window.scrollTo({ top: targetY, behavior: 'instant' })
+            if (activeLenis) {
+              activeLenis.scrollTo(targetY, { immediate: true, force: true })
+              window.requestAnimationFrame(() => {
+                autoReversing = false
+                activeLenis.start()
+                ScrollTrigger.update()
+              })
+            } else {
+              autoReversing = false
+              ScrollTrigger.update()
+            }
+          },
+        })
       },
     })
 

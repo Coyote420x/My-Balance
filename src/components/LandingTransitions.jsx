@@ -606,17 +606,15 @@ export function LiquidRibbonTransition() {
         const activeLenis = lenisRef.current
         if (activeLenis) activeLenis.stop()
         gsap.set(overlay, { autoAlpha: 1 })
-        const proxy = { p: 0.98 }
-        gsap.to(proxy, {
-          p: 0,
-          duration: 0.85,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            tl.progress(proxy.p)
-          },
+        gsap.set(bg, { opacity: 1 })
+        gsap.set([wave1, wave2], { yPercent: -120 })
+        const revTl = gsap.timeline({
           onComplete: () => {
-            gsap.set(overlay, { autoAlpha: 0 })
             const targetY = Math.max(0, st.start - 4)
+            gsap.set(overlay, { autoAlpha: 0 })
+            gsap.set(bg, { opacity: 0 })
+            gsap.set(wave1, { yPercent: 100 })
+            gsap.set(wave2, { yPercent: 112 })
             window.scrollTo({ top: targetY, behavior: 'instant' })
             if (activeLenis) {
               activeLenis.scrollTo(targetY, { immediate: true, force: true })
@@ -631,6 +629,10 @@ export function LiquidRibbonTransition() {
             }
           },
         })
+        revTl
+          .to(wave2, { yPercent: 112, duration: 0.72, ease: 'power2.inOut' }, 0)
+          .to(wave1, { yPercent: 100, duration: 0.72, ease: 'power2.inOut' }, 0.08)
+          .set(bg, { opacity: 0 }, 0.38)
       },
     })
 

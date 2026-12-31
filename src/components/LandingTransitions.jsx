@@ -2,6 +2,7 @@ import { useGSAP } from '@gsap/react'
 import { animate } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useLenis } from 'lenis/react'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import Grainient from './Grainient'
@@ -158,6 +159,7 @@ const PRISM_EDGE_COLORS = [
 ]
 
 export function PrismDiveTransition() {
+  const lenis = useLenis()
   const overlayRef = useRef(null)
   const bgRef = useRef(null)
   const colsRef = useRef([])
@@ -196,8 +198,12 @@ export function PrismDiveTransition() {
         onLeave: () => {
           const toolsEl = document.querySelector('#funciones')
           if (toolsEl) {
-            const top = toolsEl.getBoundingClientRect().top + window.scrollY
-            window.scrollTo({ top, behavior: 'instant' })
+            if (lenis) {
+              lenis.scrollTo(toolsEl, { immediate: true, force: true })
+            } else {
+              const top = toolsEl.getBoundingClientRect().top + window.scrollY
+              window.scrollTo({ top, behavior: 'instant' })
+            }
             ScrollTrigger.update()
           }
         },

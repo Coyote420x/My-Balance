@@ -18,10 +18,19 @@ function FloatingDecor({ src, className, opacity = 0.72 }) {
   const ref = useRef(null)
 
   useEffect(() => {
+    const node = ref.current
+    if (!node) return undefined
     const radius = 135
-    const onMove = (e) => {
+    let visible = false
+    let listening = false
+    let raf = 0
+    let lastEvent = null
+
+    const applyMove = () => {
+      raf = 0
       const el = ref.current
-      if (!el) return
+      const e = lastEvent
+      if (!el || !e) return
       const rect = el.getBoundingClientRect()
       const dx = e.clientX - (rect.left + rect.width / 2)
       const dy = e.clientY - (rect.top + rect.height / 2)
@@ -35,8 +44,47 @@ function FloatingDecor({ src, className, opacity = 0.72 }) {
       el.style.setProperty('--repel-x', `${(-dx / dist) * 32 * strength}px`)
       el.style.setProperty('--repel-y', `${(-dy / dist) * 32 * strength}px`)
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onMove)
+
+    const onMove = (e) => {
+      lastEvent = e
+      if (!raf) raf = requestAnimationFrame(applyMove)
+    }
+
+    const startListening = () => {
+      if (listening) return
+      listening = true
+      window.addEventListener('pointermove', onMove, { passive: true })
+    }
+
+    const stopListening = () => {
+      if (!listening) return
+      listening = false
+      window.removeEventListener('pointermove', onMove)
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              visible = entries.some((entry) => entry.isIntersecting)
+              if (visible) startListening()
+              else stopListening()
+            },
+            { threshold: 0.01 }
+          )
+        : null
+
+    if (observer) observer.observe(node)
+    else startListening()
+
+    return () => {
+      observer?.disconnect()
+      stopListening()
+    }
   }, [])
 
   return (
@@ -54,9 +102,10 @@ const SIM_ITEMS = [
   { id: 'tenis', name: 'Reventa', price: 180000, inv: 110000, labor: 10000, profit: 60000 },
 ]
 
-function MiniBoxesPreview() {
+function MiniBoxesPreview({ active = true }) {
   const [selected, setSelected] = useState('bolso')
   useEffect(() => {
+    if (!active) return undefined
     const id = setInterval(() => {
       setSelected((prev) => {
         const idx = SIM_ITEMS.findIndex((i) => i.id === prev)
@@ -64,7 +113,7 @@ function MiniBoxesPreview() {
       })
     }, 2800)
     return () => clearInterval(id)
-  }, [])
+  }, [active])
   const cur = SIM_ITEMS.find((i) => i.id === selected) || SIM_ITEMS[0]
   return (
     <div className="mbl-lstack__stage">
@@ -148,14 +197,15 @@ function MiniBoxesPreview() {
   )
 }
 
-function MiniModesPreview() {
+function MiniModesPreview({ active = true }) {
   const [mode, setMode] = useState('create')
   useEffect(() => {
+    if (!active) return undefined
     const id = setInterval(() => {
       setMode((prev) => (prev === 'create' ? 'resell' : 'create'))
     }, 3200)
     return () => clearInterval(id)
-  }, [])
+  }, [active])
   return (
     <div className="mbl-lstack__stage">
       <div>
@@ -225,7 +275,7 @@ function MiniModesPreview() {
   )
 }
 
-function MiniGanttPreview() {
+function MiniGanttPreview({ active = true }) {
   const [activeIdx, setActiveIdx] = useState(0)
   const rows = [
     { title: 'Sara · Bolso Aurora', tag: 'Urgente', pct: '85%', left: '4%', width: '44%', color: '#15b881' },
@@ -234,11 +284,12 @@ function MiniGanttPreview() {
     { title: 'Camila · Kit Regalo', tag: 'Agendado', pct: '10%', left: '66%', width: '30%', color: '#11223b' },
   ]
   useEffect(() => {
+    if (!active) return undefined
     const id = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % rows.length)
     }, 2200)
     return () => clearInterval(id)
-  }, [])
+  }, [active])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
@@ -303,14 +354,15 @@ function MiniGanttPreview() {
   )
 }
 
-function MiniCatalogPreview() {
+function MiniCatalogPreview({ active = true }) {
   const [flipped, setFlipped] = useState(false)
   useEffect(() => {
+    if (!active) return undefined
     const id = setInterval(() => {
       setFlipped((f) => !f)
     }, 3400)
     return () => clearInterval(id)
-  }, [])
+  }, [active])
   const qrPattern = [1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1]
   return (
     <div className="mbl-lstack__stage">
@@ -367,11 +419,12 @@ function MiniCatalogPreview() {
   )
 }
 
-function MiniSecurityPreview() {
+function MiniSecurityPreview({ active = true }) {
   const [accent, setAccent] = useState('#15b881')
   const [pinCount, setPinCount] = useState(2)
   const swatches = ['#15b881', '#c53364', '#2563ab', '#d97706']
   useEffect(() => {
+    if (!active) return undefined
     const id = setInterval(() => {
       setAccent((prev) => {
         const idx = swatches.indexOf(prev)
@@ -380,7 +433,7 @@ function MiniSecurityPreview() {
       setPinCount((c) => (c % 4) + 1)
     }, 2400)
     return () => clearInterval(id)
-  }, [])
+  }, [active])
   return (
     <div className="mbl-lstack__stage">
       <div className="mbl-mini-head">
@@ -459,7 +512,7 @@ const STACK_CARDS = [
       'Descarga tu balance en imagen o archivo para Excel',
       'Anota abonos y mira al instante cuánto falta por cobrar',
     ],
-    preview: <MiniBoxesPreview />,
+    Preview: MiniBoxesPreview,
   },
   {
     num: '02 / 05 · Productos',
@@ -472,7 +525,7 @@ const STACK_CARDS = [
       'Controla tus unidades y ganancias si compras para revender',
       'Activa precios al por mayor y descuentos automáticos',
     ],
-    preview: <MiniModesPreview />,
+    Preview: MiniModesPreview,
   },
   {
     num: '03 / 05 · Entregas',
@@ -485,7 +538,7 @@ const STACK_CARDS = [
       'Calendario con festivos de tu país y notas por día',
       'Calcula precios rápidos antes de confirmar un pedido',
     ],
-    preview: <MiniGanttPreview />,
+    Preview: MiniGanttPreview,
   },
   {
     num: '04 / 05 · Catálogo',
@@ -498,7 +551,7 @@ const STACK_CARDS = [
       'Descarga tu catálogo completo en PDF cuando lo necesites',
       'Oculta productos agotados en un solo toque',
     ],
-    preview: <MiniCatalogPreview />,
+    Preview: MiniCatalogPreview,
   },
   {
     num: '05 / 05 · Seguridad',
@@ -511,7 +564,7 @@ const STACK_CARDS = [
       'Guarda copias de seguridad en tu teléfono cuando quieras',
       'Cambia los colores de la app con temas claros, oscuros y degradados',
     ],
-    preview: <MiniSecurityPreview />,
+    Preview: MiniSecurityPreview,
   },
 ]
 
@@ -697,12 +750,28 @@ export default function LandingLoopsiiSections({
   onInstallApp,
 }) {
   const rootRef = useRef(null)
+  const stackSectionRef = useRef(null)
   const stackCardsRef = useRef([])
   const stackDimsRef = useRef([])
   const dialRef = useRef(null)
   const dialStageRef = useRef(null)
   const dialRingTicksRef = useRef(null)
   const legalTilesRef = useRef([])
+  const [toolsVisible, setToolsVisible] = useState(false)
+
+  useEffect(() => {
+    const el = stackSectionRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setToolsVisible(true)
+      return undefined
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setToolsVisible(entries.some((entry) => entry.isIntersecting)),
+      { threshold: 0.01 }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   useGSAP(
     () => {
@@ -780,25 +849,58 @@ export default function LandingLoopsiiSections({
         }
       })
 
-      // 2. Sección 5: Aparición escalonada de Planes (del fondo hacia arriba) y reversa al subir
+      // 2. Sección 5: Aparición pausada en 3 tiempos exactos y reversa inversa antes de volver a Herramientas
       const dialEl = dialRef.current
       const stageEl = dialStageRef.current
+      let cleanupPlanesReverse = null
       if (dialEl && stageEl) {
-        const dialEntrance = gsap.timeline({
-          scrollTrigger: {
-            trigger: dialEl,
-            start: 'top 15%',
-            toggleActions: 'play reverse play reverse',
-          },
+        gsap.set('.mbl-ldial__ring', { opacity: 0, scale: 0.5 })
+        gsap.set('.mbl-ldial__card-shell', { opacity: 0, scale: 0.92, y: 24 })
+        gsap.set('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 0, y: 18 })
+        gsap.set('.mbl-ldial__head', { opacity: 0, y: -22 })
+
+        const dialEntrance = gsap.timeline({ paused: true })
+        dialEntrance
+          // Paso 1: Círculo de rayitas
+          .to('.mbl-ldial__ring', { opacity: 1, scale: 1, duration: 0.85, ease: 'power3.out' }, 0)
+          // Paso 2: Cuadrado blanco base de las tarjetas (al terminar el círculo)
+          .to('.mbl-ldial__card-shell', { opacity: 1, scale: 1, y: 0, duration: 0.55, stagger: 0.04, ease: 'power2.out' }, 0.85)
+          // Paso 3: Contenido de las tarjetas y título de la sección AL MISMO TIEMPO
+          .to('.mbl-ldial__card-top, .mbl-ldial__card-body', { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, 1.4)
+          .to('.mbl-ldial__head', { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, 1.4)
+
+        let reverseCallback = null
+        dialEntrance.eventCallback('onReverseComplete', () => {
+          if (typeof reverseCallback === 'function') {
+            const cb = reverseCallback
+            reverseCallback = null
+            cb()
+          }
         })
 
-        dialEntrance
-          .fromTo('.mbl-ldial__ring', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.65, ease: 'power3.out' }, 0)
-          .fromTo('.mbl-ldial__card-top, .mbl-ldial__card-body', { y: -90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.62, stagger: 0.04, ease: 'back.out(1.25)' }, 0.42)
-          .fromTo('.mbl-ldial__head', { y: -24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out' }, 0.52)
+        const dialTrigger = ScrollTrigger.create({
+          trigger: dialEl,
+          start: 'top 15%',
+          onEnter: () => dialEntrance.timeScale(1).play(),
+          onEnterBack: () => dialEntrance.timeScale(1).play(),
+        })
+
+        window.__mblReversePlanes = (onComplete) => {
+          if (dialEntrance.progress() <= 0.02) {
+            onComplete?.()
+            return
+          }
+          reverseCallback = onComplete || null
+          dialEntrance.timeScale(1.35).reverse()
+        }
+
+        cleanupPlanesReverse = () => {
+          dialTrigger.kill()
+          if (window.__mblReversePlanes) delete window.__mblReversePlanes
+        }
 
         const isSmall = window.innerWidth <= 600
-        const stepDeg = isSmall ? 50 : 44
+        const stepDeg = isSmall ? 42 : 44
         const maxRot = -(DIAL_CARDS.length - 1) * stepDeg
         const ringColorInterp = gsap.utils.interpolate(DIAL_CARDS.map((c) => c.ringColor))
 
@@ -818,29 +920,52 @@ export default function LandingLoopsiiSections({
         })
       }
 
-      // 3. Sección Final: Entrada 3D exacta por filas sin estancarse (clearProps: 'transform')
+      // 3. Sección Final (Confianza): primero izquierda de arriba hacia abajo, luego tarjetas de la derecha
+      const asideItems = gsap.utils.toArray('.mbl-llegal__aside > *')
       const tiles = legalTilesRef.current.filter(Boolean)
-      const rowSize = window.innerWidth <= 760 ? 1 : 2
-      for (let i = 0; i < tiles.length; i += rowSize) {
-        const row = tiles.slice(i, i + rowSize)
-        gsap.fromTo(
-          row,
-          { z: -420, rotationX: -60, opacity: 0 },
+
+      const legalTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: '#legal',
+          start: 'top 25%',
+          toggleActions: 'play none none reverse',
+        },
+      })
+
+      if (asideItems.length) {
+        legalTl.fromTo(
+          asideItems,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.48,
+            stagger: 0.11,
+            ease: 'power3.out',
+          },
+          0
+        )
+      }
+
+      if (tiles.length) {
+        legalTl.fromTo(
+          tiles,
+          { z: -320, rotationX: -48, opacity: 0 },
           {
             z: 0,
             rotationX: 0,
             opacity: 1,
-            duration: 0.78,
-            stagger: 0.09,
+            duration: 0.68,
+            stagger: 0.08,
             ease: 'power3.out',
             clearProps: 'transform',
-            scrollTrigger: {
-              trigger: row[0],
-              start: 'top 95%',
-              toggleActions: 'play none none reverse',
-            },
-          }
+          },
+          asideItems.length ? '>-0.06' : 0
         )
+      }
+
+      return () => {
+        cleanupPlanesReverse?.()
       }
     },
     { scope: rootRef }
@@ -872,7 +997,7 @@ export default function LandingLoopsiiSections({
   return (
     <div ref={rootRef} className="mbl-loopsii-wrap">
       {/* SECCIÓN 4 · HERRAMIENTAS (Tarjetas Apiladas 3D sobre fondo shader vivo en movimiento) */}
-      <section id="funciones" className="mbl-lstack">
+      <section id="funciones" ref={stackSectionRef} className="mbl-lstack">
         <ToolsAmbientShader />
         <div className="mbl-lstack__particles" aria-hidden="true">
           <Particles
@@ -933,7 +1058,9 @@ export default function LandingLoopsiiSections({
                   </ul>
                 </div>
 
-                <div className="mbl-lstack__right">{card.preview}</div>
+                <div className="mbl-lstack__right">
+                  <card.Preview active={toolsVisible} />
+                </div>
               </article>
             ))}
           </div>
@@ -972,23 +1099,25 @@ export default function LandingLoopsiiSections({
                   className="mbl-ldial__card"
                   style={{ '--i': i, '--dial-color': card.color }}
                 >
-                  <div className="mbl-ldial__card-top">
-                    <span className="mbl-ldial__bignum">{card.num}</span>
-                  </div>
-                  <div className="mbl-ldial__card-body">
-                    <h3 className="mbl-ldial__card-title">{card.title}</h3>
-                    <ul className="mbl-ldial__list">
-                      {card.bullets.map((b) => (
-                        <li key={b}>{b}</li>
-                      ))}
-                    </ul>
-                    <button
-                      type="button"
-                      className="mbl-ldial__cta"
-                      onClick={() => handleDialAction(card.action)}
-                    >
-                      {card.cta}
-                    </button>
+                  <div className="mbl-ldial__card-shell">
+                    <div className="mbl-ldial__card-top">
+                      <span className="mbl-ldial__bignum">{card.num}</span>
+                    </div>
+                    <div className="mbl-ldial__card-body">
+                      <h3 className="mbl-ldial__card-title">{card.title}</h3>
+                      <ul className="mbl-ldial__list">
+                        {card.bullets.map((b) => (
+                          <li key={b}>{b}</li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        className="mbl-ldial__cta"
+                        onClick={() => handleDialAction(card.action)}
+                      >
+                        {card.cta}
+                      </button>
+                    </div>
                   </div>
                 </article>
               ))}

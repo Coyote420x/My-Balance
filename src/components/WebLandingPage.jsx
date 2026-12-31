@@ -31,7 +31,7 @@ import './WebLandingPage.css'
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 
-const MARQUEE_CYCLES = 20
+const MARQUEE_CYCLES = 6
 const MARQUEE_PLATFORMS = [androidLogo, appleLogo, windowsLogo]
 const MARQUEE_SEQUENCE = Array.from({ length: MARQUEE_CYCLES * MARQUEE_PLATFORMS.length }, (_, index) => ({
   logo: MARQUEE_PLATFORMS[index % MARQUEE_PLATFORMS.length],
@@ -93,93 +93,78 @@ const COMMON_PROBLEMS = [
   },
 ]
 
-const TRADES_STICKERS = [
-  { label: 'Bisutería', tilt: '-4deg' },
-  { label: 'Repostería', tilt: '3deg' },
-  { label: 'Crochet y Tejidos', tilt: '-2deg' },
-  { label: 'Ropa y Moda', tilt: '4deg' },
-  { label: 'Velas Artesanales', tilt: '-3deg' },
-  { label: 'Papelería Creativa', tilt: '2deg' },
-  { label: 'Accesorios', tilt: '-4deg' },
-  { label: 'Comida Casera', tilt: '3deg' },
-]
-
-const SIM_PRODUCTS = [
-  { id: 'bolso', name: 'Bolso tejido', price: 120000, inv: 42000, labor: 28000, profit: 50000 },
-  { id: 'torta', name: 'Torta personalizada', price: 95000, inv: 34000, labor: 21000, profit: 40000 },
-  { id: 'tenis', name: 'Tenis (Compro y vendo)', price: 180000, inv: 110000, labor: 10000, profit: 60000 },
-]
-
-const CATALOG_DEMO_ITEMS = [
-  { id: 'd1', name: 'Bolso Circular Artesanal', price: 120000, discount: 105000, tag: 'Más vendido', color: '#0eb57d' },
-  { id: 'd2', name: 'Strap 6 Pétalos Premium', price: 45000, discount: 0, tag: 'Hecho a mano', color: '#6366f1' },
-  { id: 'd3', name: 'Rosario en Murano #8', price: 28000, discount: 24000, tag: 'Oferta', color: '#ec4899' },
-  { id: 'd4', name: 'Bolso de Mano Ejecutivo', price: 140000, discount: 0, tag: 'Nuevo', color: '#f59e0b' },
-]
-
-const COMPARE_ROWS = [
-  { feature: 'Modos Creo desde 0 y Compro y vendo', basic: '✅', pro: '✅' },
-  { feature: '5 KPIs, 3 Cajas, Abonos y Comprobantes HD', basic: '✅', pro: '✅' },
-  { feature: 'Vista Lista del cronograma + Cotización rápida', basic: '✅', pro: '✅' },
-  { feature: 'Vista Gantt + Pedidos prioritarios', basic: '—', pro: '✅' },
-  { feature: 'Anotaciones diarias en el calendario', basic: '—', pro: '✅' },
-  { feature: 'Gráfica expandida y rankings completos', basic: 'Vista previa', pro: '✅' },
-  { feature: 'Catálogo Digital 3D con fotos, PDF y QR único', basic: '—', pro: '✅' },
-  { feature: 'Duplicar producto + precios al por mayor', basic: '—', pro: '✅' },
-  { feature: 'Temas Premium degradados y colores personalizados', basic: '13 básicos', pro: '✅ Todos' },
-  { feature: 'Exportar balance en Imagen HD y CSV (compatible con Excel)', basic: '—', pro: '✅' },
-  { feature: 'Personajes de perfil + foto personalizada', basic: '16 avatares', pro: '34 + foto propia' },
-]
-
-const FAQS = [
-  {
-    q: '¿Puedo empezar gratis?',
-    a: 'Sí. Tienes una Prueba gratuita de 15 días con pedidos, inventario, las 3 cajas financieras, abonos, cotización rápida, comprobantes HD, 13 temas básicos, bloqueo por PIN o huella y sincronización en la nube.',
-  },
-  {
-    q: '¿Funciona si me quedo sin internet?',
-    a: 'Sí. Puedes crear tu cuenta, registrar pedidos, abonos e inventario sin conexión; cuando vuelvas a tener internet, tus datos se sincronizan automáticamente con la nube.',
-  },
-  {
-    q: '¿Sirve si compro y revendo productos en lugar de fabricarlos?',
-    a: 'Sí. En Configuración eliges entre "Creo desde 0" (con recetas de insumos y tiempos de producción) o "Compro y vendo" (control directo por unidades y medidas sin tiempos de alistamiento).',
-  },
-  {
-    q: '¿Cómo ven mis clientes el Catálogo Digital 3D?',
-    a: 'Con el Plan Pro generas un código QR único y un enlace web. Tus clientes lo abren desde cualquier celular, giran tus productos en 3D, voltean cada tarjeta para ver precio y te escriben directo a WhatsApp.',
-  },
-]
-
 function ClosingDecorIcon({ src, className, delay = 0, rotate = 0, opacity = 0.8 }) {
   const iconRef = useRef(null)
 
   useEffect(() => {
+    const node = iconRef.current
+    if (!node) return undefined
     const radius = 130
-    const onPointerMove = (event) => {
-      const node = iconRef.current
-      if (!node) return
-      const rect = node.getBoundingClientRect()
+    let listening = false
+    let raf = 0
+    let lastEvent = null
+
+    const applyMove = () => {
+      raf = 0
+      const el = iconRef.current
+      const event = lastEvent
+      if (!el || !event) return
+      const rect = el.getBoundingClientRect()
       const dx = event.clientX - (rect.left + rect.width / 2)
       const dy = event.clientY - (rect.top + rect.height / 2)
       const distance = Math.hypot(dx, dy)
       const intensity = distance < radius ? (1 - distance / radius) ** 2 : 0
       if (!intensity || distance < 1) {
-        node.style.setProperty('--repel-x', '0px')
-        node.style.setProperty('--repel-y', '0px')
+        el.style.setProperty('--repel-x', '0px')
+        el.style.setProperty('--repel-y', '0px')
         return
       }
-      node.style.setProperty('--repel-x', `${(-dx / distance) * 34 * intensity}px`)
-      node.style.setProperty('--repel-y', `${(-dy / distance) * 34 * intensity}px`)
+      el.style.setProperty('--repel-x', `${(-dx / distance) * 34 * intensity}px`)
+      el.style.setProperty('--repel-y', `${(-dy / distance) * 34 * intensity}px`)
+    }
+
+    const onPointerMove = (event) => {
+      lastEvent = event
+      if (!raf) raf = requestAnimationFrame(applyMove)
     }
     const reset = () => {
       iconRef.current?.style.setProperty('--repel-x', '0px')
       iconRef.current?.style.setProperty('--repel-y', '0px')
     }
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('blur', reset)
-    return () => {
+    const startListening = () => {
+      if (listening) return
+      listening = true
+      window.addEventListener('pointermove', onPointerMove, { passive: true })
+      window.addEventListener('blur', reset)
+    }
+    const stopListening = () => {
+      if (!listening) return
+      listening = false
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('blur', reset)
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) startListening()
+              else stopListening()
+            },
+            { threshold: 0.01 }
+          )
+        : null
+
+    if (observer) observer.observe(node)
+    else startListening()
+
+    return () => {
+      observer?.disconnect()
+      stopListening()
     }
   }, [])
 
@@ -435,7 +420,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
   const mascotStageRef = useRef(null)
   const preloaderPctRef = useRef(null)
   const [robotFrame, setRobotFrame] = useState(0)
-  const [navOpen, setNavOpen] = useState(false)
   const authSheetsRef = useRef([])
   const authTransitioningRef = useRef(false)
 
@@ -791,25 +775,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         },
       })
 
-      gsap.set('.mbl-strikes-pill-bg', { scaleX: 0 })
-      const strikesIntro = gsap.timeline({
-        scrollTrigger: {
-          trigger: '.mbl-strikes-heading',
-          start: 'top 78%',
-          toggleActions: 'play none none reverse',
-        },
-      })
-      strikesIntro
-        .from('.mbl-strikes-word', {
-          yPercent: -115,
-          skewY: -6,
-          opacity: 0,
-          duration: 0.72,
-          stagger: 0.045,
-          ease: 'power4.out',
-        })
-        .to('.mbl-strikes-pill-bg', { scaleX: 1, duration: 0.52, ease: 'power3.out' })
-
       gsap.from('.mbl-business-reveal-word', {
         yPercent: 115,
         skewY: 6,
@@ -823,19 +788,21 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         },
       })
 
-      gsap.utils.toArray('.mbl-reveal').forEach((el) => {
-        gsap.from(el, {
-          y: 28,
-          opacity: 0,
-          duration: 0.62,
+      gsap.fromTo(
+        '.mbl-flow-strip',
+        { y: 20, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
           ease: 'power2.out',
           scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
+            trigger: '#como-funciona',
+            start: 'top 72%',
             toggleActions: 'play none none reverse',
           },
-        })
-      })
+        }
+      )
     },
     { dependencies: [preloaderDone], scope: pageRef }
   )
@@ -1308,7 +1275,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
             </AnimatePresence>
           </div>
 
-          <div className="mbl-flow-strip mbl-reveal">
+          <div className="mbl-flow-strip">
             <article><span>01</span><div><strong>Registra lo que vendes</strong><p>Productos, materiales, costos y precio en una sola ficha.</p></div></article>
             <article><span>02</span><div><strong>Organiza cada pedido</strong><p>Abonos, existencias y fechas de entrega siempre visibles.</p></div></article>
             <article><span>03</span><div><strong>Separa lo que ganaste</strong><p>Inversión, mano de obra y utilidad en cajas distintas.</p></div></article>

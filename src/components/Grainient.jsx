@@ -273,6 +273,7 @@ const Grainient = ({
   clickSwirl = true,
   intro = true,
   lightMode = false,
+  paused = false,
   dpr,
   className = '',
   style,
@@ -303,6 +304,7 @@ const Grainient = ({
     clickSwirl,
     intro,
     lightMode,
+    paused,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -515,7 +517,10 @@ const Grainient = ({
 
     const frame = now => {
       raf = 0;
-      if (!visible || document.hidden) return;
+      if (!visible || document.hidden || settingsRef.current.paused) {
+        last = 0;
+        return;
+      }
       const s = settingsRef.current;
       const dt = last ? clamp((now - last) / 1000, 0.001, 0.05) : 1 / 60;
       last = now;
@@ -535,7 +540,7 @@ const Grainient = ({
     };
 
     function wake() {
-      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && visible && !document.hidden && !settingsRef.current.paused) raf = requestAnimationFrame(frame);
     }
 
     const locate = event => {
@@ -553,13 +558,13 @@ const Grainient = ({
     };
 
     const onPointerMove = event => {
-      if (!visible || document.hidden) return;
+      if (!visible || document.hidden || settingsRef.current.paused) return;
       locate(event);
       if (pointer.inside || trail.length) wake();
     };
 
     const onPointerDown = event => {
-      if (!visible || document.hidden) return;
+      if (!visible || document.hidden || settingsRef.current.paused) return;
       locate(event);
       const s = settingsRef.current;
       if (!pointer.inside || !s.clickSwirl || reduce) return;

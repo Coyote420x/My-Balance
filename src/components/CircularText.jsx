@@ -20,6 +20,7 @@ export default function CircularText({
     if (!el) return undefined
 
     let rafId = 0
+    let visible = true
     let angle = 0
     let last = performance.now()
     const baseSpeed = 360 / Math.max(1, spinDuration)
@@ -27,6 +28,10 @@ export default function CircularText({
     let currentSpeed = baseSpeed
 
     const tick = (now) => {
+      if (!visible || document.hidden) {
+        rafId = 0
+        return
+      }
       rafId = requestAnimationFrame(tick)
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
@@ -38,8 +43,36 @@ export default function CircularText({
       el.style.transform = `rotate(${angle.toFixed(2)}deg)`
     }
 
-    rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
+    const wake = () => {
+      if (!rafId && visible && !document.hidden) {
+        last = performance.now()
+        rafId = requestAnimationFrame(tick)
+      }
+    }
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              visible = entries.some((entry) => entry.isIntersecting)
+              if (visible) wake()
+            },
+            { threshold: 0.01 }
+          )
+        : null
+    observer?.observe(el)
+
+    const onVisibility = () => {
+      if (!document.hidden && visible) wake()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+
+    wake()
+    return () => {
+      cancelAnimationFrame(rafId)
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [spinDuration, hoverDuration])
 
   return (

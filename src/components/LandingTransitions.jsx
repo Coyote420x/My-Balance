@@ -3,7 +3,7 @@ import { animate } from 'animejs'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import Grainient from './Grainient'
 import './LandingTransitions.css'
@@ -44,8 +44,11 @@ const TOOLS_AMBIENT_FRAGMENT = `
   }
 `
 
-export function ToolsAmbientShader() {
+export function ToolsAmbientShader({ paused = false }) {
   const canvasRef = useRef(null)
+  const pausedRef = useRef(paused)
+  const wakeRef = useRef(null)
+  pausedRef.current = paused
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -95,6 +98,7 @@ export function ToolsAmbientShader() {
       const h = Math.max(1, parent?.clientHeight || window.innerHeight)
       renderer.setSize(w, h, false)
       uniforms.uResolution.value.set(w * dpr, h * dpr)
+      renderer.render(scene, camera)
     }
     resize()
 
@@ -103,7 +107,7 @@ export function ToolsAmbientShader() {
     const start = performance.now()
 
     const tick = (now) => {
-      if (!visible) {
+      if (!visible || pausedRef.current || document.hidden) {
         raf = 0
         return
       }
@@ -112,10 +116,17 @@ export function ToolsAmbientShader() {
       raf = requestAnimationFrame(tick)
     }
 
+    const wake = () => {
+      if (visible && !pausedRef.current && !document.hidden && !raf) {
+        raf = requestAnimationFrame(tick)
+      }
+    }
+    wakeRef.current = wake
+
     const observer = new IntersectionObserver(
       (entries) => {
         visible = entries.some((e) => e.isIntersecting)
-        if (visible && !raf) raf = requestAnimationFrame(tick)
+        if (visible) wake()
       },
       { threshold: 0.01 }
     )
@@ -124,6 +135,7 @@ export function ToolsAmbientShader() {
 
     return () => {
       visible = false
+      wakeRef.current = null
       cancelAnimationFrame(raf)
       observer.disconnect()
       window.removeEventListener('resize', resize)
@@ -132,6 +144,10 @@ export function ToolsAmbientShader() {
       renderer.dispose()
     }
   }, [])
+
+  useEffect(() => {
+    if (!paused) wakeRef.current?.()
+  }, [paused])
 
   return <canvas ref={canvasRef} className="mbl-tools-shader" aria-hidden="true" />
 }
@@ -167,6 +183,8 @@ export function PrismDiveTransition() {
   const colsRef = useRef([])
   const edgesRef = useRef([])
   const copyRef = useRef(null)
+  const [prismActive, setPrismActive] = useState(false)
+  const prismActiveRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -196,6 +214,10 @@ export function PrismDiveTransition() {
         onUpdate: (self) => {
           const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
+          if (active !== prismActiveRef.current) {
+            prismActiveRef.current = active
+            setPrismActive(active)
+          }
         },
         onLeave: (self) => {
           if (self.direction !== 1) return
@@ -213,6 +235,10 @@ export function PrismDiveTransition() {
         },
         onEnterBack: () => {
           gsap.set(overlay, { autoAlpha: 1 })
+          if (!prismActiveRef.current) {
+            prismActiveRef.current = true
+            setPrismActive(true)
+          }
         },
       },
     })
@@ -284,7 +310,7 @@ export function PrismDiveTransition() {
       <div className="mbl-fx__inner">
         <div ref={bgRef} style={{ position: 'absolute', inset: 0, opacity: 0 }}>
           <div className="mbl-prism__base" />
-          <ToolsAmbientShader />
+          <ToolsAmbientShader paused={!prismActive} />
         </div>
 
         <div className="mbl-prism__cols">
@@ -305,10 +331,12 @@ export function PrismDiveTransition() {
                 grainAnimated={false}
                 speed={0.75}
                 variation={i * 2.1}
-                interactive={true}
+                interactive={prismActive}
                 stir={1.2}
-                clickSwirl={true}
+                clickSwirl={prismActive}
                 intro={false}
+                paused={!prismActive}
+                dpr={1.25}
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0 }}
               />
               <span className="mbl-prism__col-num" style={{ position: 'relative', zIndex: 1, color: 'rgba(255,255,255,0.65)' }}>{num}</span>
@@ -375,6 +403,10 @@ export function OrbitalBlueprintTransition() {
         onUpdate: (self) => {
           const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
+          if (active !== prismActiveRef.current) {
+            prismActiveRef.current = active
+            setPrismActive(active)
+          }
         },
         onLeave: (self) => {
           if (self.direction !== 1) return
@@ -392,6 +424,10 @@ export function OrbitalBlueprintTransition() {
         },
         onEnterBack: () => {
           gsap.set(overlay, { autoAlpha: 1 })
+          if (!prismActiveRef.current) {
+            prismActiveRef.current = true
+            setPrismActive(true)
+          }
         },
       },
     })
@@ -406,24 +442,46 @@ export function OrbitalBlueprintTransition() {
       tl.scrollTrigger.spacer.style.backgroundColor = '#11223b'
     }
 
+    let reversingPlanes = false
     const reverseGuard = ScrollTrigger.create({
       trigger: '#planes',
       start: 'top 1%',
       onLeaveBack: () => {
+        if (reversingPlanes) return
         const st = tl.scrollTrigger
         if (!st) return
         const targetY = st.start + (st.end - st.start) * 0.96
         const activeLenis = lenisRef.current
-        if (activeLenis) {
-          activeLenis.stop()
-          window.scrollTo({ top: targetY, behavior: 'instant' })
-          activeLenis.scrollTo(targetY, { immediate: true, force: true })
-          window.requestAnimationFrame(() => activeLenis.start())
-        } else {
-          window.scrollTo({ top: targetY, behavior: 'instant' })
+        const jumpBack = () => {
+          reversingPlanes = false
+          if (activeLenis) {
+            activeLenis.stop()
+            window.scrollTo({ top: targetY, behavior: 'instant' })
+            activeLenis.scrollTo(targetY, { immediate: true, force: true })
+            window.requestAnimationFrame(() => activeLenis.start())
+          } else {
+            window.scrollTo({ top: targetY, behavior: 'instant' })
+          }
+          gsap.set(overlay, { autoAlpha: 1 })
+          ScrollTrigger.update()
         }
-        gsap.set(overlay, { autoAlpha: 1 })
-        ScrollTrigger.update()
+
+        const planesEl = document.querySelector('#planes')
+        const planesReverseFn = typeof window !== 'undefined' ? window.__mblReversePlanes : null
+        if (planesEl && typeof planesReverseFn === 'function') {
+          reversingPlanes = true
+          const planesTop = planesEl.getBoundingClientRect().top + window.scrollY
+          if (activeLenis) {
+            activeLenis.stop()
+            window.scrollTo({ top: planesTop, behavior: 'instant' })
+            activeLenis.scrollTo(planesTop, { immediate: true, force: true })
+          } else {
+            window.scrollTo({ top: planesTop, behavior: 'instant' })
+          }
+          planesReverseFn(jumpBack)
+        } else {
+          jumpBack()
+        }
       },
     })
 
@@ -501,6 +559,10 @@ export function LiquidRibbonTransition() {
         onUpdate: (self) => {
           const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
+          if (active !== prismActiveRef.current) {
+            prismActiveRef.current = active
+            setPrismActive(active)
+          }
         },
         onLeave: (self) => {
           if (self.direction !== 1) return
@@ -522,6 +584,10 @@ export function LiquidRibbonTransition() {
         },
         onEnterBack: () => {
           gsap.set(overlay, { autoAlpha: 1 })
+          if (!prismActiveRef.current) {
+            prismActiveRef.current = true
+            setPrismActive(true)
+          }
         },
       },
     })
@@ -567,12 +633,7 @@ export function LiquidRibbonTransition() {
       <div className="mbl-fx__inner">
         <div
           ref={bgRef}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: '#d7faeb',
-            opacity: 0,
-          }}
+          className="mbl-cut-liquid__bg"
         />
         <svg ref={wave1Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
           <path d="M0,180 Q360,0 720,140 T1440,120 L1440,1040 Q1080,1200 720,1060 T0,1080 Z" fill="#15b881" />

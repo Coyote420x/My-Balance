@@ -133,19 +133,10 @@ export function ToolsAmbientShader() {
   return <canvas ref={canvasRef} className="mbl-tools-shader" aria-hidden="true" />
 }
 
-/**
- * Helper Opción 2: posiciona al usuario en el inicio exacto de la siguiente sección
- * justo cuando la cortina está cubriendo la pantalla.
- */
-function snapToSection(el) {
-  if (!el) return
-  const top = el.getBoundingClientRect().top + window.scrollY
-  window.scrollTo({ top, behavior: 'instant' })
-  ScrollTrigger.update()
-}
-
 /* --------------------------------------------------------------------------
-   OPCIÓN 2: SALTO AUTOMÁTICO CON FRENO Y ENCAJE EXACTO EN LA SIGUIENTE SECCIÓN
+   OPCIÓN 1: TRANSICIONES 100% CONTROLADAS POR EL SCROLL (SCRUB BIDIRECCIONAL)
+   position: fixed; inset: 0 → CERO altura extra, CERO franjas, avanza y
+   retrocede exactamente al ritmo de tu rueda del mouse.
    -------------------------------------------------------------------------- */
 
 export function PrismDiveTransition() {
@@ -153,7 +144,6 @@ export function PrismDiveTransition() {
   const colsRef = useRef([])
   const edgesRef = useRef([])
   const copyRef = useRef(null)
-  const runningRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -165,54 +155,44 @@ export function PrismDiveTransition() {
     const edges = edgesRef.current.filter(Boolean)
     const copy = copyRef.current
 
-    const playCut = () => {
-      if (runningRef.current) return
-      runningRef.current = true
-      const prevOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
+    gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(cols, { yPercent: 0, rotateX: 0, opacity: 1 })
+    gsap.set(edges, { opacity: 0 })
+    gsap.set(copy, { opacity: 0, scale: 0.92, y: 18 })
 
-      gsap.killTweensOf([overlay, ...cols, ...edges, copy])
-      gsap.set(overlay, { autoAlpha: 1 })
-      gsap.set(cols, { yPercent: 0, rotateX: 0, opacity: 1 })
-      gsap.set(edges, { opacity: 0 })
-      gsap.set(copy, { opacity: 0, scale: 0.92, y: 18 })
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(overlay, { autoAlpha: 0 })
-          document.body.style.overflow = prevOverflow
-          window.setTimeout(() => {
-            runningRef.current = false
-          }, 500)
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: target,
+        start: 'top 100%',
+        end: 'top 8%',
+        scrub: 0.35,
+        onUpdate: (self) => {
+          const active = self.progress > 0.01 && self.progress < 0.99
+          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-      })
-
-      tl.add(() => snapToSection(target), 0.14)
-        .to(edges, { opacity: 1, duration: 0.12, stagger: 0.02 }, 0)
-        .to(
-          cols,
-          {
-            yPercent: (i) => (i % 2 === 0 ? -105 : 105),
-            rotateX: (i) => (i % 2 === 0 ? 16 : -16),
-            opacity: 0.12,
-            duration: 0.52,
-            stagger: 0.035,
-            ease: 'power3.inOut',
-          },
-          0.12
-        )
-        .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.22, ease: 'power2.out' }, 0.24)
-        .to(copy, { opacity: 0, y: -14, duration: 0.18, ease: 'power2.in' }, 0.56)
-        .to(overlay, { autoAlpha: 0, duration: 0.22, ease: 'power2.out' }, 0.6)
-    }
-
-    const st = ScrollTrigger.create({
-      trigger: target,
-      start: 'top 95%',
-      onEnter: playCut,
+      },
     })
 
-    return () => st.kill()
+    tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 }, 0)
+      .to(
+        cols,
+        {
+          yPercent: (i) => (i % 2 === 0 ? -105 : 105),
+          rotateX: (i) => (i % 2 === 0 ? 16 : -16),
+          opacity: 0.12,
+          duration: 0.72,
+          stagger: 0.04,
+          ease: 'power2.inOut',
+        },
+        0.08
+      )
+      .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power2.out' }, 0.22)
+      .to(copy, { opacity: 0, y: -16, duration: 0.22, ease: 'power2.in' }, 0.68)
+
+    return () => {
+      tl.scrollTrigger?.kill()
+      tl.kill()
+    }
   }, [])
 
   return (
@@ -256,7 +236,6 @@ export function OrbitalBlueprintTransition() {
   const dialRef = useRef(null)
   const tickCircleRef = useRef(null)
   const labelRef = useRef(null)
-  const runningRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -275,45 +254,33 @@ export function OrbitalBlueprintTransition() {
       ease: 'linear',
     })
 
-    const playCut = () => {
-      if (runningRef.current) return
-      runningRef.current = true
-      const prevOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
+    gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(reveal, { clipPath: 'circle(0% at 50% 50%)' })
+    gsap.set(dial, { scale: 0.3, rotate: -60, opacity: 0.95 })
+    gsap.set(label, { opacity: 0, scale: 0.88, y: 0 })
 
-      gsap.killTweensOf([overlay, reveal, dial, label])
-      gsap.set(overlay, { autoAlpha: 1 })
-      gsap.set(reveal, { clipPath: 'circle(0% at 50% 50%)' })
-      gsap.set(dial, { scale: 0.3, rotate: -60, opacity: 0.95 })
-      gsap.set(label, { opacity: 0, scale: 0.88, y: 0 })
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(overlay, { autoAlpha: 0 })
-          document.body.style.overflow = prevOverflow
-          window.setTimeout(() => {
-            runningRef.current = false
-          }, 500)
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: target,
+        start: 'top 100%',
+        end: 'top 8%',
+        scrub: 0.35,
+        onUpdate: (self) => {
+          const active = self.progress > 0.01 && self.progress < 0.99
+          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-      })
-
-      tl.to(reveal, { clipPath: 'circle(85% at 50% 50%)', duration: 0.52, ease: 'power2.inOut' }, 0)
-        .add(() => snapToSection(target), 0.34)
-        .to(dial, { scale: 1.5, rotate: 90, opacity: 1, duration: 0.54, ease: 'power2.inOut' }, 0)
-        .to(label, { opacity: 1, scale: 1, duration: 0.2, ease: 'power2.out' }, 0.14)
-        .to(label, { opacity: 0, y: -12, duration: 0.18, ease: 'power2.in' }, 0.52)
-        .to(dial, { opacity: 0, duration: 0.2 }, 0.52)
-        .to(overlay, { autoAlpha: 0, duration: 0.22, ease: 'power2.out' }, 0.58)
-    }
-
-    const st = ScrollTrigger.create({
-      trigger: target,
-      start: 'top 95%',
-      onEnter: playCut,
+      },
     })
 
+    tl.to(reveal, { clipPath: 'circle(85% at 50% 50%)', duration: 0.8, ease: 'power2.inOut' }, 0)
+      .to(dial, { scale: 1.5, rotate: 90, opacity: 1, duration: 0.82, ease: 'power2.inOut' }, 0)
+      .to(label, { opacity: 1, scale: 1, duration: 0.24, ease: 'power2.out' }, 0.2)
+      .to(label, { opacity: 0, y: -14, duration: 0.22, ease: 'power2.in' }, 0.72)
+      .to(dial, { opacity: 0, duration: 0.2 }, 0.78)
+
     return () => {
-      st.kill()
+      tl.scrollTrigger?.kill()
+      tl.kill()
       spinAnim?.pause?.()
     }
   }, [])
@@ -353,7 +320,6 @@ export function LiquidRibbonTransition() {
   const overlayRef = useRef(null)
   const wave1Ref = useRef(null)
   const wave2Ref = useRef(null)
-  const runningRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -364,39 +330,30 @@ export function LiquidRibbonTransition() {
     const wave1 = wave1Ref.current
     const wave2 = wave2Ref.current
 
-    const playCut = () => {
-      if (runningRef.current) return
-      runningRef.current = true
-      const prevOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
+    gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(wave1, { yPercent: 100 })
+    gsap.set(wave2, { yPercent: 112 })
 
-      gsap.killTweensOf([overlay, wave1, wave2])
-      gsap.set(overlay, { autoAlpha: 1 })
-      gsap.set(wave1, { yPercent: 100 })
-      gsap.set(wave2, { yPercent: 112 })
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(overlay, { autoAlpha: 0 })
-          document.body.style.overflow = prevOverflow
-          window.setTimeout(() => {
-            runningRef.current = false
-          }, 500)
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: target,
+        start: 'top 100%',
+        end: 'top 8%',
+        scrub: 0.35,
+        onUpdate: (self) => {
+          const active = self.progress > 0.01 && self.progress < 0.99
+          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-      })
-
-      tl.to(wave1, { yPercent: -120, duration: 0.68, ease: 'power2.inOut' }, 0)
-        .add(() => snapToSection(target), 0.34)
-        .to(wave2, { yPercent: -120, duration: 0.68, ease: 'power2.inOut' }, 0.08)
-    }
-
-    const st = ScrollTrigger.create({
-      trigger: target,
-      start: 'top 95%',
-      onEnter: playCut,
+      },
     })
 
-    return () => st.kill()
+    tl.to(wave1, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0)
+      .to(wave2, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0.1)
+
+    return () => {
+      tl.scrollTrigger?.kill()
+      tl.kill()
+    }
   }, [])
 
   return (

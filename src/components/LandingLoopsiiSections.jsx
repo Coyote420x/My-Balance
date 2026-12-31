@@ -877,12 +877,16 @@ export default function LandingLoopsiiSections({
             window.clearTimeout(reverseTimer)
             reverseTimer = 0
           }
-          isReversing = false
           if (typeof reverseCallback === 'function') {
             const cb = reverseCallback
             reverseCallback = null
             cb()
           }
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              isReversing = false
+            })
+          })
         }
         dialEntrance.eventCallback('onReverseComplete', finishReverse)
 

@@ -401,34 +401,29 @@ export function OrbitalBlueprintTransition() {
         pinSpacing: true,
         scrub: 0.25,
         onUpdate: (self) => {
-          const active = self.progress > 0.005 && self.progress < 0.995
+          const active = self.progress > 0.005 && self.progress < 0.999
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
-          if (active !== prismActiveRef.current) {
-            prismActiveRef.current = active
-            setPrismActive(active)
-          }
         },
         onLeave: (self) => {
           if (self.direction !== 1) return
           const planesEl = document.querySelector('#planes')
           if (planesEl) {
+            const top = planesEl.getBoundingClientRect().top + window.scrollY
             const activeLenis = lenisRef.current
             if (activeLenis) {
-              activeLenis.scrollTo(planesEl, { immediate: true, force: true })
-              activeLenis.start()
+              activeLenis.stop()
+              window.scrollTo({ top, behavior: 'instant' })
+              activeLenis.scrollTo(top, { immediate: true, force: true })
+              window.requestAnimationFrame(() => activeLenis.start())
             } else {
-              const top = planesEl.getBoundingClientRect().top + window.scrollY
               window.scrollTo({ top, behavior: 'instant' })
             }
+            gsap.set(overlay, { autoAlpha: 0 })
             ScrollTrigger.update()
           }
         },
         onEnterBack: () => {
           gsap.set(overlay, { autoAlpha: 1 })
-          if (!prismActiveRef.current) {
-            prismActiveRef.current = true
-            setPrismActive(true)
-          }
         },
       },
     })
@@ -454,17 +449,23 @@ export function OrbitalBlueprintTransition() {
         const targetY = st.start + (st.end - st.start) * 0.96
         const activeLenis = lenisRef.current
         const jumpBack = () => {
-          reversingPlanes = false
+          const stProgress = 0.96
+          tl.progress(stProgress)
+          gsap.set(overlay, { autoAlpha: 1 })
           if (activeLenis) {
             activeLenis.stop()
             window.scrollTo({ top: targetY, behavior: 'instant' })
             activeLenis.scrollTo(targetY, { immediate: true, force: true })
-            window.requestAnimationFrame(() => activeLenis.start())
+            window.requestAnimationFrame(() => {
+              reversingPlanes = false
+              activeLenis.start()
+              ScrollTrigger.update()
+            })
           } else {
             window.scrollTo({ top: targetY, behavior: 'instant' })
+            reversingPlanes = false
+            ScrollTrigger.update()
           }
-          gsap.set(overlay, { autoAlpha: 1 })
-          ScrollTrigger.update()
         }
 
         const planesEl = document.querySelector('#planes')

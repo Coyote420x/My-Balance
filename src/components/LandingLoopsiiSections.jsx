@@ -594,20 +594,19 @@ export default function LandingLoopsiiSections({
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       if (reduced) return
 
-      // 1. Sección 4: Entrada y salida suave del encabezado y tarjetas apiladas 3D
+      // 1. Sección 4: Animación real de entrada/salida al aterrizar en #funciones
       gsap.fromTo(
         '.mbl-lstack__head',
-        { y: 36, opacity: 0 },
+        { y: 38, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.72,
+          duration: 0.7,
           ease: 'power3.out',
           scrollTrigger: {
             trigger: '#funciones',
-            start: 'top 80%',
-            end: 'top 30%',
-            scrub: 0.35,
+            start: 'top 15%',
+            toggleActions: 'play reverse play reverse',
           },
         }
       )
@@ -618,17 +617,18 @@ export default function LandingLoopsiiSections({
       if (cards[0]) {
         gsap.fromTo(
           cards[0],
-          { y: 48, opacity: 0 },
+          { y: 56, opacity: 0, scale: 0.97 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.75,
+            scale: 1,
+            duration: 0.8,
+            delay: 0.12,
             ease: 'power3.out',
             scrollTrigger: {
               trigger: '#funciones',
-              start: 'top 72%',
-              end: 'top 20%',
-              scrub: 0.35,
+              start: 'top 15%',
+              toggleActions: 'play reverse play reverse',
             },
           }
         )

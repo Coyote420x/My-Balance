@@ -412,11 +412,12 @@ export function OrbitalBlueprintTransition() {
       onLeaveBack: () => {
         const endPos = tl.scrollTrigger?.end
         if (typeof endPos === 'number') {
+          const targetY = Math.max(0, endPos - 12)
           const activeLenis = lenisRef.current
           if (activeLenis) {
-            activeLenis.scrollTo(endPos - 4, { immediate: true, force: true })
+            activeLenis.scrollTo(targetY, { immediate: true, force: true })
           } else {
-            window.scrollTo({ top: endPos - 4, behavior: 'instant' })
+            window.scrollTo({ top: targetY, behavior: 'instant' })
           }
           gsap.set(overlay, { autoAlpha: 1 })
           ScrollTrigger.update()

@@ -84,7 +84,17 @@
 .mbd-stock,.mbd-product { padding:13px 3px; border-bottom:1px solid #dfe5ef; }
 .mbd-stock-top>div,.mbd-stock-bottom>div,.mbd-product-top>div { display:flex; align-items:center; gap:6px; }
 .mbd-progress { height:6px; margin:10px 0; border-radius:10px; background:#e8edf0; overflow:hidden; }
-.mbd-progress>span { display:block; height:100%; border-radius:10px; }
+.mbd-progress>span { display:block; height:100%; border-radius:10px; transition:width .55s cubic-bezier(.22,1,.36,1), background .3s ease; }
+.mbd-pulse { animation: mbdPulse 1.8s ease-in-out infinite; }
+@keyframes mbdPulse { 0%, 100% { box-shadow:0 0 0 3px #d9f6e9; } 50% { box-shadow:0 0 0 6px rgba(21,184,129,.22); } }
+.mbd-list-row, .mbd-transaction, .mbd-product { transition: background .28s ease, box-shadow .28s ease, transform .28s ease; }
+.mbd-list-row.is-live, .mbd-transaction.is-live, .mbd-product.is-live { background:#f0fdf7; border-radius:10px; padding-left:8px; padding-right:8px; box-shadow:inset 3px 0 0 #15b881; }
+.mbd-gantt-mini { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.mbd-gantt-row { display:grid; grid-template-columns:130px 1fr 96px; align-items:center; gap:10px; font-size:10px; color:#334155; }
+.mbd-gantt-row span { font-weight:750; color:#11223b; }
+.mbd-gantt-row em { font-style:normal; text-align:right; color:#64748b; }
+.mbd-gantt-track { position:relative; height:12px; border-radius:999px; background:#e8f1ed; overflow:hidden; }
+.mbd-gantt-track i { position:absolute; top:0; bottom:0; border-radius:999px; background:#15b881; }
 .mbd-stock-bottom small { margin:0; }
 .mbd-stock-bottom .mbd-button { padding:5px 7px; font-size:9px; }
 .mbd-product p { font-size:10px; line-height:1.4; }

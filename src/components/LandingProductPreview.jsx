@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Carousel from './Carousel'
 import Dock from './Dock'
 import './LandingProductPreview.css'
@@ -56,22 +56,94 @@ function Heading({ title }) { return <header className="mbd-top"><div><b>{title}
 function CardTitle({ title, sub, action }) { return <div className="mbd-card-title"><div><h3>{title}</h3>{sub && <small>{sub}</small>}</div>{action}</div> }
 function Kpi({ label, value, badge, variant = '' }) { return <div className="mbd-kpi"><div><span>{label}</span>{badge && <em className={`mbd-tag ${variant}`}>{badge}</em>}</div><strong className={variant === 'success' ? 'success' : ''}>{value}</strong></div> }
 
-function Panel() {
+function Panel({ running }) {
+  const [view, setView] = useState('lista')
+  const [calDay, setCalDay] = useState(14)
+  useEffect(() => {
+    if (!running) return undefined
+    const days = [14, 16, 18, 21]
+    let step = 0
+    const id = setInterval(() => {
+      step += 1
+      setView(step % 2 === 0 ? 'lista' : 'gantt')
+      setCalDay(days[step % days.length])
+    }, 2600)
+    return () => clearInterval(id)
+  }, [running])
   return <><div className="mbd-kpis five"><Kpi label="Inversión Disponible" value={money(132000)} badge="Capital" variant="success"/><Kpi label="Mano de Obra" value={money(83000)} badge="Equipo"/><Kpi label="Ganancias Netas" value={money(150000)} badge="Utilidad" variant="success"/><Kpi label="Por Cobrar" value={money(60000)} badge="Pendiente" variant="warning"/><Kpi label="Pedidos en Cola" value="1 Pedido" badge="Activos"/></div>
-    <section className="mbd-card mbd-timeline"><CardTitle title="Cronograma Automático de Producción" sub="Horario 8:30 a. m.–12:30 p. m. y 2:00 p. m.–5:00 p. m." action={<div className="mbd-controls"><span className="chosen">Lista</span><span>Gantt</span><span className="mbd-icon-btn"><PencilIcon/></span></div>}/><div className="mbd-order"><div className="mbd-order-dot"/><div><strong>Sara — Bolso Aurora</strong><p><b>Duración</b> 2 h</p><p><b>Insumos</b> 2 m Hilo de algodón, 1 Broche magnético, 1 Correa de cuero</p><p><b>Fecha de inicio</b> lun, 14 de dic, 8:30 a. m.</p><p><b>Fecha de entrega</b> lun, 14 de dic, 10:30 a. m.</p><div className="mbd-actions"><VisualButton>Reprogramar inicio</VisualButton><VisualButton>Cobrar {money(60000)}</VisualButton><VisualButton green>Entregado <CheckIcon/></VisualButton></div></div><div className="mbd-order-status"><span className="mbd-icon-btn"><BoltIcon/></span><em className="mbd-tag success">En proceso</em><span className="mbd-delete">−</span></div></div></section>
-    <div className="mbd-panel-grid"><section className="mbd-card mbd-calendar"><CardTitle title="Calendario y Anotaciones" sub="Festivos de Colombia, pedidos y notas"/><div className="mbd-month"><span>Colombia</span><span>‹</span><b>Diciembre 2026</b><span>›</span></div><div className="mbd-days">{['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(day=><b key={day}>{day}</b>)}<i aria-hidden="true"/>{Array.from({length:31},(_,i)=>i+1).map(day=><span key={day} className={day === 14 ? 'selected' : [1,8,25].includes(day) ? 'holiday' : [5,6,12,13,19,20,26,27].includes(day) ? 'off' : ''}>{day}</span>)}</div><small className="mbd-legend">▢ Laboral　▢ Día libre　▢ Festivo</small><div className="mbd-note"><b>Anotaciones del 2026-12-14</b><small>Preparar entrega del Bolso Aurora.</small></div></section><section className="mbd-card mbd-analytics"><CardTitle title="Rendimiento Financiero" sub={`Ingresos acumulados ${money(365000)} · tendencia positiva`} action={<span className="mbd-choice selected">Semanal</span>}/><div className="mbd-chart"><svg viewBox="0 0 500 165" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mbd-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#39cb8f" stopOpacity=".35"/><stop offset="1" stopColor="#39cb8f" stopOpacity="0"/></linearGradient></defs><path d="M20 145 L110 145 L200 115 L290 62 L380 94 L480 32 L480 165 L20 165Z" fill="url(#mbd-chart-fill)"/><path d="M20 145 L110 145 L200 115 L290 62 L380 94 L480 32" fill="none" stroke="#20a57c" strokeWidth="3"/>{[[20,145],[110,145],[200,115],[290,62],[380,94],[480,32]].map(([cx,cy])=><circle key={cx} cx={cx} cy={cy} r="5" fill="#f1fbf7" stroke="#20a57c" strokeWidth="3"/>)}</svg></div><div className="mbd-analytics-bottom"><div><b>Productos más vendidos</b>{products.map(p=><p key={p.name}>{p.name}<span>{money(p.price)}</span></p>)}</div><div><b>Mejores clientes</b><p>Valentina<span>2 pedidos</span></p><p>Lucía<span>1 pedido</span></p></div></div></section></div></>
+    <section className="mbd-card mbd-timeline"><CardTitle title="Cronograma Automático de Producción" sub="Horario 8:30 a. m.–12:30 p. m. y 2:00 p. m.–5:00 p. m." action={<div className="mbd-controls"><span className={view === 'lista' ? 'chosen' : ''}>Lista</span><span className={view === 'gantt' ? 'chosen' : ''}>Gantt</span><span className="mbd-icon-btn"><PencilIcon/></span></div>}/>{view === 'lista' ? <div className="mbd-order"><div className="mbd-order-dot mbd-pulse"/><div><strong>Sara — Bolso Aurora</strong><p><b>Duración</b> 2 h</p><p><b>Insumos</b> 2 m Hilo de algodón, 1 Broche magnético, 1 Correa de cuero</p><p><b>Fecha de inicio</b> lun, 14 de dic, 8:30 a. m.</p><p><b>Fecha de entrega</b> lun, 14 de dic, 10:30 a. m.</p><div className="mbd-actions"><VisualButton>Reprogramar inicio</VisualButton><VisualButton>Cobrar {money(60000)}</VisualButton><VisualButton green>Entregado <CheckIcon/></VisualButton></div></div><div className="mbd-order-status"><span className="mbd-icon-btn"><BoltIcon/></span><em className="mbd-tag success">En proceso</em><span className="mbd-delete">−</span></div></div> : <div className="mbd-gantt-mini"><div className="mbd-gantt-row"><span>Sara · Bolso Aurora</span><div className="mbd-gantt-track"><i style={{ left: '6%', width: '48%' }}/></div><em>8:30–10:30 a. m.</em></div><div className="mbd-gantt-row"><span>Valentina · Bolso Luna</span><div className="mbd-gantt-track"><i style={{ left: '40%', width: '36%', background: '#0ea5e9' }}/></div><em>10:30–12:00 m.</em></div></div>}</section>
+    <div className="mbd-panel-grid"><section className="mbd-card mbd-calendar"><CardTitle title="Calendario y Anotaciones" sub="Festivos de Colombia, pedidos y notas"/><div className="mbd-month"><span>Colombia</span><span>‹</span><b>Diciembre 2026</b><span>›</span></div><div className="mbd-days">{['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(day=><b key={day}>{day}</b>)}<i aria-hidden="true"/>{Array.from({length:31},(_,i)=>i+1).map(day=><span key={day} className={day === calDay ? 'selected' : [1,8,25].includes(day) ? 'holiday' : [5,6,12,13,19,20,26,27].includes(day) ? 'off' : ''}>{day}</span>)}</div><small className="mbd-legend">▢ Laboral　▢ Día libre　▢ Festivo</small><div className="mbd-note"><b>Anotaciones del 2026-12-{String(calDay).padStart(2, '0')}</b><small>Preparar entrega del Bolso Aurora.</small></div></section><section className="mbd-card mbd-analytics"><CardTitle title="Rendimiento Financiero" sub={`Ingresos acumulados ${money(365000)} · tendencia positiva`} action={<span className="mbd-choice selected">Semanal</span>}/><div className="mbd-chart"><svg viewBox="0 0 500 165" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mbd-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#39cb8f" stopOpacity=".35"/><stop offset="1" stopColor="#39cb8f" stopOpacity="0"/></linearGradient></defs><path d="M20 145 L110 145 L200 115 L290 62 L380 94 L480 32 L480 165 L20 165Z" fill="url(#mbd-chart-fill)"/><path d="M20 145 L110 145 L200 115 L290 62 L380 94 L480 32" fill="none" stroke="#20a57c" strokeWidth="3"/>{[[20,145],[110,145],[200,115],[290,62],[380,94],[480,32]].map(([cx,cy])=><circle key={cx} cx={cx} cy={cy} r="5" fill="#f1fbf7" stroke="#20a57c" strokeWidth="3"/>)}</svg></div><div className="mbd-analytics-bottom"><div><b>Productos más vendidos</b>{products.map(p=><p key={p.name}>{p.name}<span>{money(p.price)}</span></p>)}</div><div><b>Mejores clientes</b><p>Valentina<span>2 pedidos</span></p><p>Lucía<span>1 pedido</span></p></div></div></section></div></>
 }
 
-function Production() { return <section className="mbd-card mbd-list-card"><CardTitle title="Pedidos Entregados (3)" sub="Historial de entregas y balance de la empresa" action={<VisualButton green>Exportar balance</VisualButton>}/>{[['Valentina',products[1],'vie, 11 de dic, 6:30 p. m.'],['Lucía',products[2],'mié, 9 de dic, 10:45 a. m.'],['Valentina',products[1],'mar, 8 de dic, 3:20 p. m.']].map(([name,p,date],i)=><div className="mbd-list-row" key={i}><div><strong>{name}</strong> — {p.name}<small>Entregado: {date} · {money(p.price)}</small></div><em className="mbd-tag success">Entregado</em><span className="mbd-delete">−</span></div>)}</section> }
+function Production({ running }) {
+  const [idx, setIdx] = useState(0)
+  useEffect(() => {
+    if (!running) return undefined
+    const id = setInterval(() => setIdx((i) => (i + 1) % 3), 2200)
+    return () => clearInterval(id)
+  }, [running])
+  return <section className="mbd-card mbd-list-card"><CardTitle title="Pedidos Entregados (3)" sub="Historial de entregas y balance de la empresa" action={<VisualButton green>Exportar balance</VisualButton>}/>{[['Valentina',products[1],'vie, 11 de dic, 6:30 p. m.'],['Lucía',products[2],'mié, 9 de dic, 10:45 a. m.'],['Valentina',products[1],'mar, 8 de dic, 3:20 p. m.']].map(([name,p,date],i)=><div className={`mbd-list-row${idx === i ? ' is-live' : ''}`} key={i}><div><strong>{name}</strong> — {p.name}<small>Entregado: {date} · {money(p.price)}</small></div><em className="mbd-tag success">Entregado</em><span className="mbd-delete">−</span></div>)}</section>
+}
 function Choice({ label, options, selected = 0 }) { return <div className="mbd-choice-block"><small>{label}</small><div>{options.map((option,i)=><span className={i === selected ? 'selected' : ''} key={option}>{option}</span>)}</div></div> }
-function Finance() { return <><div className="mbd-kpis three"><Kpi label="Inversión Disponible" value={money(132000)}/><Kpi label="Mano de Obra" value={money(83000)}/><Kpi label="Ganancias Netas" value={money(150000)} variant="success"/></div><div className="mbd-finance-grid"><section className="mbd-card"><CardTitle title="Registrar Ingreso o Egreso"/><Choice label="Tipo" options={['Egreso','Ingreso','Abono']} selected={1}/><Choice label="Caja" options={['Inversión','Mano de obra','Ganancia']}/><Choice label="Medio" options={['Transferencia','Efectivo']}/><small className="mbd-field-label">Monto</small><div className="mbd-field">$</div><small className="mbd-field-label">Concepto</small><div className="mbd-field"/><div className="mbd-save">Guardar movimiento</div></section><section className="mbd-card"><CardTitle title="Historial de Movimientos" sub="Toca uno para ver comprobante"/><div className="mbd-field">Buscar por referencia...</div>{[['Pago · Bolso Luna — Valentina',95000],['Pago · Bolso Siena — Lucía',150000],['Abono · Bolso Aurora — Sara',60000]].map(([label,amount])=><div className="mbd-transaction" key={label}><strong>{label}</strong><b>+ {money(amount)}</b></div>)}</section></div></> }
-function Inventory() { return <section className="mbd-card mbd-list-card"><CardTitle title="Inventario de Insumos" sub="Toca un insumo para editarlo o reponer stock" action={<VisualButton green>+ Agregar insumo</VisualButton>}/>{stock.map(item=><div className="mbd-stock" key={item.name}><div className="mbd-stock-top"><strong>{item.name}</strong><div><em className={`mbd-tag ${item.pct === 100 ? 'success' : item.pct === 60 ? 'warning' : 'danger'}`}>{item.pct === 100 ? 'Stock óptimo' : item.pct === 60 ? 'Stock medio' : 'Stock bajo'} ({item.pct}%)</em><span className="mbd-delete">−</span></div></div><div className="mbd-progress"><span style={{width:`${item.pct}%`,background:item.pct === 100 ? '#08765a' : item.pct === 60 ? '#f4a62b' : '#e45050'}}/></div><div className="mbd-stock-bottom"><small>Actual <b>{item.current} {item.unit}</b> / Suficiente {item.sufficient} {item.unit}</small><div><VisualButton>Reponer {item.restock}</VisualButton><VisualButton green>+</VisualButton></div></div></div>)}</section> }
-function Products() { return <section className="mbd-card mbd-list-card"><CardTitle title="Catálogo de Productos" sub="Toca un producto para editarlo" action={<VisualButton green>+ Agregar producto</VisualButton>}/>{products.map(p=><div className="mbd-product" key={p.name}><div className="mbd-product-top"><strong>{p.name}</strong><div><em className="mbd-tag success">{p.hours}h productivas</em><span className="mbd-icon-btn"><CopyIcon/></span><span className="mbd-delete">−</span></div></div><p>Precio <b>{money(p.price)}</b> · Inversión <b>{money(p.investment)}</b> · Mano de obra <b>{money(p.labor)}</b> · Ganancia <b>{money(p.profit)}</b></p><p>Insumos {p.recipe}</p></div>)}</section> }
-function DemoScreen({ section }) { return <div className="mbd-screen" aria-label={`Vista de demostración de ${section.label}`}><Heading title={section.label}/><div className="mbd-content">{section.id === 'panel' && <Panel/>}{section.id === 'produccion' && <Production/>}{section.id === 'finanzas' && <Finance/>}{section.id === 'inventario' && <Inventory/>}{section.id === 'productos' && <Products/>}</div></div> }
+function Finance({ running }) {
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    if (!running) return undefined
+    const id = setInterval(() => setStep((s) => (s + 1) % 3), 2300)
+    return () => clearInterval(id)
+  }, [running])
+  const tipo = [1, 2, 0][step]
+  const caja = [2, 0, 1][step]
+  const medio = step % 2
+  return <><div className="mbd-kpis three"><Kpi label="Inversión Disponible" value={money(132000)}/><Kpi label="Mano de Obra" value={money(83000)}/><Kpi label="Ganancias Netas" value={money(150000)} variant="success"/></div><div className="mbd-finance-grid"><section className="mbd-card"><CardTitle title="Registrar Ingreso o Egreso"/><Choice label="Tipo" options={['Egreso','Ingreso','Abono']} selected={tipo}/><Choice label="Caja" options={['Inversión','Mano de obra','Ganancia']} selected={caja}/><Choice label="Medio" options={['Transferencia','Efectivo']} selected={medio}/><small className="mbd-field-label">Monto</small><div className="mbd-field">$ {['95.000','60.000','42.000'][step]}</div><small className="mbd-field-label">Concepto</small><div className="mbd-field">{['Pago · Bolso Luna','Abono · Bolso Aurora','Insumos taller'][step]}</div><div className="mbd-save">Guardar movimiento</div></section><section className="mbd-card"><CardTitle title="Historial de Movimientos" sub="Toca uno para ver comprobante"/><div className="mbd-field">Buscar por referencia...</div>{[['Pago · Bolso Luna — Valentina',95000],['Pago · Bolso Siena — Lucía',150000],['Abono · Bolso Aurora — Sara',60000]].map(([label,amount],i)=><div className={`mbd-transaction${step === i ? ' is-live' : ''}`} key={label}><strong>{label}</strong><b>+ {money(amount)}</b></div>)}</section></div></>
+}
+function Inventory({ running }) {
+  const [restocked, setRestocked] = useState(false)
+  useEffect(() => {
+    if (!running) return undefined
+    const id = setInterval(() => setRestocked((r) => !r), 2600)
+    return () => clearInterval(id)
+  }, [running])
+  return <section className="mbd-card mbd-list-card"><CardTitle title="Inventario de Insumos" sub="Toca un insumo para editarlo o reponer stock" action={<VisualButton green>+ Agregar insumo</VisualButton>}/>{stock.map(item=>{
+    const pct = restocked ? 100 : item.pct
+    const current = restocked ? item.sufficient : item.current
+    return <div className="mbd-stock" key={item.name}><div className="mbd-stock-top"><strong>{item.name}</strong><div><em className={`mbd-tag ${pct === 100 ? 'success' : pct === 60 ? 'warning' : 'danger'}`}>{pct === 100 ? 'Stock óptimo' : pct === 60 ? 'Stock medio' : 'Stock bajo'} ({pct}%)</em><span className="mbd-delete">−</span></div></div><div className="mbd-progress"><span style={{width:`${pct}%`,background:pct === 100 ? '#15b881' : pct === 60 ? '#f4a62b' : '#e45050'}}/></div><div className="mbd-stock-bottom"><small>Actual <b>{current} {item.unit}</b> / Suficiente {item.sufficient} {item.unit}</small><div><VisualButton>Reponer {item.restock}</VisualButton><VisualButton green>+</VisualButton></div></div></div>
+  })}</section>
+}
+function Products({ running }) {
+  const [idx, setIdx] = useState(0)
+  useEffect(() => {
+    if (!running) return undefined
+    const id = setInterval(() => setIdx((i) => (i + 1) % products.length), 2400)
+    return () => clearInterval(id)
+  }, [running])
+  return <section className="mbd-card mbd-list-card"><CardTitle title="Catálogo de Productos" sub="Toca un producto para editarlo" action={<VisualButton green>+ Agregar producto</VisualButton>}/>{products.map((p,i)=><div className={`mbd-product${idx === i ? ' is-live' : ''}`} key={p.name}><div className="mbd-product-top"><strong>{p.name}</strong><div><em className="mbd-tag success">{p.hours}h productivas</em><span className="mbd-icon-btn"><CopyIcon/></span><span className="mbd-delete">−</span></div></div><p>Precio <b>{money(p.price)}</b> · Inversión <b>{money(p.investment)}</b> · Mano de obra <b>{money(p.labor)}</b> · Ganancia <b>{money(p.profit)}</b></p><p>Insumos {p.recipe}</p></div>)}</section>
+}
+function DemoScreen({ section, running }) { return <div className="mbd-screen" aria-label={`Vista de demostración de ${section.label}`}><Heading title={section.label}/><div className="mbd-content">{section.id === 'panel' && <Panel running={running}/>}{section.id === 'produccion' && <Production running={running}/>}{section.id === 'finanzas' && <Finance running={running}/>}{section.id === 'inventario' && <Inventory running={running}/>}{section.id === 'productos' && <Products running={running}/>}</div></div> }
 
 export default function LandingProductPreview({ onSectionChange }) {
   const [active, setActive] = useState(0)
-  const slides = useMemo(() => sections.map(section => <DemoScreen key={section.id} section={section}/>), [])
+  const [visible, setVisible] = useState(false)
+  const wrapRef = useRef(null)
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return undefined
+    }
+    const obs = new IntersectionObserver(
+      (entries) => setVisible(entries.some((e) => e.isIntersecting)),
+      { threshold: 0.1 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  const slides = useMemo(
+    () => sections.map((section, index) => <DemoScreen key={section.id} section={section} running={visible && active === index}/>),
+    [visible, active]
+  )
   const dockItems = sections.map((section,index) => ({ icon: <SectionIcon name={section.icon}/>, label: section.label, active: active === index, onClick: () => { setActive(index); onSectionChange?.(index) } }))
-  return <div className="mbd"><div className="mbd-carousel"><Carousel items={slides} activeIndex={active} clickToNavigate={false} draggable={false} baseWidth={1160} aspectRatio={1.62} effect="tilt" indicator="none" frame theme="light" arrows={false} loop={false} autoplay={false} pauseOnHover={false} edgeFade={false} style={{width:'100%'}}/></div><div className="mbd-dock"><Dock items={dockItems} baseItemSize={48} magnification={66} panelHeight={68} theme="dark" showLabels/></div></div>
+  return <div ref={wrapRef} className="mbd"><div className="mbd-carousel"><Carousel items={slides} activeIndex={active} clickToNavigate={false} draggable={false} baseWidth={1160} aspectRatio={1.62} effect="tilt" indicator="none" frame theme="light" arrows={false} loop={false} autoplay={false} pauseOnHover={false} edgeFade={false} style={{width:'100%'}}/></div><div className="mbd-dock"><Dock items={dockItems} baseItemSize={48} magnification={66} panelHeight={68} theme="dark" showLabels/></div></div>
 }

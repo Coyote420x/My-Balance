@@ -949,7 +949,7 @@ export default function LandingLoopsiiSections({
       const legalTl = gsap.timeline({
         scrollTrigger: {
           trigger: '#legal',
-          start: 'top 25%',
+          start: 'top 6%',
           toggleActions: 'play none none reverse',
         },
       })

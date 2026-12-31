@@ -263,7 +263,16 @@ export function PrismDiveTransition() {
       },
     })
 
+    // Pintar el pin-spacer de blanco y recalcular medidas para que no se vea la franja negra ni desfase
+    if (tl.scrollTrigger?.spacer) {
+      tl.scrollTrigger.spacer.style.backgroundColor = '#ffffff'
+    }
+    const refreshId = window.setTimeout(() => {
+      ScrollTrigger.refresh()
+    }, 150)
+
     return () => {
+      window.clearTimeout(refreshId)
       reverseGuard.kill()
       tl.scrollTrigger?.kill()
       tl.kill()

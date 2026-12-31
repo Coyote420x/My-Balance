@@ -164,10 +164,12 @@ export function PrismDiveTransition() {
       scrollTrigger: {
         trigger: target,
         start: 'bottom bottom',
-        end: 'bottom 8%',
+        end: '+=90%',
+        pin: true,
+        pinSpacing: true,
         scrub: 0.25,
         onUpdate: (self) => {
-          const active = self.progress > 0.01 && self.progress < 0.99
+          const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
       },

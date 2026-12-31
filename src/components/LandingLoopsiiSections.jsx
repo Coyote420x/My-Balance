@@ -942,49 +942,48 @@ export default function LandingLoopsiiSections({
         })
       }
 
-      // 3. Sección Final (Confianza): primero izquierda de arriba hacia abajo, luego tarjetas de la derecha
+      // 3. Sección Final (Confianza): texto visible apenas entra y tarjetas apareciendo al bajar
       const asideItems = gsap.utils.toArray('.mbl-llegal__aside > *')
       const tiles = legalTilesRef.current.filter(Boolean)
 
-      const legalTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: '#legal',
-          start: 'top 6%',
-          toggleActions: 'play none none reverse',
-        },
-      })
-
       if (asideItems.length) {
-        legalTl.fromTo(
+        gsap.fromTo(
           asideItems,
-          { y: 24, opacity: 0 },
+          { y: 20, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.48,
-            stagger: 0.11,
+            duration: 0.45,
+            stagger: 0.08,
             ease: 'power3.out',
-          },
-          0
+            scrollTrigger: {
+              trigger: '#legal',
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          }
         )
       }
 
-      if (tiles.length) {
-        legalTl.fromTo(
-          tiles,
-          { z: -320, rotationX: -48, opacity: 0 },
+      tiles.forEach((tile) => {
+        gsap.fromTo(
+          tile,
+          { z: -260, rotationX: -40, opacity: 0 },
           {
             z: 0,
             rotationX: 0,
             opacity: 1,
-            duration: 0.68,
-            stagger: 0.08,
+            duration: 0.62,
             ease: 'power3.out',
             clearProps: 'transform',
-          },
-          asideItems.length ? '>-0.06' : 0
+            scrollTrigger: {
+              trigger: tile,
+              start: 'top 92%',
+              toggleActions: 'play none none reverse',
+            },
+          }
         )
-      }
+      })
 
       return () => {
         cleanupPlanesReverse?.()

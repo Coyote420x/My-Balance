@@ -107,7 +107,7 @@
 
 .mbl-prism__copy {
   position: relative;
-  z-index: 4;
+  z-index: 1;
   text-align: center;
   color: #ffffff;
   pointer-events: none;

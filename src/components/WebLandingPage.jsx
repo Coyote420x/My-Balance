@@ -482,7 +482,10 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
       if (typeof target === 'number') return target
       const el = document.querySelector(target)
       if (!el) return null
-      return Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))
+      // Si la sección está fijada por ScrollTrigger (pin: true), usar su .pin-spacer
+      // para aterrizar siempre en el inicio real (no en la posición pineada al final).
+      const anchor = el.parentElement?.classList?.contains('pin-spacer') ? el.parentElement : el
+      return Math.max(0, Math.round(anchor.getBoundingClientRect().top + window.scrollY))
     }
 
     const top = resolveTop()
@@ -816,7 +819,7 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
         scrollTrigger: {
           trigger: '#como-funciona',
           start: 'top 76%',
-          toggleActions: 'play none none reverse',
+          toggleActions: 'play none play reverse',
         },
       })
       previewTl

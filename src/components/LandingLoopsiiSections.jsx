@@ -790,7 +790,7 @@ export default function LandingLoopsiiSections({
           scrollTrigger: {
             trigger: '#funciones',
             start: 'top 15%',
-            toggleActions: 'play reverse play reverse',
+            toggleActions: 'play none play reverse',
           },
         }
       )
@@ -810,7 +810,7 @@ export default function LandingLoopsiiSections({
             scrollTrigger: {
               trigger: '#funciones',
               start: 'top 15%',
-              toggleActions: 'play none none reverse',
+              toggleActions: 'play none play reverse',
             },
           }
         )

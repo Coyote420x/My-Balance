@@ -160,6 +160,8 @@ const PRISM_EDGE_COLORS = [
 
 export function PrismDiveTransition() {
   const lenis = useLenis()
+  const lenisRef = useRef(lenis)
+  lenisRef.current = lenis
   const overlayRef = useRef(null)
   const bgRef = useRef(null)
   const colsRef = useRef([])
@@ -195,17 +197,22 @@ export function PrismDiveTransition() {
           const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-        onLeave: () => {
+        onLeave: (self) => {
+          if (self.direction !== 1) return
           const toolsEl = document.querySelector('#funciones')
           if (toolsEl) {
-            if (lenis) {
-              lenis.scrollTo(toolsEl, { immediate: true, force: true })
+            const activeLenis = lenisRef.current
+            if (activeLenis) {
+              activeLenis.scrollTo(toolsEl, { immediate: true, force: true })
             } else {
               const top = toolsEl.getBoundingClientRect().top + window.scrollY
               window.scrollTo({ top, behavior: 'instant' })
             }
             ScrollTrigger.update()
           }
+        },
+        onEnterBack: () => {
+          gsap.set(overlay, { autoAlpha: 1 })
         },
       },
     })

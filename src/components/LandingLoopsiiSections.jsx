@@ -8,7 +8,7 @@ import arrowImage from '../../Imagenes/Flecha.png'
 import coinImage from '../../Imagenes/Moneda.png'
 import percentImage from '../../Imagenes/Porciento.png'
 import { formatCOP } from '../lib/storage'
-import { LiquidRibbonTransition, OrbitalBlueprintTransition, ToolsAmbientShader } from './LandingTransitions'
+import { OrbitalBlueprintTransition, ToolsAmbientShader } from './LandingTransitions'
 import Particles from './Particles'
 import './LandingLoopsiiSections.css'
 
@@ -1147,8 +1147,6 @@ export default function LandingLoopsiiSections({
           </div>
         </div>
       </section>
-
-      <LiquidRibbonTransition />
 
       {/* CIERRE FINAL · CONFIANZA, POLÍTICAS Y ACCESO (Menta Luminoso + Bloque Izquierdo Fijo) */}
       <footer id="legal" className="mbl-llegal">

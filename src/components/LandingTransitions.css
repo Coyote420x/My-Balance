@@ -199,26 +199,6 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. LIQUID RIBBON WIPE (Planes → Confianza)
-   Mismo degradado exacto que #legal para cero salto de color al terminar la ola.
-   -------------------------------------------------------------------------- */
-.mbl-cut-liquid__bg {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, #effcf6 0%, #e4f7ef 100%);
-  opacity: 0;
-}
-
-.mbl-cut-liquid__wave {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 140vh;
-  top: 0;
-  will-change: transform;
-}
-
-/* --------------------------------------------------------------------------
    FONDO SHADER VIVO UNIFICADO DE HERRAMIENTAS (#funciones)
    -------------------------------------------------------------------------- */
 .mbl-tools-shader {

@@ -999,6 +999,7 @@ const GhostFibers = ({
     };
 
     const onPointerMove = event => {
+      if (!visible || document.hidden) return;
       const rect = container.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
@@ -1009,6 +1010,7 @@ const GhostFibers = ({
     };
 
     const onPointerDown = event => {
+      if (!visible || document.hidden) return;
       const s = settingsRef.current;
       if (!s.mouseInteraction || !s.pulseOnClick || event.button !== 0 || reduce) return;
       if (

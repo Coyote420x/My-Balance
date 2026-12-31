@@ -4,7 +4,6 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLenis } from 'lenis/react'
 import { useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
 import Grainient from './Grainient'
 import './LandingTransitions.css'
 
@@ -13,8 +12,19 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 /**
  * Fondo GLSL vivo en movimiento (azul marino + resplandor esmeralda orgánico)
  * usado como fondo oficial unificado de toda la sección de Herramientas (#funciones).
+ * WebGL nativo ligero (sin importar Three.js) para mantener el bundle rápido.
  */
+const TOOLS_AMBIENT_VERTEX = `
+  attribute vec2 aPos;
+  varying vec2 vUv;
+  void main() {
+    vUv = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+  }
+`
+
 const TOOLS_AMBIENT_FRAGMENT = `
+  precision highp float;
   uniform float uTime;
   uniform vec2 uResolution;
   varying vec2 vUv;
@@ -44,6 +54,18 @@ const TOOLS_AMBIENT_FRAGMENT = `
   }
 `
 
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type)
+  if (!shader) return null
+  gl.shaderSource(shader, source)
+  gl.compileShader(shader)
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader)
+    return null
+  }
+  return shader
+}
+
 export function ToolsAmbientShader({ paused = false }) {
   const canvasRef = useRef(null)
   const pausedRef = useRef(paused)
@@ -55,50 +77,62 @@ export function ToolsAmbientShader({ paused = false }) {
     if (!canvas) return undefined
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
 
-    let renderer
-    try {
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        alpha: false,
-        antialias: false,
-        powerPreference: 'high-performance',
-      })
-    } catch {
+    const gl = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+    })
+    if (!gl) return undefined
+
+    const vs = compileShader(gl, gl.VERTEX_SHADER, TOOLS_AMBIENT_VERTEX)
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, TOOLS_AMBIENT_FRAGMENT)
+    const program = gl.createProgram()
+    if (!vs || !fs || !program) {
+      if (vs) gl.deleteShader(vs)
+      if (fs) gl.deleteShader(fs)
+      if (program) gl.deleteProgram(program)
       return undefined
     }
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    renderer.setPixelRatio(dpr)
-
-    const scene = new THREE.Scene()
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    const geometry = new THREE.PlaneGeometry(2, 2)
-    const uniforms = {
-      uTime: { value: 0 },
-      uResolution: { value: new THREE.Vector2(1, 1) },
+    gl.attachShader(program, vs)
+    gl.attachShader(program, fs)
+    gl.linkProgram(program)
+    gl.deleteShader(vs)
+    gl.deleteShader(fs)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program)
+      return undefined
     }
-    const material = new THREE.ShaderMaterial({
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: TOOLS_AMBIENT_FRAGMENT,
-      uniforms,
-      depthWrite: false,
-    })
+    gl.useProgram(program)
 
-    scene.add(new THREE.Mesh(geometry, material))
+    const buf = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    const posLoc = gl.getAttribLocation(program, 'aPos')
+    gl.enableVertexAttribArray(posLoc)
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0)
+
+    const uTime = gl.getUniformLocation(program, 'uTime')
+    const uResolution = gl.getUniformLocation(program, 'uResolution')
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+
+    const draw = (timeSec) => {
+      gl.uniform1f(uTime, timeSec)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
 
     const resize = () => {
       const parent = canvas.parentElement
-      const w = Math.max(1, parent?.clientWidth || window.innerWidth)
-      const h = Math.max(1, parent?.clientHeight || window.innerHeight)
-      renderer.setSize(w, h, false)
-      uniforms.uResolution.value.set(w * dpr, h * dpr)
-      renderer.render(scene, camera)
+      const w = Math.max(1, Math.round((parent?.clientWidth || window.innerWidth) * dpr))
+      const h = Math.max(1, Math.round((parent?.clientHeight || window.innerHeight) * dpr))
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      gl.viewport(0, 0, w, h)
+      gl.uniform2f(uResolution, w, h)
+      draw(0)
     }
     resize()
 
@@ -111,8 +145,7 @@ export function ToolsAmbientShader({ paused = false }) {
         raf = 0
         return
       }
-      uniforms.uTime.value = (now - start) * 0.001
-      renderer.render(scene, camera)
+      draw((now - start) * 0.001)
       raf = requestAnimationFrame(tick)
     }
 
@@ -139,9 +172,8 @@ export function ToolsAmbientShader({ paused = false }) {
       cancelAnimationFrame(raf)
       observer.disconnect()
       window.removeEventListener('resize', resize)
-      geometry.dispose()
-      material.dispose()
-      renderer.dispose()
+      gl.deleteBuffer(buf)
+      gl.deleteProgram(program)
     }
   }, [])
 
@@ -521,121 +553,6 @@ export function OrbitalBlueprintTransition() {
           <strong>Planes claros</strong>
           <span>Sin letras pequeñas</span>
         </div>
-      </div>
-    </div>
-  )
-}
-
-export function LiquidRibbonTransition() {
-  const lenis = useLenis()
-  const lenisRef = useRef(lenis)
-  lenisRef.current = lenis
-  const overlayRef = useRef(null)
-  const bgRef = useRef(null)
-  const wave1Ref = useRef(null)
-  const wave2Ref = useRef(null)
-
-  useGSAP(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-    const target = document.querySelector('#planes')
-    if (!target || !overlayRef.current) return undefined
-
-    const overlay = overlayRef.current
-    const bg = bgRef.current
-    const wave1 = wave1Ref.current
-    const wave2 = wave2Ref.current
-
-    gsap.set(overlay, { autoAlpha: 0 })
-    gsap.set(bg, { opacity: 0 })
-    gsap.set(wave1, { yPercent: 100 })
-    gsap.set(wave2, { yPercent: 112 })
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: target,
-        start: 'bottom bottom',
-        end: '+=100%',
-        pin: true,
-        pinSpacing: true,
-        scrub: 0.25,
-        onUpdate: (self) => {
-          const active = self.progress > 0.005 && self.progress < 0.999
-          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
-        },
-        onLeave: (self) => {
-          if (self.direction !== 1) return
-          const legalEl = document.querySelector('#legal')
-          if (legalEl) {
-            const top = legalEl.getBoundingClientRect().top + window.scrollY
-            const activeLenis = lenisRef.current
-            if (activeLenis) {
-              activeLenis.stop()
-              window.scrollTo({ top, behavior: 'instant' })
-              activeLenis.scrollTo(top, { immediate: true, force: true })
-              window.requestAnimationFrame(() => activeLenis.start())
-            } else {
-              window.scrollTo({ top, behavior: 'instant' })
-            }
-            gsap.set(overlay, { autoAlpha: 0 })
-            ScrollTrigger.update()
-          }
-        },
-        onEnterBack: () => {
-          gsap.set(overlay, { autoAlpha: 1 })
-        },
-      },
-    })
-
-    tl.to(wave1, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0)
-      .to(wave2, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0.1)
-      .set(bg, { opacity: 1 }, 0.45)
-
-    if (tl.scrollTrigger?.spacer) {
-      tl.scrollTrigger.spacer.style.backgroundColor = '#f4f8f6'
-    }
-
-    const reverseGuard = ScrollTrigger.create({
-      trigger: '#legal',
-      start: 'top 1%',
-      onLeaveBack: () => {
-        const st = tl.scrollTrigger
-        if (!st) return
-        const targetY = st.start + (st.end - st.start) * 0.96
-        const activeLenis = lenisRef.current
-        if (activeLenis) {
-          activeLenis.stop()
-          window.scrollTo({ top: targetY, behavior: 'instant' })
-          activeLenis.scrollTo(targetY, { immediate: true, force: true })
-          window.requestAnimationFrame(() => activeLenis.start())
-        } else {
-          window.scrollTo({ top: targetY, behavior: 'instant' })
-        }
-        gsap.set(overlay, { autoAlpha: 1 })
-        ScrollTrigger.update()
-      },
-    })
-
-    return () => {
-      reverseGuard.kill()
-      tl.scrollTrigger?.kill()
-      tl.kill()
-    }
-  }, [])
-
-  return (
-    <div ref={overlayRef} className="mbl-fx" aria-hidden="true">
-      <div className="mbl-fx__inner">
-        <div
-          ref={bgRef}
-          className="mbl-cut-liquid__bg"
-        />
-        <svg ref={wave1Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
-          <path d="M0,180 Q360,0 720,140 T1440,120 L1440,1040 Q1080,1200 720,1060 T0,1080 Z" fill="#15b881" />
-        </svg>
-
-        <svg ref={wave2Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
-          <path d="M0,160 Q360,300 720,130 T1440,170 L1440,1060 Q1080,920 720,1080 T0,1040 Z" fill="#11223b" />
-        </svg>
       </div>
     </div>
   )

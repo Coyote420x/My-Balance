@@ -870,31 +870,49 @@ export default function LandingLoopsiiSections({
           .to('.mbl-ldial__head', { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' }, 1.4)
 
         let reverseCallback = null
-        dialEntrance.eventCallback('onReverseComplete', () => {
+        let isReversing = false
+        let reverseTimer = 0
+        const finishReverse = () => {
+          if (reverseTimer) {
+            window.clearTimeout(reverseTimer)
+            reverseTimer = 0
+          }
+          isReversing = false
           if (typeof reverseCallback === 'function') {
             const cb = reverseCallback
             reverseCallback = null
             cb()
           }
-        })
+        }
+        dialEntrance.eventCallback('onReverseComplete', finishReverse)
 
         const dialTrigger = ScrollTrigger.create({
           trigger: dialEl,
           start: 'top 15%',
-          onEnter: () => dialEntrance.timeScale(1).play(),
-          onEnterBack: () => dialEntrance.timeScale(1).play(),
+          onEnter: () => {
+            if (!isReversing) dialEntrance.timeScale(1).play()
+          },
+          onEnterBack: () => {
+            if (!isReversing) dialEntrance.timeScale(1).play()
+          },
         })
 
         window.__mblReversePlanes = (onComplete) => {
           if (dialEntrance.progress() <= 0.02) {
+            isReversing = false
             onComplete?.()
             return
           }
+          isReversing = true
           reverseCallback = onComplete || null
+          if (reverseTimer) window.clearTimeout(reverseTimer)
+          const remainingMs = Math.ceil((dialEntrance.duration() * dialEntrance.progress()) / 1.35 * 1000) + 180
+          reverseTimer = window.setTimeout(finishReverse, remainingMs)
           dialEntrance.timeScale(1.35).reverse()
         }
 
         cleanupPlanesReverse = () => {
+          if (reverseTimer) window.clearTimeout(reverseTimer)
           dialTrigger.kill()
           if (window.__mblReversePlanes) delete window.__mblReversePlanes
         }

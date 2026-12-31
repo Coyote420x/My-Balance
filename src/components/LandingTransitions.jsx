@@ -415,6 +415,7 @@ export function OrbitalBlueprintTransition() {
             const activeLenis = lenisRef.current
             if (activeLenis) {
               activeLenis.scrollTo(planesEl, { immediate: true, force: true })
+              activeLenis.start()
             } else {
               const top = planesEl.getBoundingClientRect().top + window.scrollY
               window.scrollTo({ top, behavior: 'instant' })

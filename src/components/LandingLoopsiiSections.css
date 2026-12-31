@@ -91,7 +91,7 @@
 
 .mbl-lstack__card {
   position: sticky;
-  top: calc(78px + var(--i, 0) * 16px);
+  top: calc(82px + var(--i, 0) * 10px);
   display: grid;
   grid-template-columns: 1.02fr 0.98fr;
   min-height: clamp(540px, 68vh, 660px);

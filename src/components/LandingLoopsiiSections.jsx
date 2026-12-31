@@ -753,8 +753,8 @@ export default function LandingLoopsiiSections({
         if (i >= cards.length - 1) return
         const nextCard = cards[i + 1]
         const remaining = cards.length - 1 - i
-        const targetScale = Math.max(0.82, 1 - remaining * 0.042)
-        const targetDim = Math.min(0.28, remaining * 0.07)
+        const targetScale = Math.max(0.84, 1 - remaining * 0.036)
+        const targetDim = Math.min(0.42, remaining * 0.1)
 
         gsap.to(card, {
           scale: targetScale,

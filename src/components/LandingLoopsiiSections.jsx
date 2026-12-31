@@ -795,9 +795,9 @@ export default function LandingLoopsiiSections({
         })
 
         dialEntrance
-          .fromTo('.mbl-ldial__ring', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' }, 0)
-          .fromTo('.mbl-ldial__wheel', { opacity: 0 }, { opacity: 1, duration: 0.58, ease: 'power2.out' }, 0.14)
-          .fromTo('.mbl-ldial__head', { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out' }, 0.28)
+          .fromTo('.mbl-ldial__ring', { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.65, ease: 'power3.out' }, 0)
+          .fromTo('.mbl-ldial__card-top, .mbl-ldial__card-body', { y: -90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.62, stagger: 0.04, ease: 'back.out(1.25)' }, 0.42)
+          .fromTo('.mbl-ldial__head', { y: -24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.48, ease: 'power3.out' }, 0.52)
 
         const isSmall = window.innerWidth <= 600
         const stepDeg = isSmall ? 50 : 44

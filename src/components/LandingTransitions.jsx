@@ -361,7 +361,7 @@ export function OrbitalBlueprintTransition() {
 
     gsap.set(overlay, { autoAlpha: 0 })
     gsap.set(reveal, { clipPath: 'circle(0% at 50% 50%)' })
-    gsap.set(dial, { scale: 0.3, rotate: -60, opacity: 0.95 })
+    gsap.set(dial, { scale: 0.5, rotate: -60, opacity: 0.95 })
     gsap.set(label, { opacity: 0, scale: 0.88, y: 0 })
 
     const tl = gsap.timeline({

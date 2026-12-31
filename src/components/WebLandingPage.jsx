@@ -533,6 +533,26 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
     }
   }, [])
 
+  // Bloquear scroll y mantener la página arriba (y = 0) mientras dura el preloader del robot
+  useEffect(() => {
+    if (preloaderDone) {
+      document.documentElement.style.overflow = ''
+      document.body.style.overflow = ''
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      lenis?.start()
+      return undefined
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.documentElement.style.overflow = 'hidden'
+    document.body.style.overflow = 'hidden'
+    lenis?.stop()
+    return () => {
+      document.documentElement.style.overflow = ''
+      document.body.style.overflow = ''
+      lenis?.start()
+    }
+  }, [preloaderDone, lenis])
+
   // Preloader: carga irregular (<5s) -> círculo blanco gigante se encoge hasta diminuto y desaparece -> robot rebota, guiña, aparece cuerpo con alas y sube rápido levantando 3 hojas (verde, rgb(17,34,59), negro)
   useEffect(() => {
     if (preloaderDone) return undefined

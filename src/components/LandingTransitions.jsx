@@ -134,16 +134,16 @@ export function ToolsAmbientShader() {
 }
 
 /* --------------------------------------------------------------------------
-   1. PRISM DIVE OVERLAY (Vista previa → Herramientas)
-   position: fixed; inset: 0 · CERO altura en el documento · CERO franjas
-   Se dispara al entrar a #funciones y se limpia completamente al terminar.
+   OPCIÓN 1: TRANSICIONES 100% CONTROLADAS POR EL SCROLL (SCRUB BIDIRECCIONAL)
+   position: fixed; inset: 0 → CERO altura extra, CERO franjas, avanza y
+   retrocede exactamente al ritmo de tu rueda del mouse.
    -------------------------------------------------------------------------- */
+
 export function PrismDiveTransition() {
   const overlayRef = useRef(null)
   const colsRef = useRef([])
   const edgesRef = useRef([])
   const copyRef = useRef(null)
-  const runningRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -155,48 +155,44 @@ export function PrismDiveTransition() {
     const edges = edgesRef.current.filter(Boolean)
     const copy = copyRef.current
 
-    const playCut = () => {
-      if (runningRef.current) return
-      runningRef.current = true
+    gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(cols, { yPercent: 0, rotateX: 0, opacity: 1 })
+    gsap.set(edges, { opacity: 0 })
+    gsap.set(copy, { opacity: 0, scale: 0.92, y: 18 })
 
-      gsap.killTweensOf([overlay, ...cols, ...edges, copy])
-      gsap.set(overlay, { autoAlpha: 1 })
-      gsap.set(cols, { yPercent: 0, rotateX: 0, opacity: 1 })
-      gsap.set(edges, { opacity: 0 })
-      gsap.set(copy, { opacity: 0, scale: 0.92, y: 18 })
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(overlay, { autoAlpha: 0 })
-          runningRef.current = false
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: target,
+        start: 'top 100%',
+        end: 'top 8%',
+        scrub: 0.35,
+        onUpdate: (self) => {
+          const active = self.progress > 0.01 && self.progress < 0.99
+          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-      })
-
-      tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 })
-        .to(
-          cols,
-          {
-            yPercent: (i) => (i % 2 === 0 ? -105 : 105),
-            rotateX: (i) => (i % 2 === 0 ? 16 : -16),
-            opacity: 0.15,
-            duration: 0.56,
-            stagger: 0.04,
-            ease: 'power3.inOut',
-          },
-          0.08
-        )
-        .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power2.out' }, 0.22)
-        .to(copy, { opacity: 0, y: -16, duration: 0.22, ease: 'power2.in' }, 0.58)
-        .to(overlay, { autoAlpha: 0, duration: 0.28, ease: 'power2.out' }, 0.64)
-    }
-
-    const st = ScrollTrigger.create({
-      trigger: target,
-      start: 'top 98%',
-      onEnter: playCut,
+      },
     })
 
-    return () => st.kill()
+    tl.to(edges, { opacity: 1, duration: 0.14, stagger: 0.03 }, 0)
+      .to(
+        cols,
+        {
+          yPercent: (i) => (i % 2 === 0 ? -105 : 105),
+          rotateX: (i) => (i % 2 === 0 ? 16 : -16),
+          opacity: 0.12,
+          duration: 0.72,
+          stagger: 0.04,
+          ease: 'power2.inOut',
+        },
+        0.08
+      )
+      .to(copy, { opacity: 1, scale: 1, y: 0, duration: 0.24, ease: 'power2.out' }, 0.22)
+      .to(copy, { opacity: 0, y: -16, duration: 0.22, ease: 'power2.in' }, 0.68)
+
+    return () => {
+      tl.scrollTrigger?.kill()
+      tl.kill()
+    }
   }, [])
 
   return (
@@ -234,17 +230,12 @@ export function PrismDiveTransition() {
   )
 }
 
-/* --------------------------------------------------------------------------
-   2. ORBITAL BLUEPRINT OVERLAY (Herramientas → Planes)
-   position: fixed; inset: 0 · CERO altura en el documento · CERO franjas
-   -------------------------------------------------------------------------- */
 export function OrbitalBlueprintTransition() {
   const overlayRef = useRef(null)
   const revealRef = useRef(null)
   const dialRef = useRef(null)
   const tickCircleRef = useRef(null)
   const labelRef = useRef(null)
-  const runningRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -263,39 +254,33 @@ export function OrbitalBlueprintTransition() {
       ease: 'linear',
     })
 
-    const playCut = () => {
-      if (runningRef.current) return
-      runningRef.current = true
+    gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(reveal, { clipPath: 'circle(0% at 50% 50%)' })
+    gsap.set(dial, { scale: 0.3, rotate: -60, opacity: 0.95 })
+    gsap.set(label, { opacity: 0, scale: 0.88, y: 0 })
 
-      gsap.killTweensOf([overlay, reveal, dial, label])
-      gsap.set(overlay, { autoAlpha: 1 })
-      gsap.set(reveal, { clipPath: 'circle(0% at 50% 50%)' })
-      gsap.set(dial, { scale: 0.3, rotate: -60, opacity: 0.95, yPercent: 0 })
-      gsap.set(label, { opacity: 0, scale: 0.88, y: 0 })
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(overlay, { autoAlpha: 0 })
-          runningRef.current = false
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: target,
+        start: 'top 100%',
+        end: 'top 8%',
+        scrub: 0.35,
+        onUpdate: (self) => {
+          const active = self.progress > 0.01 && self.progress < 0.99
+          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-      })
-
-      tl.to(reveal, { clipPath: 'circle(85% at 50% 50%)', duration: 0.56, ease: 'power2.inOut' }, 0)
-        .to(dial, { scale: 1.5, rotate: 90, opacity: 1, duration: 0.58, ease: 'power2.inOut' }, 0)
-        .to(label, { opacity: 1, scale: 1, duration: 0.22, ease: 'power2.out' }, 0.16)
-        .to(label, { opacity: 0, y: -14, duration: 0.2, ease: 'power2.in' }, 0.56)
-        .to(dial, { opacity: 0, duration: 0.24 }, 0.54)
-        .to(overlay, { autoAlpha: 0, duration: 0.28, ease: 'power2.out' }, 0.62)
-    }
-
-    const st = ScrollTrigger.create({
-      trigger: target,
-      start: 'top 98%',
-      onEnter: playCut,
+      },
     })
 
+    tl.to(reveal, { clipPath: 'circle(85% at 50% 50%)', duration: 0.8, ease: 'power2.inOut' }, 0)
+      .to(dial, { scale: 1.5, rotate: 90, opacity: 1, duration: 0.82, ease: 'power2.inOut' }, 0)
+      .to(label, { opacity: 1, scale: 1, duration: 0.24, ease: 'power2.out' }, 0.2)
+      .to(label, { opacity: 0, y: -14, duration: 0.22, ease: 'power2.in' }, 0.72)
+      .to(dial, { opacity: 0, duration: 0.2 }, 0.78)
+
     return () => {
-      st.kill()
+      tl.scrollTrigger?.kill()
+      tl.kill()
       spinAnim?.pause?.()
     }
   }, [])
@@ -331,15 +316,10 @@ export function OrbitalBlueprintTransition() {
   )
 }
 
-/* --------------------------------------------------------------------------
-   3. LIQUID RIBBON WIPE OVERLAY (Planes → Confianza)
-   position: fixed; inset: 0 · CERO altura en el documento · CERO franjas
-   -------------------------------------------------------------------------- */
 export function LiquidRibbonTransition() {
   const overlayRef = useRef(null)
   const wave1Ref = useRef(null)
   const wave2Ref = useRef(null)
-  const runningRef = useRef(false)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -350,33 +330,30 @@ export function LiquidRibbonTransition() {
     const wave1 = wave1Ref.current
     const wave2 = wave2Ref.current
 
-    const playCut = () => {
-      if (runningRef.current) return
-      runningRef.current = true
+    gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(wave1, { yPercent: 100 })
+    gsap.set(wave2, { yPercent: 112 })
 
-      gsap.killTweensOf([overlay, wave1, wave2])
-      gsap.set(overlay, { autoAlpha: 1 })
-      gsap.set(wave1, { yPercent: 100 })
-      gsap.set(wave2, { yPercent: 112 })
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(overlay, { autoAlpha: 0 })
-          runningRef.current = false
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: target,
+        start: 'top 100%',
+        end: 'top 8%',
+        scrub: 0.35,
+        onUpdate: (self) => {
+          const active = self.progress > 0.01 && self.progress < 0.99
+          gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
         },
-      })
-
-      tl.to(wave1, { yPercent: -120, duration: 0.72, ease: 'power2.inOut' }, 0)
-        .to(wave2, { yPercent: -120, duration: 0.72, ease: 'power2.inOut' }, 0.1)
-    }
-
-    const st = ScrollTrigger.create({
-      trigger: target,
-      start: 'top 98%',
-      onEnter: playCut,
+      },
     })
 
-    return () => st.kill()
+    tl.to(wave1, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0)
+      .to(wave2, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0.1)
+
+    return () => {
+      tl.scrollTrigger?.kill()
+      tl.kill()
+    }
   }, [])
 
   return (

@@ -471,6 +471,7 @@ export function LiquidRibbonTransition() {
   const lenisRef = useRef(lenis)
   lenisRef.current = lenis
   const overlayRef = useRef(null)
+  const bgRef = useRef(null)
   const wave1Ref = useRef(null)
   const wave2Ref = useRef(null)
 
@@ -480,10 +481,12 @@ export function LiquidRibbonTransition() {
     if (!target || !overlayRef.current) return undefined
 
     const overlay = overlayRef.current
+    const bg = bgRef.current
     const wave1 = wave1Ref.current
     const wave2 = wave2Ref.current
 
     gsap.set(overlay, { autoAlpha: 0 })
+    gsap.set(bg, { opacity: 0 })
     gsap.set(wave1, { yPercent: 100 })
     gsap.set(wave2, { yPercent: 112 })
 
@@ -525,6 +528,7 @@ export function LiquidRibbonTransition() {
 
     tl.to(wave1, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0)
       .to(wave2, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0.1)
+      .set(bg, { opacity: 1 }, 0.45)
 
     if (tl.scrollTrigger?.spacer) {
       tl.scrollTrigger.spacer.style.backgroundColor = '#f4f8f6'
@@ -561,6 +565,15 @@ export function LiquidRibbonTransition() {
   return (
     <div ref={overlayRef} className="mbl-fx" aria-hidden="true">
       <div className="mbl-fx__inner">
+        <div
+          ref={bgRef}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: '#d7faeb',
+            opacity: 0,
+          }}
+        />
         <svg ref={wave1Ref} className="mbl-cut-liquid__wave" viewBox="0 0 1440 1200" preserveAspectRatio="none">
           <path d="M0,180 Q360,0 720,140 T1440,120 L1440,1040 Q1080,1200 720,1060 T0,1080 Z" fill="#15b881" />
         </svg>

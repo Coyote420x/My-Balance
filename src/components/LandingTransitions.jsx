@@ -503,13 +503,17 @@ export function LiquidRibbonTransition() {
           if (self.direction !== 1) return
           const legalEl = document.querySelector('#legal')
           if (legalEl) {
+            const top = legalEl.getBoundingClientRect().top + window.scrollY
             const activeLenis = lenisRef.current
             if (activeLenis) {
-              activeLenis.scrollTo(legalEl, { immediate: true, force: true })
+              activeLenis.stop()
+              window.scrollTo({ top, behavior: 'instant' })
+              activeLenis.scrollTo(top, { immediate: true, force: true })
+              window.requestAnimationFrame(() => activeLenis.start())
             } else {
-              const top = legalEl.getBoundingClientRect().top + window.scrollY
               window.scrollTo({ top, behavior: 'instant' })
             }
+            gsap.set(overlay, { autoAlpha: 0 })
             ScrollTrigger.update()
           }
         },

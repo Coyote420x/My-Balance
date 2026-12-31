@@ -467,13 +467,16 @@ export function OrbitalBlueprintTransition() {
 }
 
 export function LiquidRibbonTransition() {
+  const lenis = useLenis()
+  const lenisRef = useRef(lenis)
+  lenisRef.current = lenis
   const overlayRef = useRef(null)
   const wave1Ref = useRef(null)
   const wave2Ref = useRef(null)
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-    const target = document.querySelector('#legal')
+    const target = document.querySelector('#planes')
     if (!target || !overlayRef.current) return undefined
 
     const overlay = overlayRef.current
@@ -487,12 +490,31 @@ export function LiquidRibbonTransition() {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: target,
-        start: 'top 100%',
-        end: 'top 8%',
-        scrub: 0.35,
+        start: 'bottom bottom',
+        end: '+=100%',
+        pin: true,
+        pinSpacing: true,
+        scrub: 0.25,
         onUpdate: (self) => {
-          const active = self.progress > 0.01 && self.progress < 0.99
+          const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
+        },
+        onLeave: (self) => {
+          if (self.direction !== 1) return
+          const legalEl = document.querySelector('#legal')
+          if (legalEl) {
+            const activeLenis = lenisRef.current
+            if (activeLenis) {
+              activeLenis.scrollTo(legalEl, { immediate: true, force: true })
+            } else {
+              const top = legalEl.getBoundingClientRect().top + window.scrollY
+              window.scrollTo({ top, behavior: 'instant' })
+            }
+            ScrollTrigger.update()
+          }
+        },
+        onEnterBack: () => {
+          gsap.set(overlay, { autoAlpha: 1 })
         },
       },
     })
@@ -500,7 +522,33 @@ export function LiquidRibbonTransition() {
     tl.to(wave1, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0)
       .to(wave2, { yPercent: -120, duration: 0.9, ease: 'power1.inOut' }, 0.1)
 
+    if (tl.scrollTrigger?.spacer) {
+      tl.scrollTrigger.spacer.style.backgroundColor = '#f4f8f6'
+    }
+
+    const reverseGuard = ScrollTrigger.create({
+      trigger: '#legal',
+      start: 'top 1%',
+      onLeaveBack: () => {
+        const st = tl.scrollTrigger
+        if (!st) return
+        const targetY = st.start + (st.end - st.start) * 0.96
+        const activeLenis = lenisRef.current
+        if (activeLenis) {
+          activeLenis.stop()
+          window.scrollTo({ top: targetY, behavior: 'instant' })
+          activeLenis.scrollTo(targetY, { immediate: true, force: true })
+          window.requestAnimationFrame(() => activeLenis.start())
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'instant' })
+        }
+        gsap.set(overlay, { autoAlpha: 1 })
+        ScrollTrigger.update()
+      },
+    })
+
     return () => {
+      reverseGuard.kill()
       tl.scrollTrigger?.kill()
       tl.kill()
     }

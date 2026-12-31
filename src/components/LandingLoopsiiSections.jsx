@@ -594,9 +594,46 @@ export default function LandingLoopsiiSections({
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       if (reduced) return
 
-      // 1. Sección 4: Tarjetas apiladas 3D
+      // 1. Sección 4: Entrada y salida suave del encabezado y tarjetas apiladas 3D
+      gsap.fromTo(
+        '.mbl-lstack__head',
+        { y: 36, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.72,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '#funciones',
+            start: 'top 80%',
+            end: 'top 30%',
+            scrub: 0.35,
+          },
+        }
+      )
+
       const cards = stackCardsRef.current.filter(Boolean)
       const dims = stackDimsRef.current
+
+      if (cards[0]) {
+        gsap.fromTo(
+          cards[0],
+          { y: 48, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: '#funciones',
+              start: 'top 72%',
+              end: 'top 20%',
+              scrub: 0.35,
+            },
+          }
+        )
+      }
+
       cards.forEach((card, i) => {
         if (i >= cards.length - 1) return
         const nextCard = cards[i + 1]

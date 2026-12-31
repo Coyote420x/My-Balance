@@ -270,6 +270,7 @@ export function PrismDiveTransition() {
           }
         },
         onEnterBack: () => {
+          if (window.__mblNavJumping) return
           gsap.set(overlay, { autoAlpha: 1 })
           if (!prismActiveRef.current) {
             prismActiveRef.current = true
@@ -464,6 +465,7 @@ export function OrbitalBlueprintTransition() {
           }
         },
         onEnterBack: () => {
+          if (window.__mblNavJumping) return
           gsap.set(overlay, { autoAlpha: 1 })
         },
       },

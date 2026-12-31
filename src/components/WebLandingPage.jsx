@@ -493,20 +493,21 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
 
     if (lenis) {
       lenis.scrollTo(top, {
-        duration: 0.85,
+        duration: 0.55,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
         force: true,
         onComplete: finishJump,
       })
       navJumpTimerRef.current = window.setTimeout(() => {
         window.__mblNavJumping = false
         ScrollTrigger.update()
-      }, 1050)
+      }, 700)
     } else {
       window.scrollTo({ top, behavior: 'smooth' })
       navJumpTimerRef.current = window.setTimeout(() => {
         window.__mblNavJumping = false
         ScrollTrigger.update()
-      }, 850)
+      }, 650)
     }
   }
 
@@ -966,7 +967,6 @@ export default function WebLandingPage({ onOpenLogin, onOpenRegister }) {
                 { href: '#como-funciona', label: 'Vista previa' },
                 { href: '#funciones', label: 'Herramientas' },
                 { href: '#planes', label: 'Planes' },
-                { href: '#legal', label: 'Confianza' },
               ].map((link) => (
                 <a
                   key={link.href}

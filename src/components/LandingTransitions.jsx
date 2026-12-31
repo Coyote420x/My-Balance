@@ -410,18 +410,20 @@ export function OrbitalBlueprintTransition() {
       trigger: '#planes',
       start: 'top 1%',
       onLeaveBack: () => {
-        const endPos = tl.scrollTrigger?.end
-        if (typeof endPos === 'number') {
-          const targetY = Math.max(0, endPos - 12)
-          const activeLenis = lenisRef.current
-          if (activeLenis) {
-            activeLenis.scrollTo(targetY, { immediate: true, force: true })
-          } else {
-            window.scrollTo({ top: targetY, behavior: 'instant' })
-          }
-          gsap.set(overlay, { autoAlpha: 1 })
-          ScrollTrigger.update()
+        const st = tl.scrollTrigger
+        if (!st) return
+        const targetY = st.start + (st.end - st.start) * 0.96
+        const activeLenis = lenisRef.current
+        if (activeLenis) {
+          activeLenis.stop()
+          window.scrollTo({ top: targetY, behavior: 'instant' })
+          activeLenis.scrollTo(targetY, { immediate: true, force: true })
+          window.requestAnimationFrame(() => activeLenis.start())
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'instant' })
         }
+        gsap.set(overlay, { autoAlpha: 1 })
+        ScrollTrigger.update()
       },
     })
 

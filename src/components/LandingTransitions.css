@@ -43,6 +43,7 @@
   grid-template-columns: repeat(5, 1fr);
   z-index: 2;
   perspective: 1400px;
+  pointer-events: auto;
 }
 
 .mbl-prism__col {

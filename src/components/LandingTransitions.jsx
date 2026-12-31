@@ -141,11 +141,19 @@ export function ToolsAmbientShader() {
    -------------------------------------------------------------------------- */
 
 const PRISM_PANEL_PALETTES = [
-  ['#f3fcf7', '#c5eed9', '#6fd6a7', '#2fa97a'],
-  ['#fffaf0', '#fde6b4', '#f7c96b', '#d9912b'],
-  ['#ebfbf4', '#a8e6c8', '#52cf9a', '#0d9668'],
-  ['#f7f9fc', '#dbe4f0', '#b1c3d9', '#6e88a6'],
-  ['#edf3f9', '#c1d4e6', '#89a7c7', '#2d5178'],
+  ['#11223b', '#1d4d6b', '#3b82a6', '#93c5e0'],
+  ['#065f46', '#15b881', '#34d399', '#a7f3d0'],
+  ['#0f172a', '#0d9488', '#2dd4bf', '#99f6e4'],
+  ['#0b0d09', '#11223b', '#1e3a5f', '#475569'],
+  ['#052e22', '#0d7a56', '#15b881', '#6ee7b7'],
+]
+
+const PRISM_EDGE_COLORS = [
+  '#0c1a2e',
+  '#044432',
+  '#0a5c55',
+  '#070a0f',
+  '#04241b',
 ]
 
 export function PrismDiveTransition() {
@@ -243,22 +251,23 @@ export function PrismDiveTransition() {
                 angle={160}
                 flow={0.85}
                 silk={0.4}
-                grainAmount={0.08}
-                grainSize={1.2}
+                grainAmount={0}
+                grainAnimated={false}
                 speed={0.75}
                 variation={i * 2.1}
-                interactive={false}
-                clickSwirl={false}
+                interactive={true}
+                stir={1.2}
+                clickSwirl={true}
                 intro={false}
                 style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0 }}
               />
-              <span className="mbl-prism__col-num" style={{ position: 'relative', zIndex: 1 }}>{num}</span>
+              <span className="mbl-prism__col-num" style={{ position: 'relative', zIndex: 1, color: 'rgba(255,255,255,0.65)' }}>{num}</span>
               <span
                 ref={(el) => {
                   edgesRef.current[i] = el
                 }}
                 className="mbl-prism__edge"
-                style={{ zIndex: 2 }}
+                style={{ zIndex: 2, background: PRISM_EDGE_COLORS[i] }}
               />
             </div>
           ))}

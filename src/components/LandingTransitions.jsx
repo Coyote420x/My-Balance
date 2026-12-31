@@ -594,45 +594,24 @@ export function LiquidRibbonTransition() {
       tl.scrollTrigger.spacer.style.backgroundColor = '#f4f8f6'
     }
 
-    let autoReversing = false
     const reverseGuard = ScrollTrigger.create({
       trigger: '#legal',
       start: 'top 1%',
       onLeaveBack: () => {
-        if (autoReversing) return
         const st = tl.scrollTrigger
         if (!st) return
-        autoReversing = true
+        const targetY = st.start + (st.end - st.start) * 0.96
         const activeLenis = lenisRef.current
-        if (activeLenis) activeLenis.stop()
+        if (activeLenis) {
+          activeLenis.stop()
+          window.scrollTo({ top: targetY, behavior: 'instant' })
+          activeLenis.scrollTo(targetY, { immediate: true, force: true })
+          window.requestAnimationFrame(() => activeLenis.start())
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'instant' })
+        }
         gsap.set(overlay, { autoAlpha: 1 })
-        gsap.set(bg, { opacity: 1 })
-        gsap.set([wave1, wave2], { yPercent: -120 })
-        const revTl = gsap.timeline({
-          onComplete: () => {
-            const targetY = Math.max(0, st.start - 4)
-            gsap.set(overlay, { autoAlpha: 0 })
-            gsap.set(bg, { opacity: 0 })
-            gsap.set(wave1, { yPercent: 100 })
-            gsap.set(wave2, { yPercent: 112 })
-            window.scrollTo({ top: targetY, behavior: 'instant' })
-            if (activeLenis) {
-              activeLenis.scrollTo(targetY, { immediate: true, force: true })
-              window.requestAnimationFrame(() => {
-                autoReversing = false
-                activeLenis.start()
-                ScrollTrigger.update()
-              })
-            } else {
-              autoReversing = false
-              ScrollTrigger.update()
-            }
-          },
-        })
-        revTl
-          .to(wave2, { yPercent: 112, duration: 0.72, ease: 'power2.inOut' }, 0)
-          .to(wave1, { yPercent: 100, duration: 0.72, ease: 'power2.inOut' }, 0.08)
-          .set(bg, { opacity: 0 }, 0.38)
+        ScrollTrigger.update()
       },
     })
 

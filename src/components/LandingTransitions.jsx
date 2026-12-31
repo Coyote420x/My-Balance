@@ -333,6 +333,9 @@ export function PrismDiveTransition() {
 }
 
 export function OrbitalBlueprintTransition() {
+  const lenis = useLenis()
+  const lenisRef = useRef(lenis)
+  lenisRef.current = lenis
   const overlayRef = useRef(null)
   const revealRef = useRef(null)
   const dialRef = useRef(null)
@@ -341,7 +344,7 @@ export function OrbitalBlueprintTransition() {
 
   useGSAP(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-    const target = document.querySelector('#planes')
+    const target = document.querySelector('#funciones')
     if (!target || !overlayRef.current) return undefined
 
     const overlay = overlayRef.current
@@ -364,12 +367,31 @@ export function OrbitalBlueprintTransition() {
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: target,
-        start: 'top 100%',
-        end: 'top 8%',
-        scrub: 0.35,
+        start: 'bottom bottom',
+        end: '+=100%',
+        pin: true,
+        pinSpacing: true,
+        scrub: 0.25,
         onUpdate: (self) => {
-          const active = self.progress > 0.01 && self.progress < 0.99
+          const active = self.progress > 0.005 && self.progress < 0.995
           gsap.set(overlay, { autoAlpha: active ? 1 : 0 })
+        },
+        onLeave: (self) => {
+          if (self.direction !== 1) return
+          const planesEl = document.querySelector('#planes')
+          if (planesEl) {
+            const activeLenis = lenisRef.current
+            if (activeLenis) {
+              activeLenis.scrollTo(planesEl, { immediate: true, force: true })
+            } else {
+              const top = planesEl.getBoundingClientRect().top + window.scrollY
+              window.scrollTo({ top, behavior: 'instant' })
+            }
+            ScrollTrigger.update()
+          }
+        },
+        onEnterBack: () => {
+          gsap.set(overlay, { autoAlpha: 1 })
         },
       },
     })
@@ -379,6 +401,10 @@ export function OrbitalBlueprintTransition() {
       .to(label, { opacity: 1, scale: 1, duration: 0.24, ease: 'power2.out' }, 0.2)
       .to(label, { opacity: 0, y: -14, duration: 0.22, ease: 'power2.in' }, 0.72)
       .to(dial, { opacity: 0, duration: 0.2 }, 0.78)
+
+    if (tl.scrollTrigger?.spacer) {
+      tl.scrollTrigger.spacer.style.backgroundColor = '#11223b'
+    }
 
     return () => {
       tl.scrollTrigger?.kill()
